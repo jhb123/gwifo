@@ -1,0 +1,8 @@
+{
+  "name": "gwifo-test",
+  "version": "0.0.1",
+  "title": "gwifo headless test harness",
+  "author": "josephbriggs",
+  "factorio_version": "2.1",
+  "dependencies": ["gwifo"]
+}

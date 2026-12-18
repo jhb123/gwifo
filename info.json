@@ -1,0 +1,9 @@
+{
+  "name": "gwifo",
+  "version": "0.1.0",
+  "title": "Gravitational Wave Interferometer",
+  "author": "josephbriggs",
+  "factorio_version": "2.1",
+  "description": "Build a laser-interferometric gravitational-wave antenna from separate parts (beam tube, vacuum pumps, lasers, seismic isolation, test masses), after Rainer Weiss, 'Electromagnetically Coupled Broadband Gravitational Antenna', MIT RLE QPR No. 105 (1972), LIGO-P720002. Detections produce strain data, a science pack for interferometer upgrades that also give factory-wide rewards.",
+  "dependencies": ["base >= 2.1"]
+}

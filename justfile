@@ -1,0 +1,86 @@
+# Project commands for the gwifo Factorio mod. Run `just` to list them.
+
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+factorio_bin := env_var_or_default("FACTORIO_BIN", home_directory() / "Library/Application Support/Steam/steamapps/common/Factorio/factorio.app/Contents/MacOS/factorio")
+factorio_data := env_var_or_default("FACTORIO_USER_DATA", home_directory() / "Library/Application Support/factorio")
+mods_dir := factorio_data / "mods"
+root := justfile_directory()
+build := root / ".build"
+version := `jq -r .version info.json`
+mod_name := `jq -r .name info.json`
+
+# List the commands
+default:
+    @just --list
+
+# Symlink this folder into Factorio's mods folder, so the game loads the working copy
+link:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    target="{{mods_dir}}/{{mod_name}}"
+    if [ -L "$target" ]; then echo "Already linked: $target -> $(readlink "$target")"; exit 0; fi
+    if [ -e "$target" ]; then echo "Refusing: $target exists and is not a symlink"; exit 1; fi
+    ln -s "{{root}}" "$target"
+    echo "Linked $target -> {{root}}"
+
+# Remove the symlink from Factorio's mods folder
+unlink:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    target="{{mods_dir}}/{{mod_name}}"
+    if [ -L "$target" ]; then rm "$target"; echo "Removed $target"; else echo "No symlink at $target"; fi
+
+# Start Factorio through Steam
+play:
+    open "steam://rungameid/427520"
+
+# Load the mod headless in an isolated profile: checks every prototype and on_init
+check: _sandbox
+    @rm -f "{{build}}/test.zip"
+    @"{{factorio_bin}}" -c "{{build}}/config.ini" --mod-directory "{{build}}/mods" --create "{{build}}/test.zip" > "{{build}}/create.log" 2>&1 \
+        || { grep -A4 -i "error" "{{build}}/create.log"; exit 1; }
+    @echo "Data stage and on_init OK"
+
+# Run the headless game test: build the demo, lock, detect, research upgrades
+test: check
+    @"{{factorio_bin}}" -c "{{build}}/config.ini" --mod-directory "{{build}}/mods" --benchmark "{{build}}/test.zip" --benchmark-ticks 8000 > "{{build}}/bench.log" 2>&1 \
+        || { grep -A4 -i "error" "{{build}}/bench.log"; exit 1; }
+    @grep -o "GWTEST.*" "{{build}}/bench.log"
+    @grep -q "GWTEST PASS" "{{build}}/bench.log"
+
+# Build dist/<name>_<version>.zip, ready for the mod portal or the mods folder
+package:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    stage="{{build}}/package/{{mod_name}}_{{version}}"
+    rm -rf "{{build}}/package" && mkdir -p "$stage" "{{root}}/dist"
+    rsync -a --exclude .build --exclude dist --exclude tests --exclude docs --exclude justfile \
+        --exclude PLAN.md --exclude harper-dictionary.txt --exclude '.*' "{{root}}/" "$stage/"
+    rm -f "{{root}}/dist/{{mod_name}}_{{version}}.zip"
+    (cd "{{build}}/package" && zip -qr "{{root}}/dist/{{mod_name}}_{{version}}.zip" "{{mod_name}}_{{version}}")
+    echo "Built dist/{{mod_name}}_{{version}}.zip"
+    unzip -Z1 "{{root}}/dist/{{mod_name}}_{{version}}.zip" | sed 's/^/  /'
+
+# Show gwifo lines and errors from the game's last log
+log:
+    @grep -n -i -E "gwifo|gw-|error" "{{factorio_data}}/factorio-current.log" || echo "Nothing about gwifo in the log"
+
+# Lint the Markdown docs with harper-cli
+lint-docs:
+    harper-cli lint README.md --dialect uk -u harper-dictionary.txt --ignore UseTitleCase
+    harper-cli lint PLAN.md --dialect uk -u harper-dictionary.txt --ignore UseTitleCase
+
+# Delete build output
+clean:
+    rm -rf "{{build}}" "{{root}}/dist"
+
+# Isolated Factorio profile for headless runs, so tests never touch your saves or logs
+_sandbox:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p "{{build}}/mods" "{{build}}/write"
+    printf '[path]\nread-data=__PATH__executable__/../data\nwrite-data=%s\n' "{{build}}/write" > "{{build}}/config.ini"
+    ln -sfn "{{root}}" "{{build}}/mods/{{mod_name}}"
+    ln -sfn "{{root}}/tests/gwifo-test" "{{build}}/mods/gwifo-test"
+    printf '{"mods":[{"name":"base","enabled":true},{"name":"%s","enabled":true},{"name":"gwifo-test","enabled":true}]}\n' "{{mod_name}}" > "{{build}}/mods/mod-list.json"

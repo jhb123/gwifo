@@ -1,0 +1,94 @@
+-- Items. Placeholder art: tinted base-game icons.
+
+local function icon(path, tint)
+  return {{icon = "__base__/graphics/icons/" .. path, icon_size = 64, tint = tint}}
+end
+
+data:extend({
+  {
+    type = "item-subgroup",
+    name = "gw-interferometer",
+    group = "production",
+    order = "z[gw]"
+  },
+
+  -- Placeable parts
+  {
+    type = "item", name = "gw-beam-tube",
+    icons = icon("pipe.png", {0.75, 0.85, 1.0}),
+    subgroup = "gw-interferometer", order = "a[beam-tube]",
+    place_result = "gw-beam-tube", stack_size = 100
+  },
+  {
+    type = "item", name = "gw-vacuum-pump",
+    icons = icon("accumulator.png", {0.4, 0.6, 1.0}),
+    subgroup = "gw-interferometer", order = "b[vacuum-pump]",
+    place_result = "gw-vacuum-pump", stack_size = 20
+  },
+  {
+    type = "item", name = "gw-laser",
+    icons = icon("accumulator.png", {1.0, 0.35, 0.3}),
+    subgroup = "gw-interferometer", order = "c[laser]",
+    place_result = "gw-laser", stack_size = 10
+  },
+  {
+    type = "item", name = "gw-vertex-chamber",
+    icons = icon("steel-chest.png", {0.6, 1.0, 0.7}),
+    subgroup = "gw-interferometer", order = "d[vertex-chamber]",
+    place_result = "gw-vertex-chamber", stack_size = 10
+  },
+  {
+    type = "item", name = "gw-end-station",
+    icons = icon("steel-chest.png", {1.0, 0.9, 0.5}),
+    subgroup = "gw-interferometer", order = "e[end-station]",
+    place_result = "gw-end-station", stack_size = 10
+  },
+  {
+    type = "item", name = "gw-data-recorder",
+    icons = icon("steel-chest.png", {0.8, 0.6, 1.0}),
+    subgroup = "gw-interferometer", order = "f[data-recorder]",
+    place_result = "gw-data-recorder", stack_size = 10
+  },
+
+  -- Components that go inside the chambers
+  {
+    type = "item", name = "gw-seismic-isolation-stack",
+    icons = icon("iron-gear-wheel.png", {0.7, 0.8, 1.0}),
+    subgroup = "gw-interferometer", order = "g[seismic-isolation-stack]",
+    stack_size = 10
+  },
+  {
+    type = "item", name = "gw-beam-splitter",
+    icons = icon("electronic-circuit.png", {0.6, 1.0, 1.0}),
+    subgroup = "gw-interferometer", order = "h[beam-splitter]",
+    stack_size = 10
+  },
+  {
+    type = "item", name = "gw-test-mass",
+    icons = icon("steel-plate.png", {1.0, 1.0, 0.8}),
+    subgroup = "gw-interferometer", order = "i[test-mass]",
+    stack_size = 10
+  },
+  {
+    type = "item", name = "gw-photodetector",
+    icons = icon("advanced-circuit.png", {1.0, 0.7, 0.4}),
+    subgroup = "gw-interferometer", order = "j[photodetector]",
+    stack_size = 10
+  },
+})
+
+-- Strain data: the science pack that detections produce. Copy red science so it
+-- picks up the right prototype type (tool or item) for this game version.
+local red = data.raw.tool and data.raw.tool["automation-science-pack"]
+  or data.raw.item["automation-science-pack"]
+local strain = table.deepcopy(red)
+strain.name = "gw-strain-data"
+strain.localised_name = nil
+strain.localised_description = nil
+strain.icon = nil
+strain.icons = {{icon = "__base__/graphics/icons/automation-science-pack.png", icon_size = 64, tint = {0.3, 1.0, 0.6}}}
+strain.subgroup = "science-pack"
+strain.order = "z[gw-strain-data]"
+strain.color_hint = {text = "G"}
+strain.random_tint_color = nil
+data:extend({strain})
