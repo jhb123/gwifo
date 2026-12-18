@@ -420,7 +420,7 @@ local function fmt_range(mpc)
   return string.format("%.1f kpc", mpc * 1000)
 end
 
-local function build_panel(frame, v)
+local function build_panel(player, frame, v)
   frame.clear()
   local ev = v.last
   if not ev then
@@ -447,8 +447,11 @@ local function build_panel(frame, v)
 
   if ev.curve then
     local surface_index, position = Plot.camera_target(v.unit)
+    -- The camera's size is in GUI pixels, which the display scale enlarges, but its
+    -- zoom is in screen pixels. Scale the zoom too, or a high-DPI screen shows twice
+    -- the area and the plot shrinks into the middle.
     local cam = frame.add{type = "camera", surface_index = surface_index, position = position,
-                          zoom = Plot.CAMERA_ZOOM}
+                          zoom = Plot.CAMERA_ZOOM * player.display_scale}
     cam.style.width = Plot.CAMERA_WIDTH
     cam.style.height = Plot.CAMERA_HEIGHT
 
@@ -499,7 +502,7 @@ local function open_panel(player, entity)
   local v = storage.vertices[entity.unit_number]
   if v then
     if v.last and v.last.curve then Plot.draw(v.unit, v.last.curve) end
-    build_panel(frame, v)
+    build_panel(player, frame, v)
   end
 end
 
@@ -516,7 +519,7 @@ local function refresh_panels()
           Plot.draw(v.unit, v.last.curve)
           drawn[v.unit] = true
         end
-        build_panel(frame, v)
+        build_panel(player, frame, v)
       end
     end
   end
@@ -710,6 +713,36 @@ commands.add_command("gw-demo", {"gw.command-demo"}, function(cmd)
   end
 end)
 
+commands.add_command("gw-fast", {"gw.command-fast"}, function(cmd)
+  local player = game.get_player(cmd.player_index)
+  if not (player and player.character) then return end
+  local bonus = math.max(0, math.min(50, tonumber(cmd.parameter) or 4))
+  player.character_running_speed_modifier = bonus
+  player.print({"gw.fast-set", string.format("%g", bonus + 1)})
+end)
+
+-- Research every gw technology for a force. Milestones are left alone: they
+-- complete themselves when a locked detector reaches their range.
+local function research_all(force)
+  force.technologies["gw-interferometry"].researched = true
+  for _, t in ipairs(T.techs) do force.technologies[t.name].researched = true end
+end
+
+commands.add_command("gw-demo-max", {"gw.command-demo-max"}, function(cmd)
+  local player = game.get_player(cmd.player_index)
+  if not player then return end
+  local n = tonumber(cmd.parameter) or MAX_ARM_TUBES
+  n = math.floor(math.max(MIN_ARM_TUBES, math.min(MAX_ARM_TUBES, n)))
+  local pos = {x = player.position.x + 6, y = player.position.y + 4}
+  local vertex, blocker = build_demo(player.surface, pos, player.force, n)
+  if not vertex then
+    player.print({"gw.demo-blocked", gps(blocker)})
+    return
+  end
+  research_all(player.force)
+  player.print({"gw.demo-max-built", n, gps(vertex)})
+end)
+
 -- Everything needed to build one interferometer by hand with arms of `arm_tubes`,
 -- including power: an infinite power source (a cheat item) and enough poles.
 local function kit_contents(arm_tubes)
@@ -748,6 +781,7 @@ end)
 
 remote.add_interface("gwifo", {
   kit_contents = function(arm_tubes) return kit_contents(arm_tubes) end,
+  research_all = function(force_name) research_all(game.forces[force_name or "player"]) end,
   build_demo = function(surface_index, x, y, arm_tubes)
     local vertex = build_demo(game.surfaces[surface_index], {x = x, y = y}, game.forces.player, arm_tubes)
     return vertex.unit_number
@@ -759,6 +793,7 @@ remote.add_interface("gwifo", {
     Plot.draw(unit, v.last.curve)
     local surface_index, position = Plot.camera_target(unit)
     return {surface_index = surface_index, position = position, zoom = Plot.CAMERA_ZOOM,
+            camera_width = Plot.CAMERA_WIDTH, camera_height = Plot.CAMERA_HEIGHT,
             objects = #storage.plot_objects[unit]}
   end,
   status = function()

@@ -49,6 +49,16 @@ test: check
     @grep -o "GWTEST.*" "{{build}}/bench.log"
     @grep -q "GWTEST PASS" "{{build}}/bench.log"
 
+# Run the headless test with 2000-tube (40 km) arms, expecting every milestone including Cosmic Explorer
+test-max: (_sandbox "max")
+    @rm -f "{{build}}/max/test.zip"
+    @"{{factorio_bin}}" -c "{{build}}/max/config.ini" --mod-directory "{{build}}/max/mods" --create "{{build}}/max/test.zip" > "{{build}}/max/create.log" 2>&1 \
+        || { grep -A4 -i "error" "{{build}}/max/create.log"; exit 1; }
+    @"{{factorio_bin}}" -c "{{build}}/max/config.ini" --mod-directory "{{build}}/max/mods" --benchmark "{{build}}/max/test.zip" --benchmark-ticks 8000 > "{{build}}/max/bench.log" 2>&1 \
+        || { grep -A4 -i "error" "{{build}}/max/bench.log"; exit 1; }
+    @grep -o "GWTEST.*" "{{build}}/max/bench.log"
+    @grep -q "GWTEST PASS" "{{build}}/max/bench.log"
+
 # Run the test with graphics and save screenshots of the noise plot and demo to .build/write/script-output/gwifo
 screenshots: check
     @rm -rf "{{build}}/write/script-output/gwifo"
@@ -86,12 +96,20 @@ lint-docs:
 clean:
     rm -rf "{{build}}" "{{root}}/dist"
 
-# Isolated Factorio profile for headless runs, so tests never touch your saves or logs
-_sandbox:
+# Isolated Factorio profile for headless runs, so tests never touch your saves or logs.
+# The "max" variant lives in .build/max and adds the gwifo-test-max marker mod.
+_sandbox variant="":
     #!/usr/bin/env bash
     set -euo pipefail
-    mkdir -p "{{build}}/mods" "{{build}}/write"
-    printf '[path]\nread-data=__PATH__executable__/../data\nwrite-data=%s\n' "{{build}}/write" > "{{build}}/config.ini"
-    ln -sfn "{{root}}" "{{build}}/mods/{{mod_name}}"
-    ln -sfn "{{root}}/tests/gwifo-test" "{{build}}/mods/gwifo-test"
-    printf '{"mods":[{"name":"base","enabled":true},{"name":"%s","enabled":true},{"name":"gwifo-test","enabled":true}]}\n' "{{mod_name}}" > "{{build}}/mods/mod-list.json"
+    dir="{{build}}"
+    extra=""
+    if [ "{{variant}}" = "max" ]; then
+        dir="{{build}}/max"
+        extra=',{"name":"gwifo-test-max","enabled":true}'
+    fi
+    mkdir -p "$dir/mods" "$dir/write"
+    printf '[path]\nread-data=__PATH__executable__/../data\nwrite-data=%s\n' "$dir/write" > "$dir/config.ini"
+    ln -sfn "{{root}}" "$dir/mods/{{mod_name}}"
+    ln -sfn "{{root}}/tests/gwifo-test" "$dir/mods/gwifo-test"
+    if [ -n "$extra" ]; then ln -sfn "{{root}}/tests/gwifo-test-max" "$dir/mods/gwifo-test-max"; fi
+    printf '{"mods":[{"name":"base","enabled":true},{"name":"%s","enabled":true},{"name":"gwifo-test","enabled":true}%s]}\n' "{{mod_name}}" "$extra" > "$dir/mods/mod-list.json"

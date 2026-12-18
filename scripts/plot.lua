@@ -15,7 +15,7 @@ local W, H = 10, 6          -- plot area in tiles
 -- Margins round the plot area, in tiles: room for the title, tick labels, and axis titles.
 local LEFT, RIGHT, TOP, BOTTOM = 2.4, 0.5, 0.8, 1.6
 local SLOT_SPACING = 32     -- tiles between plot regions
-P.CAMERA_WIDTH, P.CAMERA_HEIGHT = 420, 270
+P.CAMERA_WIDTH, P.CAMERA_HEIGHT = 600, 386
 P.CAMERA_ZOOM = math.min(P.CAMERA_WIDTH / ((LEFT + W + RIGHT) * 32),
                          P.CAMERA_HEIGHT / ((TOP + H + BOTTOM) * 32))
 

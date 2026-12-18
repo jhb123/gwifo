@@ -1,0 +1,9 @@
+{
+  "name": "gwifo-test-max",
+  "version": "0.0.1",
+  "title": "gwifo test marker: Cosmic Explorer run",
+  "author": "josephbriggs",
+  "factorio_version": "2.1",
+  "description": "Empty marker mod. When enabled, gwifo-test builds 2000-tube arms and expects every milestone. Used only by `just test-max`.",
+  "dependencies": ["gwifo-test"]
+}

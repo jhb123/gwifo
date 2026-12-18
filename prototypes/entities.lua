@@ -40,6 +40,9 @@ tube.icons = data.raw.item["gw-beam-tube"].icons
 tube.icon = nil
 tube.minable = {mining_time = 0.2, result = "gw-beam-tube"}
 tube.max_health = 200
+-- Pipelines longer than the default extent (320 tiles) show "over-extended".
+-- Arms can be 2000 tubes, and tubes never carry fluid, so lift the limit.
+tube.fluid_box.max_pipeline_extent = 100000
 for _, c in pairs(tube.fluid_box.pipe_connections) do
   c.connection_category = "gw-beam-tube"
 end

@@ -6,10 +6,17 @@
 
 local T = require("__gwifo__/shared/techtree")
 
+-- `just test-max` also enables the empty marker mod gwifo-test-max, which switches
+-- this test to 2000-tube arms and expects the Cosmic Explorer milestone too.
 local ARM_TUBES = 220
 local EXPECT_DONE = {"gw-milestone-first-detection", "gw-milestone-aligo", "gw-milestone-aplus",
                      "gw-milestone-asharp", "gw-milestone-voyager"}
 local EXPECT_NOT_DONE = {"gw-milestone-cosmic-explorer"}
+if script.active_mods["gwifo-test-max"] then
+  ARM_TUBES = 2000
+  EXPECT_DONE[#EXPECT_DONE + 1] = "gw-milestone-cosmic-explorer"
+  EXPECT_NOT_DONE = {}
+end
 
 local function status()
   local s = remote.call("gwifo", "status")
@@ -51,8 +58,7 @@ script.on_event(defines.events.on_tick, function(e)
     if not v.locked then return fail("demo not locked after 100 s") end
     if s.detections < 1 then return fail("no detections before research") end
     storage.basic_range = v.range
-    force.technologies["gw-interferometry"].researched = true
-    for _, tech in ipairs(T.techs) do force.technologies[tech.name].researched = true end
+    remote.call("gwifo", "research_all", "player")
     log("GWTEST researched every technology")
   elseif t == 7800 then
     local s, v, id = status()
@@ -75,6 +81,10 @@ script.on_event(defines.events.on_tick, function(e)
     local plot_surface = game.surfaces[plot.surface_index]
     pcall(game.take_screenshot, {surface = plot_surface, position = plot.position,
       resolution = {840, 540}, zoom = 2 * plot.zoom, path = "gwifo/noise-plot.png", show_gui = false})
+    -- Exactly what the panel's camera element shows: same size and zoom.
+    pcall(game.take_screenshot, {surface = plot_surface, position = plot.position,
+      resolution = {plot.camera_width, plot.camera_height}, zoom = plot.zoom,
+      path = "gwifo/noise-plot-camera.png", show_gui = false})
     pcall(game.take_screenshot, {surface = game.surfaces[1], position = {x = 112, y = 112},
       resolution = {1280, 960}, zoom = 0.5, path = "gwifo/demo-site.png", show_gui = false,
       daytime = 0})

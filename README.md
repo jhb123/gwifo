@@ -22,6 +22,14 @@ The art is tinted base-game sprites, and `PLAN.md` describes the full project.
 
 `/gw-demo 200` builds 200-tube arms, which stand for the 4 km arms of LIGO.
 Arms can be up to 2000 tubes long.
+
+`/gw-demo-max` builds the most advanced detector.
+It researches every gravitational-wave technology for your force and builds a Cosmic Explorer-class interferometer with 2000-tube (40 km) arms, so it needs open ground 2000 tiles to the east and south.
+The detector locks after about a minute and reaches a BNS range of 6.3 Gpc, and all six milestones then complete themselves.
+`/gw-demo-max 500` does the same with shorter arms.
+
+`/gw-fast` makes you run 5 times faster, for getting along long arms.
+`/gw-fast 10` sets the extra speed to 10, which is 11 times normal, and `/gw-fast 0` puts it back.
 `/gw-kit` gives you everything needed to build an interferometer by hand.
 That includes the chambers, tubes, pumps, laser, optics, isolation stacks, and data recorder, and for power an infinite power source, substations, medium poles, and copper cable.
 `/gw-kit 200` sizes the tubes, pumps, and substations for 200-tube arms.
@@ -136,6 +144,7 @@ Run `just` to list them.
 | `just play` | Starts Factorio through Steam |
 | `just check` | Loads the mod in a headless game in `.build/`, which checks every prototype and `on_init` |
 | `just test` | Runs `tests/gwifo-test`, a headless test described below |
+| `just test-max` | Runs the same test with 2000-tube arms, which must complete every milestone including Cosmic Explorer |
 | `just screenshots` | Runs the same test with graphics and saves screenshots of the noise plot and the demo to `.build/write/script-output/gwifo/` |
 | `just calibrate` | Prints the BNS range and limiting noise of each epoch's reference detector, using plain Lua |
 | `just package` | Builds `dist/gwifo_<version>.zip` without the docs, tests, or plan |
@@ -163,7 +172,8 @@ Set `FACTORIO_BIN` or `FACTORIO_USER_DATA` if the game is not in the default Ste
 - `scripts/plot.lua`: draws the noise curve on the hidden plot surface.
 - `control.lua`: arm detection, vacuum, detections, milestones, the status panel, and the `/gw-demo` and `/gw-kit` commands.
 - `locale/en/gwifo.cfg`: English text.
-- `tests/gwifo-test/`: the test harness, a separate mod used only by `just test` and `just screenshots`.
+- `tests/gwifo-test/`: the test harness, a separate mod used only by `just test`, `just test-max`, and `just screenshots`.
+- `tests/gwifo-test-max/`: an empty marker mod that switches the test harness to 2000-tube arms.
 - `tests/noise_calibration.lua`: the calibration script behind `just calibrate`.
 - `docs/paper/`: Weiss's paper, typeset (`weiss-1972-typeset-P720002-01.pdf`) and as the original 1972 scan (`weiss-1972-original-scan-P720002-00.pdf`).
 - `docs/references/`: the white paper (`LIGO-T2300411-instrument-science-white-paper-2024.pdf`).
