@@ -2,7 +2,7 @@
 
 A Factorio 2.1 mod in which you build a laser-interferometric gravitational-wave detector from separate parts, watch its noise curve, and research your way from a 1972 bench prototype to Cosmic Explorer.
 
-![The demo interferometer, locked, with a detection](docs/images/vertex.jpg)
+![The corner station of the demo interferometer, locked, with a detection label above the vertex chamber](docs/images/vertex.jpg)
 
 The detector design follows Rainer Weiss, "Electromagnetically Coupled Broadband Gravitational Antenna", MIT Research Laboratory of Electronics Quarterly Progress Report No. 105 (1972), LIGO document [P720002](https://dcc.ligo.org/LIGO-P720002/public).
 The tech tree follows the road map in the LSC Instrument Science White Paper, 2024 edition, LIGO document [T2300411](https://dcc-llo.ligo.org/public/0190/T2300411/001/Instrument_Science_White_Paper_2024ed.pdf).
@@ -40,7 +40,7 @@ That includes the chambers, tubes, pumps, laser, optics, isolation stacks, and d
 The infinite power source is a cheat item from the base game, so use it only to try the mod.
 Without the commands, research "Laser interferometric gravitational antenna" with red and green science to unlock the recipes.
 
-![A demo interferometer with 220-tube arms](docs/images/demo-site.jpg)
+![The corner of a demo interferometer with 220-tube arms, with pumps and substations along each arm](docs/images/demo-site.jpg)
 
 ## Building an interferometer
 
@@ -50,6 +50,9 @@ The script checks the layout once a second.
 - **Vertex chamber.** Holds the beam splitter. Put a beam splitter, a photodetector, and up to 4 seismic isolation stacks inside.
 - **Arms.** Two straight lines of at least 8 beam tubes. Each line starts at the middle of one side of the vertex chamber, and the two arms must be perpendicular. Each tile stands for 20 m of arm.
 - **End stations.** One at the far end of each arm, centred on the tube. Put a test mass and seismic isolation stacks inside.
+
+  ![The end station at the far end of the east arm, with the beam reaching it](docs/images/end-station.jpg)
+
 - **Vacuum pumps.** Place them beside the tubes, within 2 tiles. They need power. More pumps pump down faster and reach a lower pressure.
 - **Laser.** Within 3 tiles of the vertex chamber, powered.
 - **Data recorder.** Within 3 tiles of the vertex chamber. Detections put strain data here.
@@ -65,17 +68,17 @@ The game draws the plot with its rendering API on a hidden surface and shows it 
 
 ![Noise curve of a 4.4 km detector with every technology researched](docs/images/noise-plot.png)
 
-| Term | Shape | Source | What reduces it |
-| --- | --- | --- | --- |
-| Quantum shot noise | Flat, rising above the cavity pole | Weiss 5.1 | Laser power, optical gain, photodetector efficiency, squeezing |
-| Radiation pressure | `1/f^2` | Weiss 5.4 | Heavier test masses, frequency-dependent squeezing |
-| Seismic | `1/f^2`, times `1/f^2` for each isolation stage | Weiss 5.5 | Isolation stages, active isolation |
-| Newtonian (gravity gradients) | `1/f^4` | Weiss 5.8, white paper INS-1.6 | Newtonian noise subtraction only |
-| Suspension thermal | `f^-2.5` | Weiss 5.3 | Fused-silica and silicon suspensions, heavier and colder masses |
-| Coating thermal | `f^-0.5` | White paper INS-3 | Better coatings, lower temperature |
-| Residual gas | Flat | Weiss 5.6 | More pumps, ultrahigh vacuum |
-| Laser frequency | Flat | Weiss 5.2 | Equal arm lengths, laser stabilisation, balanced homodyne readout |
-| Scattered light | `1/f^2`, grows with arm power | White paper INS-2.2 | Baffles, 2 micron laser |
+| Term | Colour | Shape | Source | What reduces it |
+| --- | --- | --- | --- | --- |
+| Quantum shot noise | Purple | Flat, rising above the cavity pole | Weiss 5.1 | Laser power, optical gain, photodetector efficiency, squeezing |
+| Radiation pressure | Lilac | `1/f^2` | Weiss 5.4 | Heavier test masses, frequency-dependent squeezing |
+| Seismic | Brown | `1/f^2`, times `1/f^2` for each isolation stage | Weiss 5.5 | Isolation stages, active isolation |
+| Newtonian (gravity gradients) | Green | `1/f^4` | Weiss 5.8, white paper INS-1.6 | Newtonian noise subtraction only |
+| Suspension thermal | Blue | `f^-2.5` | Weiss 5.3 | Fused-silica and silicon suspensions, heavier and colder masses |
+| Coating thermal | Red | `f^-0.5` | White paper INS-3 | Better coatings, lower temperature |
+| Residual gas | Yellow | Flat | Weiss 5.6 | More pumps, ultrahigh vacuum |
+| Laser frequency | Cyan | Flat | Weiss 5.2 | Equal arm lengths, laser stabilisation, balanced homodyne readout |
+| Scattered light | Orange | `1/f^2`, grows with arm power | White paper INS-2.2 | Baffles, 2 micron laser |
 
 From the curve, the script computes the binary neutron star (BNS) range, the distance at which the detector could see a merger of two neutron stars.
 It uses the standard inspiral integral of `f^(-7/3) / h(f)^2`.

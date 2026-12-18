@@ -326,7 +326,9 @@ local function detect(v, ev)
   storage.detections_by_force[force.index] = (storage.detections_by_force[force.index] or 0) + 1
   local source = pick_source()
 
-  rendering.draw_text{
+  -- One label at a time: at high rates new detections arrive before old labels fade.
+  if v.label and v.label.valid then v.label.destroy() end
+  v.label = rendering.draw_text{
     text = {"gw.flash", source, string.format("%.0f", snr)},
     surface = vertex.surface,
     target = {entity = vertex, offset = {0, -2.5}},
@@ -578,6 +580,18 @@ local function build_demo(surface, origin, force, arm_tubes)
     {{cx + 2, cy - 3}, {cx + span + 3, cy + 4}},
     {{cx - 3, cy + 2}, {cx + 4, cy + span + 3}},
   }
+  -- Generate every chunk the site touches first. Otherwise a chunk that generates
+  -- later lays its own tiles and trees over the paving.
+  for _, area in pairs(areas) do
+    for x = math.floor(area[1][1] / 32), math.floor(area[2][1] / 32) do
+      for y = math.floor(area[1][2] / 32), math.floor(area[2][2] / 32) do
+        if not surface.is_chunk_generated({x, y}) then
+          surface.request_to_generate_chunks({x * 32 + 16, y * 32 + 16}, 0)
+        end
+      end
+    end
+  end
+  surface.force_generate_chunk_requests()
   -- Refuse to bulldoze anything the player built; clear trees and rocks.
   for _, area in pairs(areas) do
     for _, e in pairs(surface.find_entities_filtered{area = area, force = force}) do

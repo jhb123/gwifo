@@ -79,17 +79,29 @@ script.on_event(defines.events.on_tick, function(e)
     storage.done = true
     -- Screenshots for `just screenshots`. Headless runs cannot render, so ignore failures.
     local plot_surface = game.surfaces[plot.surface_index]
+    -- The README copy is the panel camera's exact frame at twice the size, so nothing is cropped.
     pcall(game.take_screenshot, {surface = plot_surface, position = plot.position,
-      resolution = {840, 540}, zoom = 2 * plot.zoom, path = "gwifo/noise-plot.png", show_gui = false})
+      resolution = {2 * plot.camera_width, 2 * plot.camera_height}, zoom = 2 * plot.zoom,
+      path = "gwifo/noise-plot.png", show_gui = false})
     -- Exactly what the panel's camera element shows: same size and zoom.
     pcall(game.take_screenshot, {surface = plot_surface, position = plot.position,
       resolution = {plot.camera_width, plot.camera_height}, zoom = plot.zoom,
       path = "gwifo/noise-plot-camera.png", show_gui = false})
-    pcall(game.take_screenshot, {surface = game.surfaces[1], position = {x = 112, y = 112},
-      resolution = {1280, 960}, zoom = 0.5, path = "gwifo/demo-site.png", show_gui = false,
-      daytime = 0})
-    pcall(game.take_screenshot, {surface = game.surfaces[1], position = {x = 104, y = 104},
-      resolution = {1280, 960}, zoom = 1.5, path = "gwifo/vertex.png", show_gui = false,
-      daytime = 0})
+    local vertex = game.surfaces[1].find_entities_filtered{name = "gw-vertex-chamber"}[1]
+    if vertex then
+      local vx, vy = vertex.position.x, vertex.position.y
+      -- The corner and the first stretch of both arms.
+      pcall(game.take_screenshot, {surface = game.surfaces[1], position = {x = vx + 30, y = vy + 18},
+        resolution = {1600, 1000}, zoom = 0.4, path = "gwifo/demo-site.png", show_gui = false,
+        daytime = 0})
+      -- The corner station, with the laser, recorder, and the start of both arms.
+      pcall(game.take_screenshot, {surface = game.surfaces[1], position = {x = vx + 3, y = vy + 2},
+        resolution = {1600, 1000}, zoom = 1.6, path = "gwifo/vertex.png", show_gui = false,
+        daytime = 0})
+      -- The end of the east arm.
+      pcall(game.take_screenshot, {surface = game.surfaces[1], position = {x = vx + ARM_TUBES - 4, y = vy + 1},
+        resolution = {1600, 1000}, zoom = 1.6, path = "gwifo/end-station.png", show_gui = false,
+        daytime = 0})
+    end
   end
 end)
