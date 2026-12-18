@@ -13,7 +13,11 @@ The art is tinted base-game sprites, and `PLAN.md` describes the full project.
 
 ## Try it
 
-1. Run `just link` to symlink this folder into Factorio's mods folder, then start the game.
+The mod needs Factorio 2.1 or later, base game only.
+To install it without any tools, copy or symlink this folder into Factorio's mods folder as `gwifo`.
+On macOS that folder is `~/Library/Application Support/factorio/mods`.
+
+1. Run `just link`, or install the mod by hand as above, then start the game.
 2. Start a new game with the mod enabled.
 3. Type `/gw-demo` in the console.
    It builds a complete, powered interferometer beside you on open ground.
@@ -134,14 +138,21 @@ Detecting the Crab pulsar gives 50.
 
 ## Project commands
 
-The `justfile` holds the project commands.
-Run `just` to list them.
+The `justfile` holds the project commands for macOS.
+Install `just` with `brew install just`, and run `just` to list the commands.
+Run `just doctor` first, which finds Factorio and says how to install anything missing.
+
+The commands find Factorio in the Steam library, in `/Applications`, or in `~/Applications`, so both the Steam copy and the download from factorio.com work.
+Set `FACTORIO_BIN` to the game's executable to use another copy, and `FACTORIO_USER_DATA` if your Factorio data folder is not `~/Library/Application Support/factorio`.
+Only two commands need more than macOS and Factorio.
+`just calibrate` needs Lua (`brew install lua`), and `just lint-docs` needs `harper-cli` (`cargo install harper-cli`).
 
 | Command | What it does |
 | --- | --- |
+| `just doctor` | Checks for Factorio 2.1 or later, the mods folder, Lua, and `harper-cli` |
 | `just link` | Symlinks this folder into the game's mods folder |
 | `just unlink` | Removes that symlink |
-| `just play` | Starts Factorio through Steam |
+| `just play` | Starts Factorio, through Steam if that is where it is installed |
 | `just check` | Loads the mod in a headless game in `.build/`, which checks every prototype and `on_init` |
 | `just test` | Runs `tests/gwifo-test`, a headless test described below |
 | `just test-max` | Runs the same test with 2000-tube arms, which must complete every milestone including Cosmic Explorer |
@@ -160,8 +171,8 @@ The Cosmic Explorer milestone must not complete.
 The noise plot must draw.
 
 The headless commands use their own profile in `.build/`, so they do not touch your saves, settings, or log.
-`just screenshots` opens a Factorio window for about 30 seconds, because Steam relaunches the game to render it.
-Set `FACTORIO_BIN` or `FACTORIO_USER_DATA` if the game is not in the default Steam location on macOS.
+`just screenshots` opens a Factorio window for about 30 seconds while it renders.
+With the Steam copy, Steam quits the first window and relaunches the game, and the command waits for the relaunched game to finish.
 
 ## Layout
 
