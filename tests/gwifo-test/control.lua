@@ -1,18 +1,20 @@
 -- Headless test for gwifo. Used by `just test`; never install it in a real game.
--- Builds the demo interferometer, checks that it pumps down, locks and detects,
--- then researches every upgrade and checks that sensitivity improves.
--- Logs "GWTEST PASS" or "GWTEST FAIL: <reason>".
+-- Builds a demo interferometer with 220-tube arms (just over 4 km), checks that it
+-- pumps down, locks, and detects, then researches every technology and checks
+-- that the range rises, the right milestones complete themselves, and the noise
+-- plot draws. Logs "GWTEST PASS" or "GWTEST FAIL: <reason>".
 
-local UPGRADES = {
-  "gw-delay-lines-1", "gw-delay-lines-2", "gw-delay-lines-3",
-  "gw-seismic-isolation-1", "gw-seismic-isolation-2",
-  "gw-ultra-high-vacuum", "gw-high-power-laser", "gw-pulsar-search",
-}
+local T = require("__gwifo__/shared/techtree")
+
+local ARM_TUBES = 220
+local EXPECT_DONE = {"gw-milestone-first-detection", "gw-milestone-aligo", "gw-milestone-aplus",
+                     "gw-milestone-asharp", "gw-milestone-voyager"}
+local EXPECT_NOT_DONE = {"gw-milestone-cosmic-explorer"}
 
 local function status()
   local s = remote.call("gwifo", "status")
-  local _, v = next(s.vertices)
-  return s, v or {}
+  local id, v = next(s.vertices)
+  return s, v or {}, id
 end
 
 local function fail(reason)
@@ -23,30 +25,61 @@ end
 script.on_event(defines.events.on_tick, function(e)
   if storage.done then return end
   local t = e.tick
-  if t == 10 then
-    local id = remote.call("gwifo", "build_demo", 1, 100.3, 100.7, 24)
+  local force = game.forces.player
+  if t == 1 then
+    game.speed = 8 -- only matters in `just screenshots`, which renders in real time
+  elseif t == 5 then
+    for _, n in ipairs({24, 200, 2000}) do
+      for _, entry in ipairs(remote.call("gwifo", "kit_contents", n)) do
+        if not prototypes.item[entry[1]] then return fail("kit item does not exist: " .. entry[1]) end
+        if entry[2] < 1 then return fail("kit has no " .. entry[1]) end
+      end
+    end
+    log("GWTEST kit items exist")
+  elseif t == 10 then
+    local id = remote.call("gwifo", "build_demo", 1, 100.3, 100.7, ARM_TUBES)
     log("GWTEST built vertex " .. tostring(id))
   elseif t > 10 and t % 600 == 0 then
     local s, v = status()
-    log(string.format("GWTEST t=%d locked=%s pressure=%.2e h=%s rate=%s limit=%s detections=%d",
-      t, tostring(v.locked), v.pressure or -1, tostring(v.h), tostring(v.rate), tostring(v.limit), s.detections))
+    log(string.format("GWTEST t=%d locked=%s pressure=%.2e range=%s Mpc rate=%s limit=%s arm=%s W detections=%d",
+      t, tostring(v.locked), v.pressure or -1, tostring(v.range), tostring(v.rate), tostring(v.limit),
+      tostring(v.arm_power), s.detections))
   end
 
   if t == 6000 then
     local s, v = status()
     if not v.locked then return fail("demo not locked after 100 s") end
-    storage.basic_h = v.h
-    for _, name in pairs(UPGRADES) do game.forces.player.technologies[name].researched = true end
-    log("GWTEST researched all upgrades")
+    if s.detections < 1 then return fail("no detections before research") end
+    storage.basic_range = v.range
+    force.technologies["gw-interferometry"].researched = true
+    for _, tech in ipairs(T.techs) do force.technologies[tech.name].researched = true end
+    log("GWTEST researched every technology")
   elseif t == 7800 then
-    local s, v = status()
+    local s, v, id = status()
     if not v.locked then return fail("lost lock after research") end
-    if s.detections < 1 then return fail("no detections") end
-    if not (v.h < storage.basic_h / 5) then
-      return fail(string.format("upgrades did not improve sensitivity enough: %.3f -> %.3f", storage.basic_h, v.h))
+    if not (v.range > storage.basic_range * 1000) then
+      return fail(string.format("range did not rise enough: %.3g -> %.3g Mpc", storage.basic_range, v.range))
     end
-    if v.passes ~= 64 or v.stages ~= 3 then return fail("upgrade levels not applied") end
-    log(string.format("GWTEST PASS (h %.3f -> %.3f, %d detections)", storage.basic_h, v.h, s.detections))
+    for _, name in ipairs(EXPECT_DONE) do
+      if not force.technologies[name].researched then return fail(name .. " did not complete") end
+    end
+    for _, name in ipairs(EXPECT_NOT_DONE) do
+      if force.technologies[name].researched then return fail(name .. " completed too early") end
+    end
+    local plot = remote.call("gwifo", "draw_plot", id)
+    if not (plot and plot.objects > 50) then return fail("noise plot did not draw") end
+    log(string.format("GWTEST plot: %d render objects on surface %d", plot.objects, plot.surface_index))
+    log(string.format("GWTEST PASS (range %.3g -> %.4g Mpc, %d detections)", storage.basic_range, v.range, s.detections))
     storage.done = true
+    -- Screenshots for `just screenshots`. Headless runs cannot render, so ignore failures.
+    local plot_surface = game.surfaces[plot.surface_index]
+    pcall(game.take_screenshot, {surface = plot_surface, position = plot.position,
+      resolution = {840, 540}, zoom = 2 * plot.zoom, path = "gwifo/noise-plot.png", show_gui = false})
+    pcall(game.take_screenshot, {surface = game.surfaces[1], position = {x = 112, y = 112},
+      resolution = {1280, 960}, zoom = 0.5, path = "gwifo/demo-site.png", show_gui = false,
+      daytime = 0})
+    pcall(game.take_screenshot, {surface = game.surfaces[1], position = {x = 104, y = 104},
+      resolution = {1280, 960}, zoom = 1.5, path = "gwifo/vertex.png", show_gui = false,
+      daytime = 0})
   end
 end)

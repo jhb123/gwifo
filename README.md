@@ -1,13 +1,15 @@
 # Gravitational Wave Interferometer (gwifo)
 
-A Factorio 2.1 mod in which you build a laser-interferometric gravitational-wave detector from separate parts and research upgrades with the data it records.
+A Factorio 2.1 mod in which you build a laser-interferometric gravitational-wave detector from separate parts, watch its noise curve, and research your way from a 1972 bench prototype to Cosmic Explorer.
 
-The design follows Rainer Weiss, "Electromagnetically Coupled Broadband Gravitational Antenna", MIT Research Laboratory of Electronics Quarterly Progress Report No. 105 (1972), LIGO document [P720002](https://dcc.ligo.org/LIGO-P720002/public).
-Copies of the paper are in `docs/paper/`.
+![The demo interferometer, locked, with a detection](docs/images/vertex.jpg)
 
-This is a proof of concept (PoC).
-The art is tinted base-game sprites, and the physics is a simplified noise model.
-`PLAN.md` describes the full project.
+The detector design follows Rainer Weiss, "Electromagnetically Coupled Broadband Gravitational Antenna", MIT Research Laboratory of Electronics Quarterly Progress Report No. 105 (1972), LIGO document [P720002](https://dcc.ligo.org/LIGO-P720002/public).
+The tech tree follows the road map in the LSC Instrument Science White Paper, 2024 edition, LIGO document [T2300411](https://dcc-llo.ligo.org/public/0190/T2300411/001/Instrument_Science_White_Paper_2024ed.pdf).
+Both are in `docs/`.
+
+The mod is a proof of concept (PoC).
+The art is tinted base-game sprites, and `PLAN.md` describes the full project.
 
 ## Try it
 
@@ -15,21 +17,26 @@ The art is tinted base-game sprites, and the physics is a simplified noise model
 2. Start a new game with the mod enabled.
 3. Type `/gw-demo` in the console.
    It builds a complete, powered interferometer beside you on open ground.
-4. Open the vertex chamber (the green chest at the corner of the L) to see the status panel.
-   The arms pump down from atmosphere and lock after 65 seconds, and then detections start.
+4. Open the vertex chamber, which is the green chest at the corner of the L shape.
+   The panel beside its inventory shows the noise curve, the arms pumping down from atmosphere, and the lock after 65 seconds, and then detections start.
 
-`/gw-demo 60` builds 60-tube arms instead of 24.
-`/gw-kit` gives you one interferometer's worth of parts to build by hand.
-
+`/gw-demo 200` builds 200-tube arms, which stand for the 4 km arms of LIGO.
+Arms can be up to 2000 tubes long.
+`/gw-kit` gives you everything needed to build an interferometer by hand.
+That includes the chambers, tubes, pumps, laser, optics, isolation stacks, and data recorder, and for power an infinite power source, substations, medium poles, and copper cable.
+`/gw-kit 200` sizes the tubes, pumps, and substations for 200-tube arms.
+The infinite power source is a cheat item from the base game, so use it only to try the mod.
 Without the commands, research "Laser interferometric gravitational antenna" with red and green science to unlock the recipes.
+
+![A demo interferometer with 220-tube arms](docs/images/demo-site.jpg)
 
 ## Building an interferometer
 
-The interferometer is a Michelson interferometer in vacuum, with its mirrors on seismic suspensions, as in Fig. 1 of the paper.
+The interferometer is a Michelson interferometer in vacuum, with its mirrors on seismic suspensions, as in Fig. 1 of Weiss's paper.
 The script checks the layout once a second.
 
-- **Vertex chamber.** Holds the beam splitter. Put a beam splitter, a photodetector, and one or more seismic isolation stacks inside.
-- **Arms.** Two straight lines of at least 8 beam tubes. Each line starts at the middle of one side of the vertex chamber, and the two arms must be perpendicular.
+- **Vertex chamber.** Holds the beam splitter. Put a beam splitter, a photodetector, and up to 4 seismic isolation stacks inside.
+- **Arms.** Two straight lines of at least 8 beam tubes. Each line starts at the middle of one side of the vertex chamber, and the two arms must be perpendicular. Each tile stands for 20 m of arm.
 - **End stations.** One at the far end of each arm, centred on the tube. Put a test mass and seismic isolation stacks inside.
 - **Vacuum pumps.** Place them beside the tubes, within 2 tiles. They need power. More pumps pump down faster and reach a lower pressure.
 - **Laser.** Within 3 tiles of the vertex chamber, powered.
@@ -39,36 +46,80 @@ The interferometer locks when every part is present and both arms are below 1e-6
 While it is locked, a green beam runs down each arm.
 If you break a tube, that arm vents to atmosphere and has to pump down again.
 
-## How the physics maps to the game
+## The noise curve
 
-The status panel shows a noise budget with one term for each noise source in section 5 of the paper.
-The total noise, divided by the mean arm length, gives the strain noise.
-The detection rate is proportional to the volume of space surveyed, which goes as one over the strain noise cubed, so doubling the arm length gives 8 times the detections.
+The status panel plots strain noise against frequency from 5 Hz to 5 kHz, with one line for each noise source and a white line for the total.
+The game draws the plot with its rendering API on a hidden surface and shows it in the panel through a camera element, because Factorio's GUI has no chart widget.
 
-| Term | Paper | What reduces it in the game |
+![Noise curve of a 4.4 km detector with every technology researched](docs/images/noise-plot.png)
+
+| Term | Shape | Source | What reduces it |
+| --- | --- | --- | --- |
+| Quantum shot noise | Flat, rising above the cavity pole | Weiss 5.1 | Laser power, optical gain, photodetector efficiency, squeezing |
+| Radiation pressure | `1/f^2` | Weiss 5.4 | Heavier test masses, frequency-dependent squeezing |
+| Seismic | `1/f^2`, times `1/f^2` for each isolation stage | Weiss 5.5 | Isolation stages, active isolation |
+| Newtonian (gravity gradients) | `1/f^4` | Weiss 5.8, white paper INS-1.6 | Newtonian noise subtraction only |
+| Suspension thermal | `f^-2.5` | Weiss 5.3 | Fused-silica and silicon suspensions, heavier and colder masses |
+| Coating thermal | `f^-0.5` | White paper INS-3 | Better coatings, lower temperature |
+| Residual gas | Flat | Weiss 5.6 | More pumps, ultrahigh vacuum |
+| Laser frequency | Flat | Weiss 5.2 | Equal arm lengths, laser stabilisation, balanced homodyne readout |
+| Scattered light | `1/f^2`, grows with arm power | White paper INS-2.2 | Baffles, 2 micron laser |
+
+From the curve, the script computes the binary neutron star (BNS) range, the distance at which the detector could see a merger of two neutron stars.
+It uses the standard inspiral integral of `f^(-7/3) / h(f)^2`.
+The detection rate is proportional to the volume of space surveyed, so it goes as the range cubed, up to 1 detection a second.
+The panel also names the term that limits the detector where it is most sensitive, so that you know which upgrade will help.
+
+The constants in `scripts/noise.lua` are calibrated against the white paper.
+`just calibrate` prints the result for each epoch's reference detector.
+
+| Reference detector | Model BNS range | White paper |
 | --- | --- | --- |
-| Laser shot noise | 5.1 | More delay-line passes, more laser power |
-| Laser frequency noise | 5.2 | Equal arm lengths |
-| Thermal noise | 5.3 | Fixed floor in the PoC |
-| Seismic noise | 5.5 | More isolation stages in series |
-| Residual gas | 5.6 | Lower pressure |
+| Weiss 1972 demo, 24-tube arms | 0.6 kpc | None |
+| Advanced LIGO, 200 tiles | 173 Mpc (set to match) | 173 Mpc, limited by coating noise in mid-band |
+| A+, 200 tiles | 347 Mpc | 325 Mpc |
+| LIGO Voyager, 200 tiles | 1035 Mpc | 1100 Mpc |
+| Cosmic Explorer, 2000 tiles | 7.2 Gpc | None |
 
-Delay-line passes reduce shot noise but not seismic noise, because each pass also picks up the mirror's motion.
-An upgrade only helps if it reduces the term that is limiting the detector, and the panel names that term.
+## Tech tree
 
-## Technology and rewards
+The tech tree has six epochs.
+The first follows Weiss's paper, and the other five follow the white paper's road map.
+Every technology after the first costs strain data, which only detections produce, as well as ordinary science.
+Each technology changes the detector and gives a factory-wide reward, such as lab speed, lab productivity, mining productivity, or robot speed.
 
-Every technology after the first costs strain data as well as red and green science.
-Each one improves the interferometer and gives a factory-wide reward.
-
-| Technology | Interferometer effect | Reward |
+| Epoch | Technologies | Science |
 | --- | --- | --- |
-| Laser interferometric gravitational antenna | Unlocks all parts | None |
-| Multipass delay lines 1 to 3 | 4, 16, then 64 passes | Lab speed +10%, +15%, +20% |
-| Multistage seismic isolation 1 and 2 | 2, then 3 usable stages | Mining productivity +10%, +15% |
-| Ultrahigh vacuum | Pressure floor divided by 10, pumps twice as fast | Lab productivity +10% |
-| High-power laser | Laser goes from 0.5 W to 2 W | Character mining speed +50% |
-| Crab pulsar search | Continuous-wave search for the Crab pulsar | Lab productivity +20%, mining productivity +20% |
+| Weiss 1972 | Laser interferometric gravitational antenna, multipass delay lines 1 to 3, multistage seismic isolation 1 and 2, ultrahigh vacuum, high-power laser, Crab pulsar search | Red, green |
+| Advanced LIGO | Fabry-Perot arm cavities, power recycling, pre-stabilised laser, thermal compensation, output mode cleaner, active seismic isolation, quadruple suspensions | Red, green, blue |
+| A+ | Frequency-dependent squeezing, balanced homodyne readout, low-loss mirror coatings, scattered-light baffles | Red, green, blue |
+| A-sharp (A#) | 100 kg test masses, Newtonian noise subtraction, parametric instability dampers, 1.5 MW arm power, 10 dB squeezing, crystalline coatings | Adds purple |
+| LIGO Voyager | 2 micron laser, cryogenic silicon test masses, amorphous silicon coatings, Newtonian noise subtraction 2 | Adds yellow |
+| Cosmic Explorer | Kilometre-scale filter cavity, Cosmic Explorer beam tube | Adds yellow |
+
+The parameters come from the white paper where it gives them.
+Examples are finesse 446, power recycling factor 43, readout efficiency 0.9, 6 dB and then 10 dB of squeezing, 100 kg and then 200 kg test masses, and a temperature of 123 K for Voyager.
+`shared/techtree.lua` holds the whole tree, and both the technology prototypes and the runtime script read it.
+
+Two technologies are constraints as well as upgrades.
+Without thermal compensation, the beam splitter can take at most 500 W of power.
+Without parametric instability dampers, an arm power above 1 MW makes the interferometer lose lock about once a minute.
+
+### Milestones
+
+Each epoch ends in a milestone.
+A milestone is a scripted technology that completes itself when one of your locked interferometers reaches its condition, and the next epoch's technologies need it.
+
+| Milestone | Condition |
+| --- | --- |
+| First detection | Any detection |
+| Advanced LIGO design sensitivity | BNS range of 173 Mpc, from the white paper |
+| A+ design sensitivity | BNS range of 325 Mpc, from the white paper |
+| A# | BNS range of 600 Mpc, a game target because the white paper gives no figure |
+| LIGO Voyager | BNS range of 1100 Mpc, from the white paper |
+| Cosmic Explorer | BNS range of 5 Gpc, a game target, which needs arms well over 1000 tiles |
+
+Range grows with arm length, so the Advanced LIGO milestone needs arms of 200 tiles, the length of LIGO's 4 km arms.
 
 A detection gives 1 strain data, plus 1 more for every 16 of signal-to-noise ratio (SNR).
 Detecting the Crab pulsar gives 50.
@@ -84,28 +135,45 @@ Run `just` to list them.
 | `just unlink` | Removes that symlink |
 | `just play` | Starts Factorio through Steam |
 | `just check` | Loads the mod in a headless game in `.build/`, which checks every prototype and `on_init` |
-| `just test` | Runs `tests/gwifo-test`, a headless test that builds the demo, waits for lock and detections, researches every upgrade, and checks that the strain noise falls by more than 5 times |
+| `just test` | Runs `tests/gwifo-test`, a headless test described below |
+| `just screenshots` | Runs the same test with graphics and saves screenshots of the noise plot and the demo to `.build/write/script-output/gwifo/` |
+| `just calibrate` | Prints the BNS range and limiting noise of each epoch's reference detector, using plain Lua |
 | `just package` | Builds `dist/gwifo_<version>.zip` without the docs, tests, or plan |
 | `just log` | Shows gwifo lines and errors from the game's last log |
 | `just lint-docs` | Lints `README.md` and `PLAN.md` with `harper-cli` |
 | `just clean` | Deletes `.build/` and `dist/` |
 
+`just test` builds a demo with 220-tube arms and waits for it to pump down, lock, and detect.
+It then researches every technology and checks four things.
+The range must rise by more than 1000 times.
+The first five milestones must complete themselves.
+The Cosmic Explorer milestone must not complete.
+The noise plot must draw.
+
 The headless commands use their own profile in `.build/`, so they do not touch your saves, settings, or log.
+`just screenshots` opens a Factorio window for about 30 seconds, because Steam relaunches the game to render it.
 Set `FACTORIO_BIN` or `FACTORIO_USER_DATA` if the game is not in the default Steam location on macOS.
 
 ## Layout
 
 - `info.json`: mod metadata.
 - `data.lua`, `data-updates.lua`, `prototypes/`: items, entities, recipes, and technologies. `data-updates.lua` lets labs accept strain data.
-- `control.lua`: arm detection, vacuum, the noise budget, detections, the status panel, and the `/gw-demo` and `/gw-kit` commands.
+- `shared/techtree.lua`: the tech tree, its detector parameters, and its milestones.
+- `scripts/noise.lua`: the noise model, the BNS range, and the limiting term. It has no game calls, so it also runs under plain Lua.
+- `scripts/plot.lua`: draws the noise curve on the hidden plot surface.
+- `control.lua`: arm detection, vacuum, detections, milestones, the status panel, and the `/gw-demo` and `/gw-kit` commands.
 - `locale/en/gwifo.cfg`: English text.
-- `tests/gwifo-test/`: the headless test harness, a separate mod used only by `just test`.
-- `docs/paper/`: the typeset paper (`weiss-1972-typeset-P720002-01.pdf`) and the original 1972 scan (`weiss-1972-original-scan-P720002-00.pdf`), from the LIGO document archive.
+- `tests/gwifo-test/`: the test harness, a separate mod used only by `just test` and `just screenshots`.
+- `tests/noise_calibration.lua`: the calibration script behind `just calibrate`.
+- `docs/paper/`: Weiss's paper, typeset (`weiss-1972-typeset-P720002-01.pdf`) and as the original 1972 scan (`weiss-1972-original-scan-P720002-00.pdf`).
+- `docs/references/`: the white paper (`LIGO-T2300411-instrument-science-white-paper-2024.pdf`).
+- `docs/images/`: the screenshots in this README, made by `just screenshots`.
 - `PLAN.md`: the project plan.
 
 ## Known limitations
 
-- The status panel has not been tested by a person in the game yet. The headless test cannot open a GUI.
+- No one has opened the status panel in the game yet. The screenshots show that the plot surface renders, but not the panel's camera element.
 - All art is placeholder.
+- Most technologies after the first epoch change detector parameters without adding new parts to build.
 - The beam tube is a pipe with its own connection category, so it draws pipe joints but never joins a fluid network.
-- The script scans every arm again once a second. That is enough for a few interferometers but will need caching for many.
+- The script scans every arm again once a second, which takes 4000 lookups a second for a Cosmic Explorer detector.

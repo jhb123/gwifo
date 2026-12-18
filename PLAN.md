@@ -1,20 +1,25 @@
 # Project plan: Gravitational Wave Interferometer for Factorio
 
-This plan proposes turning the gwifo proof of concept (PoC) into a full mod in which players assemble a gravitational-wave observatory part by part, from Weiss's 1972 bench design to a kilometre-scale detector network.
+This plan proposes turning the gwifo proof of concept (PoC) into a full mod in which players assemble a gravitational-wave observatory part by part, from Weiss's 1972 bench design to Cosmic Explorer.
 Each research tier makes the detector more sensitive and pays back into the factory.
 
 Factorio players enjoy building large systems whose performance depends on getting many separate parts right, and a gravitational-wave detector is a system of that kind.
 Weiss's 1972 report lays it out as a Michelson interferometer in vacuum, with its mirrors on seismic suspensions, and then lists nine noise sources that limit it.
 However, no existing mod lets a player build one, and a single "observatory" building would throw away the part of the design that makes it interesting, which is that each noise source needs its own hardware to beat.
 The PoC in this repository shows that the idea works in game.
-It has 6 placeable parts, 4 internal components, a five-term noise budget, and 8 technologies, and it passes a headless test.
-Its parts are still coarse, though, because one chest stands for a whole vacuum chamber and one pump type covers every pressure regime, so the player makes few real decisions.
+It has 6 placeable parts, 4 internal components, and a nine-term noise curve calibrated against LIGO's published sensitivities.
+Its tech tree of 32 technologies and 6 milestones follows the LSC Instrument Science White Paper, and it passes a headless test.
+Its parts are still coarse, though, because one chest stands for a whole vacuum chamber, one pump type covers every pressure regime, and most technologies change numbers instead of adding hardware, so the player makes few building decisions.
 This plan breaks the detector into the subsystems that the paper and later detectors actually needed, ties each subsystem to the noise term it reduces, and builds a tech tree and reward scheme around that link.
 
 ## Source material
 
 The reference is Rainer Weiss, "Electromagnetically Coupled Broadband Gravitational Antenna", MIT RLE Quarterly Progress Report No. 105, 15 April 1972, LIGO-P720002.
 The typeset version and the original scan are in `docs/paper/`.
+
+The tech tree follows the LSC Instrument Science White Paper, 2024 edition, LIGO-T2300411, in `docs/references/`.
+Its road map divides detector development into five epochs. These are Advanced LIGO, the A+ upgrade, the A-sharp (A#) upgrade, cryogenic LIGO Voyager, and the 40 km Cosmic Explorer.
+It also lists the research for each epoch by working group, which is quantum noise, optics, suspensions and seismic isolation, lasers, and interferometer configurations.
 
 The paper gives the mod its structure.
 Section 4 gives the layout, and section 5 gives the problems the player solves.
@@ -40,10 +45,11 @@ The PoC is the starting point for every phase below.
 - **Parts.** `gw-beam-tube`, `gw-vacuum-pump`, `gw-laser`, `gw-vertex-chamber`, `gw-end-station`, and `gw-data-recorder` are placeable. `gw-seismic-isolation-stack`, `gw-beam-splitter`, `gw-test-mass`, and `gw-photodetector` go inside the chambers.
 - **Arm detection.** Once a second, `control.lua` walks outward from each vertex chamber, counts beam tubes, and looks for an end station on the axis. It requires two perpendicular arms of at least 8 tubes.
 - **Vacuum.** Each arm starts at 760 Torr and pumps down with a fast roughing regime above 1e-2 Torr. The equilibrium pressure is outgassing divided by pumping speed. The interferometer can lock once both arms are below 1e-6 Torr, and an arm vents if a tube is removed.
-- **Noise budget.** There are terms for shot noise, frequency noise, thermal noise, seismic noise, and residual gas, added in quadrature and divided by the mean arm length.
-- **Detections.** Arrivals are Poisson with a rate proportional to `(1/h)^3`. SNR follows `P(>x) ~ x^-3`, as it does for sources spread uniformly in space. Each detection writes `gw-strain-data` into the recorder.
-- **Research.** There are 8 technologies, each with a detector upgrade and a factory reward. The last one enables a Crab pulsar search that integrates while the detector is locked.
-- **Tooling.** `/gw-demo`, `/gw-kit`, a status panel on the vertex chamber, a `justfile`, and a headless test.
+- **Noise curve.** `scripts/noise.lua` computes nine terms from 5 Hz to 5 kHz, which are quantum shot noise, radiation pressure, seismic, Newtonian, suspension thermal, coating thermal, residual gas, laser frequency, and scattered light. The status panel plots them through a camera element that looks at a hidden surface.
+- **Range and detections.** The script computes the binary neutron star (BNS) range from the curve with the inspiral integral. Arrivals are Poisson with a rate proportional to the range cubed. SNR follows `P(>x) ~ x^-3`, as it does for sources spread uniformly in space. Each detection writes `gw-strain-data` into the recorder.
+- **Calibration.** With 1 tile = 20 m, a 200-tile detector built to the Advanced LIGO parameters gives 173 Mpc, and the A+ and Voyager parameters give 347 Mpc and 1035 Mpc. The white paper's design ranges are 325 Mpc and 1100 Mpc.
+- **Research.** `shared/techtree.lua` defines 31 technologies in six epochs and 6 milestones. Each technology sets detector parameters and gives a factory reward. Each milestone completes itself when a locked detector reaches its range.
+- **Tooling.** `/gw-demo`, `/gw-kit`, the status panel, a `justfile`, a headless test, a screenshot run, and a calibration script.
 
 ## Phase 1: Separate parts
 
@@ -108,35 +114,41 @@ The environment couples the factory to the detector, and this is what makes the 
 
 ## Phase 2: Simulation
 
-Phase 2 replaces the arbitrary noise units with the paper's formulas.
+The PoC already has a frequency-dependent noise curve, a BNS range, and a fixed scale at which 1 tile stands for 20 m of arm.
+However, its terms are shapes with fitted constants, not the paper's equations.
+A part's physical properties therefore do not yet appear in the curve.
+Phase 2 closes that gap.
 
-1. Compute each term as a displacement spectral density in cm^2/Hz at a set of frequencies from 10 Hz to 10 kHz, using the paper's equations and the parameters of the installed parts.
-2. Show the noise curve in the status panel as a log-log plot, with one line for each term and the total.
-3. Set each source type to its own frequency band. Compact binaries sweep upwards through 30 to 1000 Hz, bursts are near 1 kHz, and the Crab pulsar is at 60.4 Hz.
-4. Compute the detection range for each source type from the noise curve, and the rate from the range cubed.
-5. Make arm length in tiles map to physical length through a fixed scale, so that the game's numbers can be checked against the paper. With 1 tile = 10 m, a 100-tile arm is 1 km, which matches the paper's pulsar example.
+1. Compute each term from the paper's equations and the parameters of the installed parts, such as the test-mass material and mass, the mirror reflectivity, and the quality factor of the suspension.
+2. Give each source type its own frequency band and range. Compact binaries sweep upwards through 30 to 1000 Hz, bursts are near 1 kHz, and the Crab pulsar is at 60.4 Hz.
+3. Show the binary black hole range beside the BNS range, as the white paper's figures do.
+4. Keep `just calibrate` within 10% of the white paper's design ranges.
 
-The game stays playable if the formulas give extreme values, because the rate is capped and the noise terms are clamped.
+The game stays playable if the formulas give extreme values, because the rate is capped.
 
 ## Phase 3: Tech tree and rewards
 
-The tech tree follows the history of the field, so each tier has a real detector behind it.
+The tech tree follows the white paper's road map, so each epoch has a real or planned detector behind it, and each technology is an item of research that the white paper lists.
+The PoC implements the tree as detector parameters.
+Phase 3 gives the most important technologies their own parts, so that research changes what the player builds as well as the numbers.
 
-| Tier | Historical detector | New parts and effects | Example reward |
+| Epoch | White paper section | Technologies in the PoC | Parts to add |
 | --- | --- | --- | --- |
-| 1 | Weiss 1972 MIT prototype, 1.5 m arms | Everything in phase 1 at its lowest tier | Strain data unlocked |
-| 2 | Early prototypes, such as the 30 m Garching interferometer | Delay lines, roughing pumps, turbo pumps, and 2-stage isolation | Lab speed |
-| 3 | Caltech 40 m prototype | Fabry-Perot arm cavities, which replace delay lines and give a much larger effective length, plus a YAG laser | Mining productivity |
-| 4 | Initial LIGO, 4 km arms | Power recycling, ion pumps, bakeout, gate valves | Robot speed, lab productivity |
-| 5 | Advanced LIGO | Signal recycling, active isolation, fused-silica suspensions, 200 W laser | Mining and lab productivity |
-| 6 | Squeezed light, as used since O3 | Squeezed-light injector that cuts shot noise without more power | Unique building |
-| 7 | Space Age only, LISA-like | An interferometer between three space platforms | Space Age rewards |
+| Weiss 1972 | None (Weiss 1972) | Delay lines, seismic isolation stages, ultrahigh vacuum, 2 W laser, Crab pulsar search | None |
+| Advanced LIGO | Achieving Advanced LIGO design sensitivity, INS-4.1, INS-5.1, INS-5.5 | Fabry-Perot cavities (finesse 446), power recycling (43), 125 W laser, thermal compensation, output mode cleaner, active isolation, quadruple suspensions | Input test masses, a power-recycling mirror, a laser room, thermal compensation heaters |
+| A+ | INS-1.1, INS-2, INS-3.1 | Frequency-dependent squeezing (6 dB), balanced homodyne readout, low-loss coatings, baffles | A squeezer and a 300 m filter cavity, which is a second, shorter arm of beam tube |
+| A# | INS-1.2, INS-1.6, INS-3.1 | 100 kg test masses, Newtonian noise subtraction, parametric instability dampers, 1.5 MW arms, 10 dB squeezing, crystalline coatings | Seismometer arrays placed round the end stations |
+| LIGO Voyager | INS-1.2, INS-3.2, INS-4.4, INS-5.3 | 2 micron laser, 200 kg silicon test masses at 123 K, amorphous silicon coatings | Cryocoolers that consume power and coolant |
+| Cosmic Explorer | INS-1.3, INS-4.5, INS-5.4 | Kilometre-scale filter cavity, 40 km beam tube | A cheaper long-run beam tube |
+
+Each epoch ends in a milestone that completes itself when a locked detector reaches the white paper's design range.
+The white paper gives no range for A-sharp or Cosmic Explorer, so those two milestones use game targets, which are 600 Mpc and 5 Gpc.
 
 Rewards come in four kinds.
 
 - **Technology effects.** Lab speed, lab productivity, mining productivity, and robot speed, as in the PoC.
 - **Strain data.** The science pack for every tier after the first. Louder and rarer events give more.
-- **Milestones.** The first detection, the first binary neutron star, the first coincidence between two detectors, and the Crab pulsar each give a one-off reward and an achievement.
+- **Milestones.** The PoC has a milestone for the first detection and one for each epoch's design range. Phase 3 adds the first binary neutron star, the first coincidence between two detectors, and the Crab pulsar, each with an achievement.
 - **Multi-detector network.** Two or more locked detectors far apart can localise a source on the sky. A localised event can reveal a map area, which ties into radar and exploration.
 
 The cost of each tier must stay below what the factory gets back from the rewards over a reasonable play session, or players will skip the mod.
@@ -154,7 +166,7 @@ Balancing this needs playtest data, so phase 5 includes it.
 
 - **Caching.** Store each arm's tubes and pumps when they are built, and invalidate the cache on build and removal events, instead of scanning them every second.
 - **Multiplayer.** Keep all randomness on the game's deterministic `math.random` and keep all state in `storage`. Add a multiplayer synchronisation test.
-- **Space Age.** Support other planets, where gravity, seismic activity, and the muon rate differ, and add the space-platform detector from tier 7.
+- **Space Age.** Support other planets, where gravity, seismic activity, and the muon rate differ, and consider a LISA-like detector between space platforms.
 - **Mod compatibility.** Labs from other mods accept strain data already, through `data-updates.lua`. Check Krastorio 2 and Space Exploration.
 - **Testing.** Extend `tests/gwifo-test` to cover venting, unequal arms, missing parts, and every technology. Run `just test` before each release.
 - **Release.** Publish through `just package` to the mod portal, with a changelog.
@@ -163,12 +175,12 @@ Balancing this needs playtest data, so phase 5 includes it.
 
 | Milestone | Content | Done when |
 | --- | --- | --- |
-| M0 | PoC | Done. `just test` passes |
+| M0 | PoC, with noise curve and white-paper tech tree | Done. `just test` passes |
 | M1 | Phase 1 vacuum and beam tube | Gate-valve sections pump down separately, and a broken tube vents only its section |
 | M2 | Phase 1 laser, optics, and isolation platforms | Each part changes its own noise term, and the status panel shows which part to upgrade |
 | M3 | Environment coupling | A train passing an end station visibly raises the seismic term |
-| M4 | Phase 2 simulation | The noise curve at the paper's sample parameters matches the paper's numbers to within a factor of 2 |
-| M5 | Tech tiers 1 to 5 with rewards | A playtester reaches tier 5 in a normal game and judges the rewards worth the cost |
+| M4 | Phase 2 simulation | Every term comes from installed parts, and `just calibrate` is within 10% of the white paper's ranges |
+| M5 | Phase 3 parts for each epoch | A playtester reaches the A+ milestone in a normal game and judges the rewards worth the cost |
 | M6 | Art, sound, Factoriopedia | No placeholder sprites remain |
 | M7 | Release 1.0 | Published on the mod portal |
 
@@ -176,6 +188,6 @@ Balancing this needs playtest data, so phase 5 includes it.
 
 - **Balance.** The `(1/h)^3` rate makes long arms very strong. Tube cost, pump count, and supports must grow with length to offset it.
 - **Complexity.** Too many parts may put players off. Each part must solve a problem the player can see in the status panel, or it should be cut.
-- **Scale.** A 4 km arm at 1 tile = 10 m is 400 tiles. That fits in a map but crosses many chunks, so the script must not scan it every second.
+- **Scale.** A 40 km Cosmic Explorer arm at 1 tile = 20 m is 2000 tiles. That fits in a map but crosses many chunks, so the script must not scan it every second.
 - **Licensing.** The paper is in `docs/paper/` for reference, and `just package` leaves it out of the mod. Any text quoted in game must be short.
 - **Historical accuracy.** The tier 2 to 6 dates and parameters need checking against sources before they appear in game text.

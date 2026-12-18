@@ -50,3 +50,14 @@ M6
 M7
 P720002
 interferometer's
+LSC
+T2300411
+BNS
+Mpc
+kpc
+Gpc
+homodyne
+inspiral
+LIGO's
+Cryocoolers
+multipass

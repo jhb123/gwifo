@@ -102,7 +102,7 @@ local function chamber(name, tint, slots, size)
 end
 
 local vertex = chamber("gw-vertex-chamber", {0.6, 1.0, 0.7}, 6, 3)
-local end_station = chamber("gw-end-station", {1.0, 0.9, 0.5}, 4, 3)
+local end_station = chamber("gw-end-station", {1.0, 0.9, 0.5}, 6, 3)
 local recorder = chamber("gw-data-recorder", {0.8, 0.6, 1.0}, 16, 1)
 
 data:extend({tube, laser, pump, vertex, end_station, recorder})

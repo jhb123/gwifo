@@ -1,117 +1,99 @@
--- Tech tree. The first tech is paid in ordinary science; every later one also
--- needs strain data, which only detections produce. Each data tech improves
--- the interferometer (a "nothing" effect read by control.lua) and also gives a
--- factory-wide reward.
+-- Technology prototypes, built from shared/techtree.lua.
+--
+-- The first technology is paid in ordinary science and unlocks the parts. Every
+-- later one also needs strain data, which only detections produce. Each one sets
+-- detector parameters (shown as "nothing" effects, read by control.lua) and gives
+-- a factory-wide reward. Milestones are scripted: control.lua completes them when
+-- the detector reaches the milestone's sensitivity.
 
-local RG = {{"automation-science-pack", 1}, {"logistic-science-pack", 1}}
-local function with_data(n)
-  return {{"automation-science-pack", 1}, {"logistic-science-pack", 1}, {"gw-strain-data", n or 1}}
+local T = require("shared.techtree")
+
+local function icon(name)
+  return "__base__/graphics/technology/" .. name .. ".png"
 end
 
-local function tech(t)
-  t.type = "technology"
-  t.icon_size = t.icon_size or 256
-  t.unit.time = t.unit.time or 30
-  return t
+local function fmt(v)
+  if type(v) == "boolean" then return "" end
+  if v >= 1 then return string.format("%g", v) end
+  return string.format("%.2g", v)
 end
 
-local function note(key, value)
-  local desc = {"gw-effect." .. key}
-  if value ~= nil then desc[2] = tostring(value) end
-  return {type = "nothing", effect_description = desc}
+local function detector_effects(detector)
+  local keys = {}
+  for k in pairs(detector) do keys[#keys + 1] = k end
+  table.sort(keys)
+  local effects = {}
+  for _, k in ipairs(keys) do
+    effects[#effects + 1] = {type = "nothing", effect_description = {"gw-effect." .. k, fmt(detector[k])}}
+  end
+  return effects
 end
 
-local unlocks = {
-  note("design"),
-}
-for _, r in pairs({"gw-beam-tube", "gw-vacuum-pump", "gw-laser", "gw-vertex-chamber",
-                   "gw-end-station", "gw-data-recorder", "gw-seismic-isolation-stack",
-                   "gw-beam-splitter", "gw-test-mass", "gw-photodetector"}) do
-  table.insert(unlocks, {type = "unlock-recipe", recipe = r})
+local function ingredients(epoch, data)
+  local list = {}
+  for _, name in ipairs(T.epochs[epoch].ingredients) do list[#list + 1] = {name, 1} end
+  list[#list + 1] = {"gw-strain-data", data}
+  return list
 end
 
-data:extend({
-  tech{
+-- Base technology: unlocks every part.
+local unlocks = {{type = "nothing", effect_description = {"gw-effect.design"}}}
+for _, r in ipairs({"gw-beam-tube", "gw-vacuum-pump", "gw-laser", "gw-vertex-chamber",
+                    "gw-end-station", "gw-data-recorder", "gw-seismic-isolation-stack",
+                    "gw-beam-splitter", "gw-test-mass", "gw-photodetector"}) do
+  unlocks[#unlocks + 1] = {type = "unlock-recipe", recipe = r}
+end
+
+local prototypes = {
+  {
+    type = "technology",
     name = "gw-interferometry",
-    icon = "__base__/graphics/technology/laser.png",
+    icon = icon("laser"),
+    icon_size = 256,
     prerequisites = {"logistic-science-pack", "steel-processing", "engine"},
     effects = unlocks,
-    unit = {count = 75, ingredients = RG, time = 15},
+    unit = {count = 75, ingredients = {{"automation-science-pack", 1}, {"logistic-science-pack", 1}}, time = 15},
+    order = "g-gw-a",
   },
+}
 
-  -- Section 4 of the paper: multipass (Herriott) delay lines in each arm.
-  -- Shot-noise displacement falls as 1/b, so passes only beat laser noise.
-  tech{
-    name = "gw-delay-lines-1",
-    icon = "__base__/graphics/technology/lamp.png",
-    prerequisites = {"gw-interferometry"},
-    effects = {note("passes", 4), {type = "laboratory-speed", modifier = 0.1}},
-    unit = {count = 30, ingredients = with_data()},
-    upgrade = true,
-  },
-  tech{
-    name = "gw-delay-lines-2",
-    icon = "__base__/graphics/technology/lamp.png",
-    prerequisites = {"gw-delay-lines-1"},
-    effects = {note("passes", 16), {type = "laboratory-speed", modifier = 0.15}},
-    unit = {count = 80, ingredients = with_data()},
-    upgrade = true,
-  },
-  tech{
-    name = "gw-delay-lines-3",
-    icon = "__base__/graphics/technology/lamp.png",
-    prerequisites = {"gw-delay-lines-2"},
-    effects = {note("passes", 64), {type = "laboratory-speed", modifier = 0.2}},
-    unit = {count = 200, ingredients = with_data()},
-    upgrade = true,
-  },
+for i, t in ipairs(T.techs) do
+  local effects = detector_effects(t.detector)
+  for _, r in ipairs(t.rewards) do effects[#effects + 1] = r end
+  prototypes[#prototypes + 1] = {
+    type = "technology",
+    name = t.name,
+    icon = icon(t.icon),
+    icon_size = 256,
+    prerequisites = t.prerequisites,
+    effects = effects,
+    unit = {count = t.count, ingredients = ingredients(t.epoch, t.epoch >= 4 and 2 or 1), time = 30},
+    upgrade = t.name:match("%-%d+$") ~= nil,
+    order = string.format("g-gw-%d-%03d", t.epoch, i),
+  }
+end
 
-  -- Section 5.5: several suspensions in series; isolation factors multiply.
-  tech{
-    name = "gw-seismic-isolation-1",
-    icon = "__base__/graphics/technology/mining-productivity.png",
-    prerequisites = {"gw-interferometry"},
-    effects = {note("stages", 2), {type = "mining-drill-productivity-bonus", modifier = 0.1}},
-    unit = {count = 40, ingredients = with_data()},
-    upgrade = true,
-  },
-  tech{
-    name = "gw-seismic-isolation-2",
-    icon = "__base__/graphics/technology/mining-productivity.png",
-    prerequisites = {"gw-seismic-isolation-1"},
-    effects = {note("stages", 3), {type = "mining-drill-productivity-bonus", modifier = 0.15}},
-    unit = {count = 120, ingredients = with_data()},
-    upgrade = true,
-  },
+for i, m in ipairs(T.milestones) do
+  local effects = {}
+  local trigger
+  if m.first_detection then
+    trigger = {"gw-trigger.first-detection"}
+    effects[1] = {type = "nothing", effect_description = {"gw-effect.milestone-first-detection"}}
+  else
+    trigger = {"gw-trigger.range", tostring(m.range)}
+    effects[1] = {type = "nothing", effect_description = {"gw-effect.milestone-range", tostring(m.range)}}
+  end
+  for _, r in ipairs(m.rewards) do effects[#effects + 1] = r end
+  prototypes[#prototypes + 1] = {
+    type = "technology",
+    name = m.name,
+    icon = icon(m.icon),
+    icon_size = 256,
+    prerequisites = m.prerequisites,
+    effects = effects,
+    research_trigger = {type = "scripted", trigger_description = trigger},
+    order = string.format("g-gw-%d-999-%d", m.epoch, i),
+  }
+end
 
-  -- Section 5.6: residual gas. Better pumps and bakeout lower the ultimate pressure.
-  tech{
-    name = "gw-ultra-high-vacuum",
-    icon = "__base__/graphics/technology/fluid-handling.png",
-    prerequisites = {"gw-interferometry"},
-    effects = {note("vacuum"), {type = "laboratory-productivity", modifier = 0.1}},
-    unit = {count = 60, ingredients = with_data()},
-  },
-
-  -- Section 5.1: shot noise falls as 1/sqrt(P).
-  tech{
-    name = "gw-high-power-laser",
-    icon = "__base__/graphics/technology/laser-turret.png",
-    prerequisites = {"gw-delay-lines-1"},
-    effects = {note("laser"), {type = "character-mining-speed", modifier = 0.5}},
-    unit = {count = 60, ingredients = with_data()},
-  },
-
-  -- Section 6: coherent search for the Crab pulsar (NP 0532) at 60.4 Hz.
-  tech{
-    name = "gw-pulsar-search",
-    icon = "__base__/graphics/technology/radar.png",
-    prerequisites = {"gw-delay-lines-3", "gw-seismic-isolation-2", "gw-ultra-high-vacuum"},
-    effects = {
-      note("pulsar"),
-      {type = "laboratory-productivity", modifier = 0.2},
-      {type = "mining-drill-productivity-bonus", modifier = 0.2},
-    },
-    unit = {count = 300, ingredients = with_data(2)},
-  },
-})
+data:extend(prototypes)

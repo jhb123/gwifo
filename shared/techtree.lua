@@ -1,0 +1,248 @@
+--[[
+The tech tree, shared by the data stage (which makes the technology prototypes)
+and the control stage (which reads the researched technologies to work out the
+detector's parameters).
+
+Epoch 0 follows Weiss (1972), LIGO-P720002. Epochs 1 to 5 follow the roadmap in
+the LSC Instrument Science White Paper, 2024 edition, LIGO-T2300411 (in
+docs/references). The `source` of each technology names the section of the
+paper it comes from.
+
+`detector` sets detector parameters. A parameter keeps the best value among all
+researched technologies (see BETTER), so the order of research does not matter.
+Each epoch ends in a milestone: a scripted technology that completes itself when
+the detector reaches the milestone's condition.
+]]
+
+local M = {}
+
+-- Default detector: the 1972 design.
+M.defaults = {
+  passes = 1,            -- delay-line passes per arm (Weiss section 4)
+  finesse = 0,           -- arm cavity finesse; 0 means no Fabry-Perot cavities
+  recycling = 1,         -- power recycling factor
+  laser_watts = 0.5,     -- Weiss: 0.5 W at 5000 Angstrom
+  readout_eff = 0.5,     -- Weiss: photodetector quantum efficiency 50%
+  squeeze_db = 0,        -- observed squeezing
+  squeeze_fd = false,    -- frequency-dependent squeezing (filter cavity)
+  max_stages = 1,        -- usable seismic isolation stages
+  ground = 1,            -- residual ground motion after active isolation
+  mass = 10,             -- test mass, kg (Weiss: 10 kg)
+  susp = 1,              -- suspension thermal noise factor (steel wire = 1)
+  coating = 1,           -- coating thermal noise factor
+  temperature = 300,     -- test mass temperature, K
+  nn = 1,                -- Newtonian noise remaining after subtraction
+  freq = 1,              -- laser frequency noise coupling
+  scatter = 1,           -- scattered light factor
+  uhv = false,           -- ultra-high vacuum pumps and bakeout
+  tcs = false,           -- thermal compensation: allows high power on the beam splitter
+  pi_damping = false,    -- parametric instability dampers: allows high arm power
+  pulsar = false,        -- continuous-wave search for the Crab pulsar
+}
+
+-- Which direction is better for each numeric parameter.
+M.BETTER = {
+  passes = "max", finesse = "max", recycling = "max", laser_watts = "max",
+  readout_eff = "max", squeeze_db = "max", max_stages = "max", mass = "max",
+  ground = "min", susp = "min", coating = "min", temperature = "min",
+  nn = "min", freq = "min", scatter = "min",
+}
+
+M.epochs = {
+  {key = "weiss", ingredients = {"automation-science-pack", "logistic-science-pack"}},
+  {key = "aligo", ingredients = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack"}},
+  {key = "aplus", ingredients = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack"}},
+  {key = "asharp", ingredients = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack", "production-science-pack"}},
+  {key = "voyager", ingredients = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack", "production-science-pack", "utility-science-pack"}},
+  {key = "ce", ingredients = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack", "production-science-pack", "utility-science-pack"}},
+}
+
+local function reward(type_name, modifier) return {type = type_name, modifier = modifier} end
+
+M.techs = {
+  ---------------------------------------------------------------------------
+  -- Epoch 0: Weiss 1972
+  ---------------------------------------------------------------------------
+  {name = "gw-delay-lines-1", epoch = 1, icon = "lamp", prerequisites = {"gw-interferometry"},
+   count = 30, detector = {passes = 4}, source = "weiss-4",
+   rewards = {reward("laboratory-speed", 0.1)}},
+  {name = "gw-delay-lines-2", epoch = 1, icon = "lamp", prerequisites = {"gw-delay-lines-1"},
+   count = 80, detector = {passes = 16}, source = "weiss-4",
+   rewards = {reward("laboratory-speed", 0.15)}},
+  {name = "gw-delay-lines-3", epoch = 1, icon = "lamp", prerequisites = {"gw-delay-lines-2"},
+   count = 150, detector = {passes = 64}, source = "weiss-4",
+   rewards = {reward("laboratory-speed", 0.2)}},
+  {name = "gw-seismic-isolation-1", epoch = 1, icon = "mining-productivity", prerequisites = {"gw-interferometry"},
+   count = 40, detector = {max_stages = 2}, source = "weiss-5-5",
+   rewards = {reward("mining-drill-productivity-bonus", 0.1)}},
+  {name = "gw-seismic-isolation-2", epoch = 1, icon = "mining-productivity", prerequisites = {"gw-seismic-isolation-1"},
+   count = 100, detector = {max_stages = 3}, source = "weiss-5-5",
+   rewards = {reward("mining-drill-productivity-bonus", 0.1)}},
+  {name = "gw-ultra-high-vacuum", epoch = 1, icon = "fluid-handling", prerequisites = {"gw-interferometry"},
+   count = 60, detector = {uhv = true}, source = "weiss-5-6",
+   rewards = {reward("laboratory-productivity", 0.05)}},
+  {name = "gw-high-power-laser", epoch = 1, icon = "laser-turret", prerequisites = {"gw-delay-lines-1"},
+   count = 60, detector = {laser_watts = 2}, source = "weiss-5-1",
+   rewards = {reward("character-mining-speed", 0.5)}},
+  {name = "gw-pulsar-search", epoch = 1, icon = "radar",
+   prerequisites = {"gw-delay-lines-3", "gw-seismic-isolation-2", "gw-ultra-high-vacuum"},
+   count = 200, detector = {pulsar = true}, source = "weiss-6",
+   rewards = {reward("laboratory-productivity", 0.1)}},
+
+  ---------------------------------------------------------------------------
+  -- Epoch 1: Advanced LIGO (white paper, "Achieving Advanced LIGO Design Sensitivity")
+  ---------------------------------------------------------------------------
+  {name = "gw-fabry-perot-cavities", epoch = 2, icon = "effect-transmission",
+   prerequisites = {"gw-delay-lines-3", "gw-milestone-first-detection", "chemical-science-pack"},
+   count = 200, detector = {finesse = 446}, source = "ins-1-1",
+   rewards = {reward("laboratory-speed", 0.2)}},
+  {name = "gw-power-recycling", epoch = 2, icon = "electric-energy-distribution-2",
+   prerequisites = {"gw-fabry-perot-cavities"},
+   count = 200, detector = {recycling = 43}, source = "ins-1-1",
+   rewards = {reward("worker-robot-speed", 0.2)}},
+  {name = "gw-prestabilised-laser", epoch = 2, icon = "laser",
+   prerequisites = {"gw-high-power-laser", "gw-fabry-perot-cavities"},
+   count = 200, detector = {laser_watts = 125, freq = 0.001}, source = "ins-5-1",
+   rewards = {reward("character-crafting-speed", 0.25)}},
+  {name = "gw-thermal-compensation", epoch = 2, icon = "nuclear-power",
+   prerequisites = {"gw-prestabilised-laser", "gw-power-recycling"},
+   count = 250, detector = {tcs = true}, source = "ins-5-5",
+   rewards = {reward("laboratory-productivity", 0.05)}},
+  {name = "gw-output-mode-cleaner", epoch = 2, icon = "processing-unit",
+   prerequisites = {"gw-fabry-perot-cavities"},
+   count = 150, detector = {readout_eff = 0.9}, source = "ins-1-4",
+   rewards = {reward("inserter-stack-size-bonus", 1)}},
+  {name = "gw-active-seismic-isolation", epoch = 2, icon = "advanced-material-processing-2",
+   prerequisites = {"gw-seismic-isolation-2", "gw-milestone-first-detection", "chemical-science-pack"},
+   count = 200, detector = {ground = 0.01}, source = "ins-4-1",
+   rewards = {reward("mining-drill-productivity-bonus", 0.1)}},
+  {name = "gw-quadruple-suspensions", epoch = 2, icon = "robotics",
+   prerequisites = {"gw-active-seismic-isolation"},
+   count = 250, detector = {max_stages = 4, mass = 40, susp = 0.1}, source = "ins-4-1",
+   rewards = {reward("worker-robot-storage", 1)}},
+
+  ---------------------------------------------------------------------------
+  -- Epoch 2: A+ (white paper INS-1.1)
+  ---------------------------------------------------------------------------
+  {name = "gw-frequency-dependent-squeezing", epoch = 3, icon = "kovarex-enrichment-process",
+   prerequisites = {"gw-milestone-aligo"},
+   count = 400, detector = {squeeze_db = 6, squeeze_fd = true}, source = "ins-2-1",
+   rewards = {reward("laboratory-speed", 0.25)}},
+  {name = "gw-balanced-homodyne-readout", epoch = 3, icon = "circuit-network",
+   prerequisites = {"gw-milestone-aligo"},
+   count = 400, detector = {readout_eff = 0.95, freq = 0.0003}, source = "ins-2-3",
+   rewards = {reward("bulk-inserter-capacity-bonus", 1)}},
+  {name = "gw-low-loss-coatings", epoch = 3, icon = "low-density-structure",
+   prerequisites = {"gw-milestone-aligo"},
+   count = 400, detector = {coating = 0.71}, source = "ins-3-1",
+   rewards = {reward("mining-drill-productivity-bonus", 0.1)}},
+  {name = "gw-scattered-light-baffles", epoch = 3, icon = "stone-wall",
+   prerequisites = {"gw-milestone-aligo"},
+   count = 300, detector = {scatter = 0.1}, source = "ins-2-2",
+   rewards = {reward("character-inventory-slots-bonus", 10)}},
+
+  ---------------------------------------------------------------------------
+  -- Epoch 3: A# (white paper INS-1.2)
+  ---------------------------------------------------------------------------
+  {name = "gw-heavy-test-masses", epoch = 4, icon = "steel-processing",
+   prerequisites = {"gw-milestone-aplus", "production-science-pack"},
+   count = 600, detector = {mass = 100, susp = 0.07}, source = "ins-4-3",
+   rewards = {reward("worker-robot-speed", 0.3)}},
+  {name = "gw-newtonian-noise-subtraction", epoch = 4, icon = "uranium-mining",
+   prerequisites = {"gw-milestone-aplus", "production-science-pack"},
+   count = 600, detector = {nn = 0.33}, source = "ins-1-6",
+   rewards = {reward("mining-drill-productivity-bonus", 0.15)}},
+  {name = "gw-parametric-instability-dampers", epoch = 4, icon = "speed-module-3",
+   prerequisites = {"gw-milestone-aplus", "production-science-pack"},
+   count = 500, detector = {pi_damping = true}, source = "ins-3-1",
+   rewards = {reward("laboratory-productivity", 0.1)}},
+  {name = "gw-megawatt-arms", epoch = 4, icon = "solar-energy",
+   prerequisites = {"gw-parametric-instability-dampers", "gw-thermal-compensation"},
+   count = 600, detector = {laser_watts = 250}, source = "ins-1-2",
+   rewards = {reward("character-crafting-speed", 0.5)}},
+  {name = "gw-10db-squeezing", epoch = 4, icon = "kovarex-enrichment-process",
+   prerequisites = {"gw-frequency-dependent-squeezing", "gw-milestone-aplus"},
+   count = 700, detector = {squeeze_db = 10}, source = "ins-2-1",
+   rewards = {reward("laboratory-speed", 0.3)}},
+  {name = "gw-crystalline-coatings", epoch = 4, icon = "productivity-module-3",
+   prerequisites = {"gw-low-loss-coatings", "gw-milestone-aplus"},
+   count = 700, detector = {coating = 0.4}, source = "ins-3-1",
+   rewards = {reward("mining-drill-productivity-bonus", 0.15)}},
+
+  ---------------------------------------------------------------------------
+  -- Epoch 4: LIGO Voyager (white paper INS-1.2, INS-4.4, INS-5.3)
+  ---------------------------------------------------------------------------
+  {name = "gw-2-micron-laser", epoch = 5, icon = "laser-weapons-damage",
+   prerequisites = {"gw-milestone-asharp", "utility-science-pack"},
+   count = 1000, detector = {laser_watts = 300, scatter = 0.04}, source = "ins-5-3",
+   rewards = {reward("laboratory-productivity", 0.1)}},
+  {name = "gw-cryogenic-silicon-test-masses", epoch = 5, icon = "rocket-silo",
+   prerequisites = {"gw-2-micron-laser", "gw-heavy-test-masses"},
+   count = 1200, detector = {mass = 200, temperature = 123, susp = 0.04}, source = "ins-4-4",
+   rewards = {reward("worker-robot-speed", 0.4)}},
+  {name = "gw-amorphous-silicon-coatings", epoch = 5, icon = "low-density-structure",
+   prerequisites = {"gw-cryogenic-silicon-test-masses", "gw-crystalline-coatings"},
+   count = 1200, detector = {coating = 0.2}, source = "ins-3-2",
+   rewards = {reward("mining-drill-productivity-bonus", 0.2)}},
+  {name = "gw-newtonian-noise-subtraction-2", epoch = 5, icon = "uranium-mining",
+   prerequisites = {"gw-newtonian-noise-subtraction", "gw-milestone-asharp", "utility-science-pack"},
+   count = 1000, detector = {nn = 0.1}, source = "ins-1-6",
+   rewards = {reward("mining-drill-productivity-bonus", 0.2)}},
+
+  ---------------------------------------------------------------------------
+  -- Epoch 5: Cosmic Explorer (white paper INS-1.3)
+  ---------------------------------------------------------------------------
+  {name = "gw-km-filter-cavity", epoch = 6, icon = "space-science-pack",
+   prerequisites = {"gw-milestone-voyager"},
+   count = 2000, detector = {squeeze_db = 12}, source = "ins-1-3",
+   rewards = {reward("laboratory-speed", 0.5)}},
+  {name = "gw-cosmic-explorer-vacuum", epoch = 6, icon = "fluid-handling",
+   prerequisites = {"gw-milestone-voyager"},
+   count = 2000, detector = {scatter = 0.03}, source = "ins-1-3",
+   rewards = {reward("laboratory-productivity", 0.2)}},
+}
+
+-- Milestones close each epoch. `range` is the binary neutron star range in Mpc.
+-- The Advanced LIGO, A+, and Voyager ranges are the white paper's design figures.
+-- The A# and Cosmic Explorer ranges are game targets: the white paper gives none.
+M.milestones = {
+  {name = "gw-milestone-first-detection", epoch = 1, icon = "radar",
+   prerequisites = {"gw-interferometry"}, first_detection = true,
+   rewards = {reward("laboratory-speed", 0.1)}},
+  {name = "gw-milestone-aligo", epoch = 2, icon = "laser", range = 173,
+   prerequisites = {"gw-thermal-compensation", "gw-quadruple-suspensions", "gw-output-mode-cleaner"},
+   rewards = {reward("laboratory-productivity", 0.1), reward("mining-drill-productivity-bonus", 0.1)}},
+  {name = "gw-milestone-aplus", epoch = 3, icon = "kovarex-enrichment-process", range = 325,
+   prerequisites = {"gw-frequency-dependent-squeezing", "gw-balanced-homodyne-readout",
+                    "gw-low-loss-coatings", "gw-scattered-light-baffles"},
+   rewards = {reward("laboratory-productivity", 0.15), reward("mining-drill-productivity-bonus", 0.15)}},
+  {name = "gw-milestone-asharp", epoch = 4, icon = "productivity-module-3", range = 600,
+   prerequisites = {"gw-heavy-test-masses", "gw-newtonian-noise-subtraction", "gw-megawatt-arms",
+                    "gw-10db-squeezing", "gw-crystalline-coatings"},
+   rewards = {reward("laboratory-productivity", 0.2), reward("mining-drill-productivity-bonus", 0.2)}},
+  {name = "gw-milestone-voyager", epoch = 5, icon = "rocket-silo", range = 1100,
+   prerequisites = {"gw-amorphous-silicon-coatings", "gw-newtonian-noise-subtraction-2"},
+   rewards = {reward("laboratory-productivity", 0.25), reward("mining-drill-productivity-bonus", 0.25)}},
+  {name = "gw-milestone-cosmic-explorer", epoch = 6, icon = "space-science-pack", range = 5000,
+   prerequisites = {"gw-km-filter-cavity", "gw-cosmic-explorer-vacuum"},
+   rewards = {reward("laboratory-productivity", 0.5), reward("mining-drill-productivity-bonus", 0.5)}},
+}
+
+-- Detector parameters for a force: defaults improved by every researched technology.
+function M.detector_params(is_researched)
+  local p = {}
+  for k, v in pairs(M.defaults) do p[k] = v end
+  for _, t in ipairs(M.techs) do
+    if t.detector and is_researched(t.name) then
+      for k, v in pairs(t.detector) do
+        local rule = M.BETTER[k]
+        if rule == "max" then p[k] = math.max(p[k], v)
+        elseif rule == "min" then p[k] = math.min(p[k], v)
+        else p[k] = p[k] or v end
+      end
+    end
+  end
+  return p
+end
+
+return M

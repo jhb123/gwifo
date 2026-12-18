@@ -49,6 +49,17 @@ test: check
     @grep -o "GWTEST.*" "{{build}}/bench.log"
     @grep -q "GWTEST PASS" "{{build}}/bench.log"
 
+# Run the test with graphics and save screenshots of the noise plot and demo to .build/write/script-output/gwifo
+screenshots: check
+    @rm -rf "{{build}}/write/script-output/gwifo"
+    @"{{factorio_bin}}" -c "{{build}}/config.ini" --mod-directory "{{build}}/mods" --benchmark-graphics "{{build}}/test.zip" --benchmark-ticks 12000 > "{{build}}/graphics.log" 2>&1 \
+        || { grep -A4 -i "error" "{{build}}/graphics.log"; exit 1; }
+    @ls "{{build}}/write/script-output/gwifo"
+
+# Print the inspiral range and limiting noise of each epoch's reference detector (needs lua)
+calibrate:
+    lua "{{root}}/tests/noise_calibration.lua" "{{root}}"
+
 # Build dist/<name>_<version>.zip, ready for the mod portal or the mods folder
 package:
     #!/usr/bin/env bash

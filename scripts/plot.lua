@@ -1,0 +1,147 @@
+--[[
+Noise curve plot.
+
+Factorio's GUI has no chart widget, so the plot is drawn with the rendering API
+on a hidden surface, and the status panel shows it through a camera element.
+Each vertex chamber gets its own plot region on that surface.
+]]
+
+local N = require("scripts.noise")
+
+local P = {}
+
+local SURFACE = "gw-noise-plots"
+local W, H = 10, 6          -- plot area in tiles
+-- Margins round the plot area, in tiles: room for the title, tick labels, and axis titles.
+local LEFT, RIGHT, TOP, BOTTOM = 2.4, 0.5, 0.8, 1.6
+local SLOT_SPACING = 32     -- tiles between plot regions
+P.CAMERA_WIDTH, P.CAMERA_HEIGHT = 420, 270
+P.CAMERA_ZOOM = math.min(P.CAMERA_WIDTH / ((LEFT + W + RIGHT) * 32),
+                         P.CAMERA_HEIGHT / ((TOP + H + BOTTOM) * 32))
+
+local LOG_FMIN = math.log(N.F_MIN, 10)
+local LOG_SPAN = math.log(N.F_MAX, 10) - LOG_FMIN
+local DECADES = 5           -- vertical span of the plot
+
+local function surface()
+  local s = storage.plot_surface
+  if s and s.valid then return s end
+  s = game.get_surface(SURFACE)
+  if not s then
+    s = game.create_surface(SURFACE)
+    s.generate_with_lab_tiles = true -- plain lab floor, no terrain, trees, or enemies
+  end
+  s.always_day = true
+  s.show_clouds = false
+  for _, force in pairs(game.forces) do force.set_surface_hidden(s, true) end
+  storage.plot_surface = s
+  return s
+end
+
+local function slot_origin(unit)
+  storage.plot_slots = storage.plot_slots or {}
+  storage.plot_next_slot = storage.plot_next_slot or 0
+  local slot = storage.plot_slots[unit]
+  if not slot then
+    slot = storage.plot_next_slot
+    storage.plot_next_slot = slot + 1
+    storage.plot_slots[unit] = slot
+    local s = surface()
+    s.request_to_generate_chunks({x = slot * SLOT_SPACING + W / 2, y = H / 2}, 1)
+    s.force_generate_chunk_requests()
+  end
+  return {x = slot * SLOT_SPACING, y = 0}
+end
+
+-- Where the camera for a vertex should look, and on which surface.
+function P.camera_target(unit)
+  local o = slot_origin(unit)
+  return surface().index, {x = o.x + (W + RIGHT - LEFT) / 2, y = o.y + (H + BOTTOM - TOP) / 2}
+end
+
+function P.clear(unit)
+  local objects = storage.plot_objects and storage.plot_objects[unit]
+  if objects then
+    for _, obj in pairs(objects) do
+      if obj.valid then obj.destroy() end
+    end
+    storage.plot_objects[unit] = nil
+  end
+end
+
+local function log10(x) return math.log(x, 10) end
+
+-- Draw (or redraw) the plot for one vertex from a curve made by noise.curve.
+function P.draw(unit, curve)
+  P.clear(unit)
+  local s = surface()
+  local o = slot_origin(unit)
+  local objects = {}
+  storage.plot_objects = storage.plot_objects or {}
+  storage.plot_objects[unit] = objects
+
+  local function add(obj) objects[#objects + 1] = obj end
+  local scale = N.STRAIN_SCALE
+
+  -- Vertical range: the best point of the total curve sits one decade above the bottom.
+  local best = math.huge
+  for _, h in ipairs(curve.total) do best = math.min(best, h * scale) end
+  local ylo = math.floor(log10(best)) - 1
+  local yhi = ylo + DECADES
+
+  local function px(f) return o.x + W * (log10(f) - LOG_FMIN) / LOG_SPAN end
+  local function py(v) return o.y + H * (yhi - log10(v)) / DECADES end
+
+  add(rendering.draw_rectangle{
+    surface = s, filled = true, color = {0.07, 0.07, 0.09},
+    left_top = {o.x - LEFT, o.y - TOP}, right_bottom = {o.x + W + RIGHT, o.y + H + BOTTOM},
+  })
+
+  -- Grid and labels.
+  local grid = {0.25, 0.25, 0.28}
+  for _, f in ipairs({10, 100, 1000}) do
+    add(rendering.draw_line{surface = s, color = grid, width = 1,
+      from = {px(f), o.y}, to = {px(f), o.y + H}})
+    add(rendering.draw_text{surface = s, color = {0.7, 0.7, 0.7}, scale = 0.8, alignment = "center",
+      text = tostring(f), target = {px(f), o.y + H + 0.1}})
+  end
+  for d = ylo, yhi do
+    local y = py(10 ^ d)
+    add(rendering.draw_line{surface = s, color = grid, width = 1,
+      from = {o.x, y}, to = {o.x + W, y}})
+    add(rendering.draw_text{surface = s, color = {0.7, 0.7, 0.7}, scale = 0.8, alignment = "right",
+      text = "1e" .. d, target = {o.x - 0.1, y - 0.3}})
+  end
+  add(rendering.draw_rectangle{surface = s, color = {0.5, 0.5, 0.55}, width = 1, filled = false,
+    left_top = {o.x, o.y}, right_bottom = {o.x + W, o.y + H}})
+  local label = {0.85, 0.85, 0.85}
+  add(rendering.draw_text{surface = s, color = label, scale = 0.9, alignment = "center",
+    text = "Noise budget", target = {o.x + W / 2, o.y - 0.7}})
+  add(rendering.draw_text{surface = s, color = label, scale = 0.85, alignment = "center",
+    text = "Frequency [Hz]", target = {o.x + W / 2, o.y + H + 0.75}})
+  add(rendering.draw_text{surface = s, color = label, scale = 0.85, alignment = "center",
+    orientation = 0.75, -- reads bottom to top
+    text = "Strain noise [1/√Hz]", target = {o.x - LEFT + 0.15, o.y + H / 2}})
+
+  -- One polyline per term, clipped to the plot area. Total last, on top.
+  local top, bottom = o.y, o.y + H
+  local function polyline(values, color, width)
+    for i = 1, #values - 1 do
+      local v1, v2 = values[i] * scale, values[i + 1] * scale
+      if v1 > 0 and v2 > 0 then
+        local y1, y2 = py(v1), py(v2)
+        if not ((y1 < top and y2 < top) or (y1 > bottom and y2 > bottom)) then
+          add(rendering.draw_line{
+            surface = s, color = color, width = width,
+            from = {px(curve.freqs[i]), math.max(top, math.min(bottom, y1))},
+            to = {px(curve.freqs[i + 1]), math.max(top, math.min(bottom, y2))},
+          })
+        end
+      end
+    end
+  end
+  for _, k in ipairs(N.TERMS) do polyline(curve.terms[k], N.COLORS[k], 2) end
+  polyline(curve.total, N.COLORS.total, 3)
+end
+
+return P
