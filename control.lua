@@ -26,6 +26,7 @@ local T = require("shared.techtree")
 local N = require("scripts.noise")
 local Plot = require("scripts.plot")
 local Env = require("scripts.environment")
+local Factory = require("scripts.demo_factory")
 
 local UPDATE_TICKS = 60
 local DT = UPDATE_TICKS / 60
@@ -772,7 +773,10 @@ script.on_event(defines.events.on_entity_spawned, function(event)
   if s and s.valid then Env.add_blast(s.surface.index, s.position, SPAWN_KG, "nest-birth") end
 end)
 script.on_event(defines.events.on_script_trigger_effect, Env.on_trigger)
-script.on_event(defines.events.on_tick, Env.on_tick)
+script.on_event(defines.events.on_tick, function(event)
+  Env.on_tick(event)
+  Factory.on_tick()
+end)
 
 script.on_init(function()
   init_storage()
@@ -842,6 +846,43 @@ local function research_all(force)
   force.technologies["gw-interferometry"].researched = true
   for _, t in ipairs(T.techs) do force.technologies[t.name].researched = true end
 end
+
+-- A demo detector with every technology researched and a running factory inside its L.
+local function build_factory_demo(surface, origin, force, arm_tubes)
+  local vertex, blocker = build_demo(surface, origin, force, arm_tubes)
+  if not vertex then return nil, blocker end
+  local ok
+  ok, blocker = Factory.build(surface, force, vertex.position, arm_tubes)
+  if not ok then return nil, blocker end
+  research_all(force)
+  return vertex
+end
+
+commands.add_command("gw-demo-factory", {"gw.command-demo-factory"}, function(cmd)
+  local player = game.get_player(cmd.player_index)
+  if not player then return end
+  local n = tonumber(cmd.parameter) or 200
+  n = math.floor(math.max(MIN_ARM_TUBES, math.min(MAX_ARM_TUBES, n)))
+  local pos = {x = player.position.x + 6, y = player.position.y + 4}
+  local vertex, blocker = build_factory_demo(player.surface, pos, player.force, n)
+  if not vertex then
+    player.print({"gw.demo-blocked", gps(blocker)})
+    return
+  end
+  player.print({"gw.demo-factory-built", n, gps(vertex)})
+end)
+
+commands.add_command("gw-factory", {"gw.command-factory"}, function(cmd)
+  local player = game.get_player(cmd.player_index)
+  if not player then return end
+  local arg = (cmd.parameter or ""):lower()
+  local running
+  if arg == "on" then running = true
+  elseif arg == "off" then running = false
+  else running = not (storage.demo_factory and storage.demo_factory.running) end
+  local n = Factory.set_running(running)
+  player.print({running and "gw.factory-on" or "gw.factory-off", n})
+end)
 
 commands.add_command("gw-demo-max", {"gw.command-demo-max"}, function(cmd)
   local player = game.get_player(cmd.player_index)
@@ -954,6 +995,12 @@ remote.add_interface("gwifo", {
     return v and v.last and pem_rows(v, v.last)
   end,
   -- Set off a blast of `kg` TNT-equivalent, as if an explosion had happened there.
+  build_factory_demo = function(surface_index, x, y, arm_tubes)
+    local vertex = build_factory_demo(game.surfaces[surface_index], {x = x, y = y}, game.forces.player, arm_tubes)
+    return vertex and vertex.unit_number
+  end,
+  factory_running = function(running) return Factory.set_running(running) end,
+  factory_status = function() return Factory.status() end,
   blast = function(surface_index, x, y, kg)
     Env.add_blast(surface_index, {x = x, y = y}, kg, "explosion")
   end,

@@ -144,8 +144,9 @@ local function sample(rec)
                                                   radius = E.CHORUS_RADIUS}
     end
   elseif rec.type == "generator" then
+    -- A generator disabled by script or circuit keeps its last tick's output.
     local max = rec.max_power or 0
-    if max > 0 then act = math.min(1, (e.energy_generated_last_tick or 0) / max) end
+    if max > 0 and e.active then act = math.min(1, (e.energy_generated_last_tick or 0) / max) end
     if act < 0.01 then act = 0 end
   else
     local status = e.status
