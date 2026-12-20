@@ -1,17 +1,24 @@
 # Project commands for the gwifo Factorio mod. Run `just` to list them.
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
+# On Windows, recipes run in Git Bash. Install Git for Windows if it is missing.
+set windows-shell := ["C:/Program Files/Git/bin/bash.exe", "-euo", "pipefail", "-c"]
 
-# Factorio is found in the Steam library, then in /Applications and ~/Applications, where the
-# download from factorio.com goes. Set FACTORIO_BIN to the game's executable to use another copy.
-factorio_bin := env("FACTORIO_BIN", `for app in "$HOME/Library/Application Support/Steam/steamapps/common/Factorio/factorio.app" /Applications/factorio.app "$HOME/Applications/factorio.app"; do if [ -x "$app/Contents/MacOS/factorio" ]; then echo "$app/Contents/MacOS/factorio"; exit 0; fi; done`)
-factorio_data := env("FACTORIO_USER_DATA", home_directory() / "Library/Application Support/factorio")
+windows := if os() == "windows" { "1" } else { "" }
+# Factorio is found in the Steam library, then where the download from factorio.com goes:
+# /Applications and ~/Applications on a Mac, Program Files on Windows. Set FACTORIO_BIN to the
+# game's executable to use another copy.
+factorio_bin := env("FACTORIO_BIN", if os() == "windows" { `for exe in "C:/Program Files (x86)/Steam/steamapps/common/Factorio/bin/x64/factorio.exe" "C:/Program Files/Factorio/bin/x64/factorio.exe"; do if [ -x "$exe" ]; then echo "$exe"; exit 0; fi; done` } else { `for app in "$HOME/Library/Application Support/Steam/steamapps/common/Factorio/factorio.app" /Applications/factorio.app "$HOME/Applications/factorio.app"; do if [ -x "$app/Contents/MacOS/factorio" ]; then echo "$app/Contents/MacOS/factorio"; exit 0; fi; done` })
+factorio_data := env("FACTORIO_USER_DATA", if os() == "windows" { replace(env("APPDATA", ""), "\\", "/") / "Factorio" } else { home_directory() / "Library/Application Support/factorio" })
+# Relative to the executable: Contents/MacOS/factorio on a Mac, bin/x64/factorio.exe on Windows.
+read_data := if os() == "windows" { "__PATH__executable__/../../data" } else { "__PATH__executable__/../data" }
 mods_dir := factorio_data / "mods"
 root := justfile_directory()
 build := root / ".build"
-# plutil ships with macOS and reads JSON, so no jq is needed.
-version := `plutil -extract version raw -o - info.json`
-mod_name := `plutil -extract name raw -o - info.json`
+version := `sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' info.json`
+mod_name := `sed -n 's/.*"name": *"\([^"]*\)".*/\1/p' info.json`
+# The Lua interpreter winget installs on Windows, if lua is not on the PATH.
+lua := if os() == "windows" { `command -v lua || echo "$LOCALAPPDATA/Programs/Lua/bin/lua.exe"` } else { "lua" }
 
 # List the commands
 default:
@@ -31,7 +38,7 @@ doctor:
         echo "error   Factorio not found. Install it through Steam or from factorio.com, or set FACTORIO_BIN to its executable."; status=1
     fi
     if [ -d "{{mods_dir}}" ]; then echo "ok      mods folder: {{mods_dir}}"; else echo "note    no mods folder yet; start the game once, or run just link to create it"; fi
-    if command -v lua > /dev/null; then echo "ok      lua, for just calibrate"; else echo "note    lua missing, needed only for just calibrate: brew install lua"; fi
+    if [ -x "{{lua}}" ] || command -v "{{lua}}" > /dev/null; then echo "ok      lua, for just calibrate"; else echo "note    lua missing, needed only for just calibrate: brew install lua, or winget install DEVCOM.Lua"; fi
     if command -v harper-cli > /dev/null; then echo "ok      harper-cli, for just lint-docs"; else echo "note    harper-cli missing, needed only for just lint-docs: cargo install harper-cli"; fi
     exit $status
 
@@ -40,10 +47,10 @@ link:
     #!/usr/bin/env bash
     set -euo pipefail
     target="{{mods_dir}}/{{mod_name}}"
-    if [ -L "$target" ]; then echo "Already linked: $target -> $(readlink "$target")"; exit 0; fi
+    if [ -L "$target" ] || { [ -n "{{windows}}" ] && [ -d "$target" ] && cmd //c "fsutil reparsepoint query \"$(cygpath -w "$target")\"" > /dev/null 2>&1; }; then echo "Already linked: $target"; exit 0; fi
     if [ -e "$target" ]; then echo "Refusing: $target exists and is not a symlink"; exit 1; fi
     mkdir -p "{{mods_dir}}"
-    ln -s "{{root}}" "$target"
+    "{{just_executable()}}" _symlink "{{root}}" "$target"
     echo "Linked $target -> {{root}}"
 
 # Remove the symlink from Factorio's mods folder
@@ -51,40 +58,49 @@ unlink:
     #!/usr/bin/env bash
     set -euo pipefail
     target="{{mods_dir}}/{{mod_name}}"
-    if [ -L "$target" ]; then rm "$target"; echo "Removed $target"; else echo "No symlink at $target"; fi
+    if [ -L "$target" ]; then rm "$target"; echo "Removed $target"
+    elif [ -n "{{windows}}" ] && [ -d "$target" ]; then cmd //c rmdir "$(cygpath -w "$target")"; echo "Removed $target"
+    else echo "No symlink at $target"; fi
 
 # Start Factorio, through Steam if that is where it is installed
 play: _factorio
     #!/usr/bin/env bash
     set -euo pipefail
-    case "{{factorio_bin}}" in
-        */steamapps/*) open "steam://rungameid/427520" ;;
-        *) open "{{factorio_bin}}/../../.." ;;
-    esac
+    if [ -n "{{windows}}" ]; then
+        case "{{factorio_bin}}" in
+            */steamapps/*) cmd //c start "" "steam://rungameid/427520" ;;
+            *) "{{factorio_bin}}" & ;;
+        esac
+    else
+        case "{{factorio_bin}}" in
+            */steamapps/*) open "steam://rungameid/427520" ;;
+            *) open "{{factorio_bin}}/../../.." ;;
+        esac
+    fi
 
 # Load the mod headless in an isolated profile: checks every prototype and on_init
 check: _factorio _sandbox
     @rm -f "{{build}}/test.zip"
     @"{{factorio_bin}}" -c "{{build}}/config.ini" --mod-directory "{{build}}/mods" --create "{{build}}/test.zip" > "{{build}}/create.log" 2>&1 \
-        || { grep -A4 -i "error" "{{build}}/create.log"; exit 1; }
+        || { grep -A4 -i "error" "{{build}}/create.log" "{{build}}/write/factorio-current.log"; exit 1; }
     @echo "Data stage and on_init OK"
 
 # Run the headless game test: build the demo, lock, detect, research upgrades
 test: check
-    @"{{factorio_bin}}" -c "{{build}}/config.ini" --mod-directory "{{build}}/mods" --benchmark "{{build}}/test.zip" --benchmark-ticks 8000 > "{{build}}/bench.log" 2>&1 \
-        || { grep -A4 -i "error" "{{build}}/bench.log"; exit 1; }
-    @grep -o "GWTEST.*" "{{build}}/bench.log"
-    @grep -q "GWTEST PASS" "{{build}}/bench.log"
+    @"{{factorio_bin}}" -c "{{build}}/config.ini" --mod-directory "{{build}}/mods" --benchmark "{{build}}/test.zip" --benchmark-ticks 9000 > "{{build}}/bench.log" 2>&1 \
+        || { grep -A4 -i "error" "{{build}}/bench.log" "{{build}}/write/factorio-current.log"; exit 1; }
+    @grep -oh "GWTEST.*" "{{build}}/bench.log" "{{build}}/write/factorio-current.log" | awk '!seen[$0]++'
+    @grep -q "GWTEST PASS" "{{build}}/bench.log" "{{build}}/write/factorio-current.log"
 
 # Run the headless test with 2000-tube (40 km) arms, expecting every milestone including Cosmic Explorer
 test-max: _factorio (_sandbox "max")
     @rm -f "{{build}}/max/test.zip"
     @"{{factorio_bin}}" -c "{{build}}/max/config.ini" --mod-directory "{{build}}/max/mods" --create "{{build}}/max/test.zip" > "{{build}}/max/create.log" 2>&1 \
         || { grep -A4 -i "error" "{{build}}/max/create.log"; exit 1; }
-    @"{{factorio_bin}}" -c "{{build}}/max/config.ini" --mod-directory "{{build}}/max/mods" --benchmark "{{build}}/max/test.zip" --benchmark-ticks 8000 > "{{build}}/max/bench.log" 2>&1 \
-        || { grep -A4 -i "error" "{{build}}/max/bench.log"; exit 1; }
-    @grep -o "GWTEST.*" "{{build}}/max/bench.log"
-    @grep -q "GWTEST PASS" "{{build}}/max/bench.log"
+    @"{{factorio_bin}}" -c "{{build}}/max/config.ini" --mod-directory "{{build}}/max/mods" --benchmark "{{build}}/max/test.zip" --benchmark-ticks 9000 > "{{build}}/max/bench.log" 2>&1 \
+        || { grep -A4 -i "error" "{{build}}/max/bench.log" "{{build}}/max/write/factorio-current.log"; exit 1; }
+    @grep -oh "GWTEST.*" "{{build}}/max/bench.log" "{{build}}/max/write/factorio-current.log" | awk '!seen[$0]++'
+    @grep -q "GWTEST PASS" "{{build}}/max/bench.log" "{{build}}/max/write/factorio-current.log"
 
 # Run the test with graphics and save screenshots of the noise plot and demo to .build/write/script-output/gwifo
 screenshots: check
@@ -92,12 +108,13 @@ screenshots: check
     set -euo pipefail
     out="{{build}}/write/script-output/gwifo"
     rm -rf "$out"
-    "{{factorio_bin}}" -c "{{build}}/config.ini" --mod-directory "{{build}}/mods" --benchmark-graphics "{{build}}/test.zip" --benchmark-ticks 12000 > "{{build}}/graphics.log" 2>&1 \
+    "{{factorio_bin}}" -c "{{build}}/config.ini" --mod-directory "{{build}}/mods" --benchmark-graphics "{{build}}/test.zip" --benchmark-ticks 13000 > "{{build}}/graphics.log" 2>&1 \
         || { grep -A4 -i "error" "{{build}}/graphics.log"; exit 1; }
     # Steam quits the first copy and relaunches the game with the same arguments, so wait for it.
     # Stop once no copy has run for 15 seconds, or after 5 minutes.
     idle=0
     for _ in $(seq 1 100); do
+        command -v pgrep > /dev/null || break
         if pgrep -f -- "--benchmark-graphics {{build}}/test.zip" > /dev/null; then idle=0; else idle=$((idle + 1)); fi
         if [ "$idle" -ge 5 ]; then break; fi
         sleep 3
@@ -109,9 +126,19 @@ screenshots: check
     ls "$out"
 
 # Print the inspiral range and limiting noise of each epoch's reference detector (needs lua)
-calibrate:
-    @command -v lua > /dev/null || { echo "calibrate needs Lua: brew install lua"; exit 1; }
-    @lua "{{root}}/tests/noise_calibration.lua" "{{root}}"
+calibrate: _lua
+    @"{{lua}}" "{{root}}/tests/noise_calibration.lua" "{{root}}"
+
+# Print how far from the detector each noise source in the factory must be, and blast lock-loss radii (needs lua)
+calibrate-env: _lua
+    @"{{lua}}" "{{root}}/tests/environment_calibration.lua" "{{root}}"
+
+# List the sprite cycle frequency measured for each noisy machine at the data stage
+sprites: check
+    @grep -oh "gw-sprite.*" "{{build}}/create.log" "{{build}}/write/factorio-current.log" | sort -u
+
+_lua:
+    @[ -x "{{lua}}" ] || command -v "{{lua}}" > /dev/null || { echo "This needs Lua: brew install lua, or winget install DEVCOM.Lua"; exit 1; }
 
 # Build dist/<name>_<version>.zip, ready for the mod portal or the mods folder
 package:
@@ -140,6 +167,16 @@ lint-docs:
 clean:
     rm -rf "{{build}}" "{{root}}/dist"
 
+# A directory symlink, or a junction on Windows, which needs no administrator rights
+_symlink target link:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ -n "{{windows}}" ]; then
+        [ -e "{{link}}" ] || powershell.exe -NoProfile -Command "New-Item -ItemType Junction -Path '$(cygpath -w "{{link}}")' -Target '$(cygpath -w "{{target}}")'" > /dev/null
+    else
+        ln -sfn "{{target}}" "{{link}}"
+    fi
+
 # Stop with a clear message when Factorio cannot be found
 _factorio:
     @[ -n "{{factorio_bin}}" ] && [ -x "{{factorio_bin}}" ] || { echo "Factorio not found. Install it through Steam or from factorio.com, or set FACTORIO_BIN to its executable."; exit 1; }
@@ -156,8 +193,8 @@ _sandbox variant="":
         extra=',{"name":"gwifo-test-max","enabled":true}'
     fi
     mkdir -p "$dir/mods" "$dir/write"
-    printf '[path]\nread-data=__PATH__executable__/../data\nwrite-data=%s\n' "$dir/write" > "$dir/config.ini"
-    ln -sfn "{{root}}" "$dir/mods/{{mod_name}}"
-    ln -sfn "{{root}}/tests/gwifo-test" "$dir/mods/gwifo-test"
-    if [ -n "$extra" ]; then ln -sfn "{{root}}/tests/gwifo-test-max" "$dir/mods/gwifo-test-max"; fi
+    printf '[path]\nread-data={{read_data}}\nwrite-data=%s\n' "$dir/write" > "$dir/config.ini"
+    "{{just_executable()}}" _symlink "{{root}}" "$dir/mods/{{mod_name}}"
+    "{{just_executable()}}" _symlink "{{root}}/tests/gwifo-test" "$dir/mods/gwifo-test"
+    if [ -n "$extra" ]; then "{{just_executable()}}" _symlink "{{root}}/tests/gwifo-test-max" "$dir/mods/gwifo-test-max"; fi
     printf '{"mods":[{"name":"base","enabled":true},{"name":"%s","enabled":true},{"name":"gwifo-test","enabled":true}%s]}\n' "{{mod_name}}" "$extra" > "$dir/mods/mod-list.json"

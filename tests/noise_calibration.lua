@@ -31,12 +31,12 @@ for _, case in ipairs(cases) do
   local curve = N.curve(p, c)
   local r = N.range(curve)
   local term, f = N.limiting_term(curve)
-  local i100, i60 = 1, 1
+  local i100 = 1
   for i, fr in ipairs(curve.freqs) do
     if math.abs(fr - 100) < 1 then i100 = i end
-    if math.abs(math.log(fr / 60.4)) < math.abs(math.log(curve.freqs[i60] / 60.4)) then i60 = i end
   end
-  local crab_seconds = 1.2e8 * curve.total[i60] ^ 2 -- CRAB_THRESHOLD in control.lua
+  -- CRAB_THRESHOLD in control.lua, with the noise at exactly 60.4 Hz as the game uses it.
+  local crab_seconds = 1.2e8 * N.total_at(N.CRAB_FREQ, p, c, curve.optics) ^ 2
   results[#results + 1] = {case[1], r, term, f, curve.total[i100] * N.STRAIN_SCALE, curve.optics, crab_seconds}
 end
 local scale = 173 / results[3][2]

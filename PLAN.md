@@ -107,8 +107,8 @@ Platforms stack in series up to the researched limit, and each extra stage adds 
 
 The environment couples the factory to the detector, and this is what makes the mod feel like Factorio.
 
-- **Ground vibration.** Trains, mining drills, pumpjacks, and explosions within a radius add to the seismic term in proportion to their activity and distance. The player has to keep heavy industry away from the arms.
-- **Gravity gradients.** Large moving masses near an end station, such as trains, add a term from section 5.8.
+- **Ground vibration (done).** Every running machine, moving train, explosion, rocket launch, and biter nest has a spectrum, which a Rayleigh-wave transfer function carries to each test mass. It reaches the strain through isolation, through gravity, and through scattered light, and big transients break lock. [docs/environment.md](docs/environment.md) describes the model.
+- **Gravity gradients (done).** Passing carriages pull on the test masses directly, after section 5.8, though this is out of band unless the track runs right by a station. The ground waves' own Newtonian noise matters far more.
 - **Cosmic-ray muons.** Glitches that cost strain data unless the test masses are shielded or below ground. In Space Age, this can depend on the planet.
 - **Geomagnetic storms.** Random events that ruin data unless the chambers have magnetic shields.
 
@@ -178,7 +178,7 @@ Balancing this needs playtest data, so phase 5 includes it.
 | M0 | PoC, with noise curve and white-paper tech tree | Done. `just test` passes |
 | M1 | Phase 1 vacuum and beam tube | Gate-valve sections pump down separately, and a broken tube vents only its section |
 | M2 | Phase 1 laser, optics, and isolation platforms | Each part changes its own noise term, and the status panel shows which part to upgrade |
-| M3 | Environment coupling | A train passing an end station visibly raises the seismic term |
+| M3 | Environment coupling | Done. A train passing an end station raises the factory terms and costs a third of the range in `just test` |
 | M4 | Phase 2 simulation | Every term comes from installed parts, and `just calibrate` is within 10% of the white paper's ranges |
 | M5 | Phase 3 parts for each epoch | A playtester reaches the A+ milestone in a normal game and judges the rewards worth the cost |
 | M6 | Art, sound, Factoriopedia | No placeholder sprites remain |

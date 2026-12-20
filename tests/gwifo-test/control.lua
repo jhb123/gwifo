@@ -2,7 +2,9 @@
 -- Builds a demo interferometer with 220-tube arms (just over 4 km), checks that it
 -- pumps down, locks, and detects, then researches every technology and checks
 -- that the range rises, the right milestones complete themselves, and the noise
--- plot draws. Logs "GWTEST PASS" or "GWTEST FAIL: <reason>".
+-- plot draws. Then it tests the factory's noise: mining drills raise the factory
+-- terms and cost range, a blast nearby breaks lock, and a train passing an end
+-- station is heard. Logs "GWTEST PASS" or "GWTEST FAIL: <reason>".
 
 local T = require("__gwifo__/shared/techtree")
 
@@ -29,6 +31,154 @@ local function fail(reason)
   storage.done = true
 end
 
+------------------------------------------------------------------------------
+-- The factory's noise
+------------------------------------------------------------------------------
+
+-- Generate, clear, and pave an area, so that test entities are not blocked by trees,
+-- rocks, cliffs, or water.
+local function prepare(area)
+  local surface = game.surfaces[1]
+  for x = math.floor(area[1][1] / 32), math.floor(area[2][1] / 32) do
+    for y = math.floor(area[1][2] / 32), math.floor(area[2][2] / 32) do
+      surface.request_to_generate_chunks({x * 32 + 16, y * 32 + 16}, 0)
+    end
+  end
+  surface.force_generate_chunk_requests()
+  for _, e in pairs(surface.find_entities_filtered{area = area, type = {"tree", "simple-entity", "cliff", "fish"}}) do
+    e.destroy()
+  end
+  local tiles = {}
+  for x = math.floor(area[1][1]), math.floor(area[2][1]) do
+    for y = math.floor(area[1][2]), math.floor(area[2][2]) do
+      tiles[#tiles + 1] = {name = "refined-concrete", position = {x, y}}
+    end
+  end
+  surface.set_tiles(tiles)
+end
+
+local function vertex_entity()
+  return game.surfaces[1].find_entities_filtered{name = "gw-vertex-chamber"}[1]
+end
+
+-- Four electric drills on iron ore beside the east arm, 30 tiles out, inside the
+-- demo's substation coverage, each with a chest to fill.
+local function place_drills(vx, vy)
+  local surface = game.surfaces[1]
+  prepare({{vx + 24, vy + 4}, {vx + 46, vy + 12}})
+  local placed = 0
+  for i = 0, 3 do
+    local x, y = vx + 28 + 4 * i, vy + 7
+    for dx = -2, 2 do
+      for dy = -2, 2 do
+        surface.create_entity{name = "iron-ore", position = {x + dx, y + dy}, amount = 100000}
+      end
+    end
+    local drill = surface.create_entity{name = "electric-mining-drill", position = {x, y}, force = "player",
+                                        direction = defines.direction.south, raise_built = true}
+    if drill then
+      surface.create_entity{name = "iron-chest", position = drill.drop_position, force = "player"}
+      placed = placed + 1
+    end
+  end
+  return placed
+end
+
+-- A straight track north of the end of the east arm, and a locomotive with two
+-- wagons on it, driven by hand from on_tick.
+local function place_train(vx, vy)
+  local surface = game.surfaces[1]
+  -- Rails sit on a 2-tile grid, centred on odd coordinates.
+  local y = 2 * math.floor((vy - 8) / 2) + 1
+  local x0 = 2 * math.floor((vx + ARM_TUBES - 120) / 2) + 1
+  prepare({{x0 - 4, y - 3}, {x0 + 244, y + 3}})
+  for x = x0, x0 + 240, 2 do
+    surface.create_entity{name = "straight-rail", position = {x, y}, direction = defines.direction.east,
+                          force = "player"}
+  end
+  local cars = {}
+  for i, name in ipairs({"locomotive", "cargo-wagon", "cargo-wagon"}) do
+    cars[i] = surface.create_entity{name = name, position = {x0 + 30 - 7 * (i - 1), y}, force = "player",
+                                    direction = defines.direction.east}
+  end
+  if not cars[1] then return nil end
+  cars[1].insert{name = "coal", count = 50}
+  cars[2].insert{name = "iron-ore", count = 2000}
+  local train = cars[1].train
+  train.manual_mode = true
+  return train
+end
+
+local STEP = 600 -- ticks between the environment test's steps
+
+local function start_environment_test()
+  local v = vertex_entity()
+  storage.env_step, storage.env_tick = 1, game.tick
+  storage.vx, storage.vy = v.position.x, v.position.y
+  local n = place_drills(storage.vx, storage.vy)
+  if n < 4 then return fail("placed only " .. n .. " drills") end
+  log("GWTEST placed 4 electric mining drills 30 tiles from the vertex")
+end
+
+local function environment_test(t)
+  if not storage.env_step or storage.done then return end
+  if storage.train and storage.train.valid then storage.train.speed = 0.4 end -- 24 m/s
+  if t - storage.env_tick < STEP then return end
+  storage.env_tick = t
+  local s, v = status()
+  log(string.format("GWTEST env step %d: range %.4g Mpc, env_seismic %.3g env_newtonian %.3g scatter %.3g, v_rms %.3g m/s, loudest %s, locked %s",
+    storage.env_step, v.range, v.env_seismic or 0, v.env_newtonian or 0, v.scatter or 0, v.v_rms or 0,
+    tostring(v.top), tostring(v.locked)))
+
+  if storage.env_step == 1 then
+    -- The drills are running: the factory terms must have risen and the range fallen.
+    if s.env.active < 4 then return fail("drills not running: " .. s.env.active .. " sources active") end
+    if not (v.env_newtonian > 10 * (storage.quiet.env_newtonian + 1e-30)) then
+      return fail("drills did not raise the factory's Newtonian term")
+    end
+    if not (v.range < storage.quiet_range * 0.999) then
+      return fail(string.format("drills did not cost range: %.4g -> %.4g Mpc", storage.quiet_range, v.range))
+    end
+    if not (v.top and v.top:find("electric%-drill")) then return fail("loudest source is not the drills: " .. tostring(v.top)) end
+    storage.drill_range = v.range
+    for _, d in pairs(game.surfaces[1].find_entities_filtered{name = "electric-mining-drill"}) do
+      d.destroy{raise_destroy = true}
+    end
+    storage.train = place_train(storage.vx, storage.vy)
+    if not storage.train then return fail("could not place the train") end
+    log("GWTEST train placed on a track 8 tiles north of the east arm, heading for the end station")
+    storage.env_tick = t - STEP + 240 -- 4 s at 24 m/s brings it level with the end station
+  elseif storage.env_step == 2 then
+    if not v.top or not v.top:find("train") then return fail("the train is not the loudest source: " .. tostring(v.top)) end
+    if not (v.range < storage.quiet_range * 0.9) then
+      return fail(string.format("a train beside an end station cost under 10%% of range: %.4g Mpc", v.range))
+    end
+    storage.train_range = v.range
+    local rows = remote.call("gwifo", "pem", next(s.vertices))
+    if not (rows and #rows >= 2) then return fail("the status panel lists no noise sources") end
+    log("GWTEST status panel: " .. serpent.line(rows[2]))
+    -- For `just screenshots`: the noise budget with the train beside the end station.
+    local plot = remote.call("gwifo", "draw_plot", next(s.vertices))
+    if plot then
+      pcall(game.take_screenshot, {surface = game.surfaces[plot.surface_index], position = plot.position,
+        resolution = {2 * plot.camera_width, 2 * plot.camera_height}, zoom = 2 * plot.zoom,
+        path = "gwifo/noise-plot-train.png", show_gui = false})
+    end
+    storage.train.speed = 0
+    storage.train.carriages[1].destroy()
+    storage.train = nil
+    -- A blast 40 tiles from the vertex: an artillery shell's worth.
+    remote.call("gwifo", "blast", 1, storage.vx + 30, storage.vy - 25, 7)
+    storage.env_tick = t - STEP + 70 -- look again just after the next update
+  elseif storage.env_step == 3 then
+    if v.locked or not v.relocking then return fail("a 7 kg blast 40 tiles away did not break lock") end
+    log(string.format("GWTEST PASS (range %.3g -> %.4g Mpc; with drills %.4g Mpc, with a train %.4g Mpc; blast broke lock; %d detections)",
+      storage.basic_range, storage.quiet_range, storage.drill_range, storage.train_range, s.detections))
+    storage.done = true
+  end
+  storage.env_step = storage.env_step + 1
+end
+
 script.on_event(defines.events.on_tick, function(e)
   if storage.done then return end
   local t = e.tick
@@ -46,11 +196,20 @@ script.on_event(defines.events.on_tick, function(e)
   elseif t == 10 then
     local id = remote.call("gwifo", "build_demo", 1, 100.3, 100.7, ARM_TUBES)
     log("GWTEST built vertex " .. tostring(id))
+    -- The detector part of the test wants a quiet site: no biter nests shaking the ground.
+    local n = 0
+    for _, e in pairs(game.surfaces[1].find_entities_filtered{force = "enemy"}) do
+      e.destroy()
+      n = n + 1
+    end
+    log("GWTEST removed " .. n .. " enemy entities for a quiet site")
   elseif t > 10 and t % 600 == 0 then
     local s, v = status()
     log(string.format("GWTEST t=%d locked=%s pressure=%.2e range=%s Mpc rate=%s limit=%s arm=%s W detections=%d",
       t, tostring(v.locked), v.pressure or -1, tostring(v.range), tostring(v.rate), tostring(v.limit),
       tostring(v.arm_power), s.detections))
+    log(string.format("GWTEST   env: %d sources, %d running; v_rms %s m/s; loudest %s; env_seismic %s env_newtonian %s",
+      s.env.sources, s.env.active, tostring(v.v_rms), tostring(v.top), tostring(v.env_seismic), tostring(v.env_newtonian)))
   end
 
   if t == 6000 then
@@ -75,8 +234,9 @@ script.on_event(defines.events.on_tick, function(e)
     local plot = remote.call("gwifo", "draw_plot", id)
     if not (plot and plot.objects > 50) then return fail("noise plot did not draw") end
     log(string.format("GWTEST plot: %d render objects on surface %d", plot.objects, plot.surface_index))
-    log(string.format("GWTEST PASS (range %.3g -> %.4g Mpc, %d detections)", storage.basic_range, v.range, s.detections))
-    storage.done = true
+    log(string.format("GWTEST detector OK (range %.3g -> %.4g Mpc, %d detections)", storage.basic_range, v.range, s.detections))
+    storage.quiet_range = v.range
+    storage.quiet = {env_seismic = v.env_seismic, env_newtonian = v.env_newtonian, scatter = v.scatter}
     -- Screenshots for `just screenshots`. Headless runs cannot render, so ignore failures.
     local plot_surface = game.surfaces[plot.surface_index]
     -- The README copy is the panel camera's exact frame at twice the size, so nothing is cropped.
@@ -103,5 +263,7 @@ script.on_event(defines.events.on_tick, function(e)
         resolution = {1600, 1000}, zoom = 1.6, path = "gwifo/end-station.png", show_gui = false,
         daytime = 0})
     end
+    start_environment_test()
   end
+  environment_test(t)
 end)
