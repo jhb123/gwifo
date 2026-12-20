@@ -102,6 +102,20 @@ test-max: _factorio (_sandbox "max")
     @grep -oh "GWTEST.*" "{{build}}/max/bench.log" "{{build}}/max/write/factorio-current.log" | awk '!seen[$0]++'
     @grep -q "GWTEST PASS" "{{build}}/max/bench.log" "{{build}}/max/write/factorio-current.log"
 
+# Run the headless demo-factory test: every machine runs, and its noise reaches the curve and leaves when stopped
+test-factory: _factorio (_sandbox "factory")
+    @rm -f "{{build}}/factory/test.zip"
+    @"{{factorio_bin}}" -c "{{build}}/factory/config.ini" --mod-directory "{{build}}/factory/mods" --create "{{build}}/factory/test.zip" > "{{build}}/factory/create.log" 2>&1 \
+        || { grep -A4 -i "error" "{{build}}/factory/create.log"; exit 1; }
+    @"{{factorio_bin}}" -c "{{build}}/factory/config.ini" --mod-directory "{{build}}/factory/mods" --benchmark "{{build}}/factory/test.zip" --benchmark-ticks 7000 > "{{build}}/factory/bench.log" 2>&1 \
+        || { grep -A4 -i "error" "{{build}}/factory/bench.log" "{{build}}/factory/write/factorio-current.log"; exit 1; }
+    @grep -oh "GWTEST.*" "{{build}}/factory/bench.log" "{{build}}/factory/write/factorio-current.log" | awk '!seen[$0]++'
+    @grep -q "GWTEST PASS" "{{build}}/factory/bench.log" "{{build}}/factory/write/factorio-current.log"
+
+# Run the demo-factory test with graphics and save screenshots to .build/factory/write/script-output/gwifo-factory
+screenshots-factory: test-factory
+    @"{{just_executable()}}" _graphics "{{build}}/factory" 7500 gwifo-factory
+
 # Run the test with graphics and save screenshots of the noise plot and demo to .build/write/script-output/gwifo
 screenshots: check
     #!/usr/bin/env bash
@@ -177,24 +191,50 @@ _symlink target link:
         ln -sfn "{{target}}" "{{link}}"
     fi
 
+# Run a sandbox's test.zip with graphics, wait out Steam's relaunch, and list the screenshots
+_graphics dir ticks out:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    out="{{dir}}/write/script-output/{{out}}"
+    rm -rf "$out"
+    "{{factorio_bin}}" -c "{{dir}}/config.ini" --mod-directory "{{dir}}/mods" --benchmark-graphics "{{dir}}/test.zip" --benchmark-ticks {{ticks}} > "{{dir}}/graphics.log" 2>&1 \
+        || { grep -A4 -i "error" "{{dir}}/graphics.log"; exit 1; }
+    idle=0
+    for _ in $(seq 1 100); do
+        command -v pgrep > /dev/null || break
+        if pgrep -f -- "--benchmark-graphics {{dir}}/test.zip" > /dev/null; then idle=0; else idle=$((idle + 1)); fi
+        if [ "$idle" -ge 5 ]; then break; fi
+        sleep 3
+    done
+    grep -o "GWTEST PASS.*" "{{dir}}/write/factorio-current.log" || {
+        echo "The graphics run did not pass; see {{dir}}/write/factorio-current.log"
+        echo "If the log stops early, keep the Factorio window in view while it runs: macOS stops drawing hidden windows."
+        exit 1; }
+    ls "$out"
+
 # Stop with a clear message when Factorio cannot be found
 _factorio:
     @[ -n "{{factorio_bin}}" ] && [ -x "{{factorio_bin}}" ] || { echo "Factorio not found. Install it through Steam or from factorio.com, or set FACTORIO_BIN to its executable."; exit 1; }
 
 # Isolated Factorio profile for headless runs, so tests never touch your saves or logs.
-# The "max" variant lives in .build/max and adds the gwifo-test-max marker mod.
+# The "max" variant lives in .build/max and adds the gwifo-test-max marker mod. The "factory"
+# variant lives in .build/factory and runs the gwifo-test-factory harness instead.
 _sandbox variant="":
     #!/usr/bin/env bash
     set -euo pipefail
     dir="{{build}}"
     extra=""
+    harness="gwifo-test"
     if [ "{{variant}}" = "max" ]; then
         dir="{{build}}/max"
         extra=',{"name":"gwifo-test-max","enabled":true}'
+    elif [ "{{variant}}" = "factory" ]; then
+        dir="{{build}}/factory"
+        harness="gwifo-test-factory"
     fi
     mkdir -p "$dir/mods" "$dir/write"
     printf '[path]\nread-data={{read_data}}\nwrite-data=%s\n' "$dir/write" > "$dir/config.ini"
     "{{just_executable()}}" _symlink "{{root}}" "$dir/mods/{{mod_name}}"
-    "{{just_executable()}}" _symlink "{{root}}/tests/gwifo-test" "$dir/mods/gwifo-test"
+    "{{just_executable()}}" _symlink "{{root}}/tests/$harness" "$dir/mods/$harness"
     if [ -n "$extra" ]; then "{{just_executable()}}" _symlink "{{root}}/tests/gwifo-test-max" "$dir/mods/gwifo-test-max"; fi
-    printf '{"mods":[{"name":"base","enabled":true},{"name":"%s","enabled":true},{"name":"gwifo-test","enabled":true}%s]}\n' "{{mod_name}}" "$extra" > "$dir/mods/mod-list.json"
+    printf '{"mods":[{"name":"base","enabled":true},{"name":"%s","enabled":true},{"name":"%s","enabled":true}%s]}\n' "{{mod_name}}" "$harness" "$extra" > "$dir/mods/mod-list.json"

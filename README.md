@@ -32,6 +32,11 @@ It researches every gravitational-wave technology for your force and builds a Co
 The detector locks after about a minute and reaches a BNS range of 6.3 Gpc, and all six milestones then complete themselves.
 `/gw-demo-max 500` does the same with shorter arms.
 
+`/gw-demo-factory` builds a detector with 200-tube arms and a running factory inside its L, to show the factory's noise on the noise curve.
+It researches every gravitational-wave technology, as `/gw-demo-max` does, and unlocks the engine unit recipe for the factory's assemblers.
+`/gw-factory off` stops the factory and its train, and `/gw-factory on` starts them again, so you can watch the factory's lines leave the curve and come back.
+The section on the factory's noise below has screenshots.
+
 `/gw-fast` makes you run 5 times faster, for getting along long arms.
 `/gw-fast 10` sets the extra speed to 10, which is 11 times normal, and `/gw-fast 0` puts it back.
 `/gw-kit` gives you everything needed to build an interferometer by hand.
@@ -156,6 +161,27 @@ The status panel lists the five loudest contributors with their share of the noi
 `just calibrate-env` prints how far each source must be from an end station to cost under 1% or 10% of the range: for Advanced LIGO, about 90 tiles for one assembling machine, 290 for a steam turbine, and 900 for a fast train.
 [docs/environment.md](docs/environment.md) sets out the physics, its sources, and which numbers are game choices.
 
+### Demo factory
+
+`/gw-demo-factory` builds a small factory inside the L of a demo detector, between 20 and 70 tiles from the vertex chamber.
+It has six assembling machines, two of them with speed or productivity modules, four burner furnaces, three electric and two burner mining drills, and a boiler with two steam engines.
+A locomotive with two loaded wagons shuttles at 65 km/h along a track 53 tiles south of the east arm.
+Infinity chests feed every machine and empty every output, and an infinity pipe supplies the boiler's water, so the factory runs without a supply chain.
+These are cheat entities from the base game, so use the demo only to look at the noise.
+
+![The demo factory inside the L of the detector, with the train on its track at the bottom](docs/images/factory.jpg)
+
+With every technology researched and the factory running, the detector reaches 579 Mpc.
+The factory's ground motion (tan) and gravity (light green) rise above the detector's own noise between 5 and 40 Hz, and the train is the loudest source.
+
+![Noise curve with the demo factory running: the tan and light green factory terms set the total below 40 Hz](docs/images/noise-plot-factory-on.png)
+
+With `/gw-factory off`, the factory's terms leave the curve at the next update and the range rises to 1015 Mpc.
+
+![Noise curve with the demo factory stopped: the detector's own terms only](docs/images/noise-plot-factory-off.png)
+
+Biter nests near the detector add noise of their own, so the demo's range depends on where you build it.
+
 ## Project commands
 
 The `justfile` holds the project commands for macOS and Windows.
@@ -177,6 +203,8 @@ Only two commands need more than macOS and Factorio.
 | `just check` | Loads the mod in a headless game in `.build/`, which checks every prototype and `on_init` |
 | `just test` | Runs `tests/gwifo-test`, a headless test described below |
 | `just test-max` | Runs the same test with 2000-tube arms, which must complete every milestone including Cosmic Explorer |
+| `just test-factory` | Runs `tests/gwifo-test-factory`, which builds the demo factory and checks that every machine runs, its noise reaches the curve, and `/gw-factory off` removes it |
+| `just screenshots-factory` | Runs the demo-factory test with graphics and saves its screenshots to `.build/factory/write/script-output/gwifo-factory/` |
 | `just screenshots` | Runs the same test with graphics and saves screenshots of the noise plot and the demo to `.build/write/script-output/gwifo/` |
 | `just calibrate` | Prints the BNS range and limiting noise of each epoch's reference detector, using plain Lua |
 | `just calibrate-env` | Prints the exclusion distance of each factory noise source, and the lock-loss radius of blasts and launches |
@@ -210,17 +238,19 @@ With the Steam copy, Steam quits the first window and relaunches the game, and t
 - `scripts/plot.lua`: draws the noise curve on the hidden plot surface.
 - `scripts/ground.lua`, `scripts/sources.lua`: the ground transfer function and every noise source's spectrum. Plain Lua, like the noise model.
 - `scripts/environment.lua`: tracks the factory's noise sources and sums them at each detector.
+- `scripts/demo_factory.lua`: builds the demo factory for `/gw-demo-factory`, drives its train, and starts and stops it for `/gw-factory`.
 - `data-final-fixes.lua`: measures each machine's animation cycle and gives explosions a script trigger and a yield.
 - `control.lua`: arm detection, vacuum, detections, milestones, the status panel, and the `/gw-demo` and `/gw-kit` commands.
 - `locale/en/gwifo.cfg`: English text.
 - `tests/gwifo-test/`: the test harness, a separate mod used only by `just test`, `just test-max`, and `just screenshots`.
 - `tests/gwifo-test-max/`: an empty marker mod that switches the test harness to 2000-tube arms.
+- `tests/gwifo-test-factory/`: the demo-factory test, a separate mod used only by `just test-factory` and `just screenshots-factory`.
 - `tests/noise_calibration.lua`: the calibration script behind `just calibrate`.
 - `tests/environment_calibration.lua`: the exclusion-distance table behind `just calibrate-env`.
 - `docs/environment.md`: the physics of the factory's noise, with references.
 - `docs/paper/`: Weiss's paper, typeset (`weiss-1972-typeset-P720002-01.pdf`) and as the original 1972 scan (`weiss-1972-original-scan-P720002-00.pdf`).
 - `docs/references/`: the white paper (`LIGO-T2300411-instrument-science-white-paper-2024.pdf`).
-- `docs/images/`: the screenshots in this README, made by `just screenshots`.
+- `docs/images/`: the screenshots in this README, made by `just screenshots` and `just screenshots-factory`.
 - `PLAN.md`: the project plan.
 
 ## Known limitations

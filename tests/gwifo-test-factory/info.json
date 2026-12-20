@@ -1,0 +1,9 @@
+{
+  "name": "gwifo-test-factory",
+  "version": "0.0.1",
+  "title": "gwifo headless test: demo factory",
+  "author": "josephbriggs",
+  "factorio_version": "2.1",
+  "description": "Builds /gw-demo-factory and checks that its noise reaches the curve. Used only by `just test-factory` and `just screenshots-factory`.",
+  "dependencies": ["gwifo"]
+}
