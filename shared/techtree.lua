@@ -22,6 +22,7 @@ M.defaults = {
   finesse = 0,           -- arm cavity finesse; 0 means no Fabry-Perot cavities
   recycling = 1,         -- power recycling factor
   laser_watts = 0.5,     -- Weiss: 0.5 W at 5000 Angstrom
+  wavelength = 5e-7,     -- m; longer light upconverts less scattered-light noise
   readout_eff = 0.5,     -- Weiss: photodetector quantum efficiency 50%
   squeeze_db = 0,        -- observed squeezing
   squeeze_fd = false,    -- frequency-dependent squeezing (filter cavity)
@@ -44,7 +45,7 @@ M.defaults = {
 M.BETTER = {
   passes = "max", finesse = "max", recycling = "max", laser_watts = "max",
   readout_eff = "max", squeeze_db = "max", max_stages = "max", mass = "max",
-  ground = "min", susp = "min", coating = "min", temperature = "min",
+  wavelength = "max", ground = "min", susp = "min", coating = "min", temperature = "min",
   nn = "min", freq = "min", scatter = "min",
 }
 
@@ -102,7 +103,7 @@ M.techs = {
    rewards = {reward("worker-robot-speed", 0.2)}},
   {name = "gw-prestabilised-laser", epoch = 2, icon = "laser",
    prerequisites = {"gw-high-power-laser", "gw-fabry-perot-cavities"},
-   count = 200, detector = {laser_watts = 125, freq = 0.001}, source = "ins-5-1",
+   count = 200, detector = {laser_watts = 125, freq = 0.001, wavelength = 1.064e-6}, source = "ins-5-1",
    rewards = {reward("character-crafting-speed", 0.25)}},
   {name = "gw-thermal-compensation", epoch = 2, icon = "nuclear-power",
    prerequisites = {"gw-prestabilised-laser", "gw-power-recycling"},
@@ -174,7 +175,7 @@ M.techs = {
   ---------------------------------------------------------------------------
   {name = "gw-2-micron-laser", epoch = 5, icon = "laser-weapons-damage",
    prerequisites = {"gw-milestone-asharp", "utility-science-pack"},
-   count = 1000, detector = {laser_watts = 300, scatter = 0.04}, source = "ins-5-3",
+   count = 1000, detector = {laser_watts = 300, scatter = 0.04, wavelength = 2e-6}, source = "ins-5-3",
    rewards = {reward("laboratory-productivity", 0.1)}},
   {name = "gw-cryogenic-silicon-test-masses", epoch = 5, icon = "rocket-silo",
    prerequisites = {"gw-2-micron-laser", "gw-heavy-test-masses"},

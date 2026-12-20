@@ -78,7 +78,9 @@ The game draws the plot with its rendering API on a hidden surface and shows it 
 | Coating thermal | Red | `f^-0.5` | White paper INS-3 | Better coatings, lower temperature |
 | Residual gas | Yellow | Flat | Weiss 5.6 | More pumps, ultrahigh vacuum |
 | Laser frequency | Cyan | Flat | Weiss 5.2 | Equal arm lengths, laser stabilisation, balanced homodyne readout |
-| Scattered light | Orange | `1/f^2`, grows with arm power | White paper INS-2.2 | Baffles, 2 micron laser |
+| Scattered light | Orange | `1/f^2`, grows with arm power; the factory's low-frequency ground motion extends it up to `2 v / lambda` | White paper INS-2.2; Ottaway et al. 2012 | Baffles, 2 micron laser, a quieter factory |
+| Factory, through the ground | Tan | The factory's ground motion, times `1/f^2` for each isolation stage | Weiss 5.5 | Distance, isolation stages, active isolation |
+| Factory, through gravity | Light green | The factory's ground motion times the Newtonian coupling, plus passing trains' pull | Weiss 5.8, white paper INS-1.6 | Distance, Newtonian noise subtraction |
 
 From the curve, the script computes the binary neutron star (BNS) range, the distance at which the detector could see a merger of two neutron stars.
 It uses the standard inspiral integral of `f^(-7/3) / h(f)^2`.
@@ -139,16 +141,32 @@ Range grows with arm length, so the Advanced LIGO milestone needs arms of 200 ti
 A detection gives 1 strain data, plus 1 more for every 16 of signal-to-noise ratio (SNR).
 Detecting the Crab pulsar gives 50.
 
+## The factory's noise
+
+Every running machine, moving train, explosion, rocket launch, and biter nest shakes the ground.
+Each source has a frequency spectrum built from its real mechanism: motor lines at 29.5 Hz and stator hum at 120 Hz on 60 Hz mains, gear meshes with sidebands, a turbine's 60 Hz rotor and blade-pass lines, a burner drill's four-stroke half orders, a train's sleeper-passing line that sweeps with speed.
+Mechanism rates come from each machine's own animation.
+Speed modules raise mechanism frequencies, productivity raises their amplitude, and efficiency modules quieten motors.
+The ground carries the noise to the vertex and end stations as Rayleigh waves, which spread and are damped faster at high frequency, so a 60 Hz turbine is a local problem and a train is heard from much further away.
+The noise reaches the strain through the isolation stack, through gravity, and through scattered light.
+Blasts and launches near a test mass break lock, as earthquakes do at LIGO, and biter nests, which are louder in a polluted, crowded chorus, are a reason to clear the area round a detector.
+
+Environment uses Factorio's own scale of 1 tile = 1 m; only the strain uses 20 m a tile.
+The status panel lists the five loudest contributors with their share of the noise and a map tag, and `/gw-env` shows how many sources the detectors are tracking.
+`just calibrate-env` prints how far each source must be from an end station to cost under 1% or 10% of the range: for Advanced LIGO, about 90 tiles for one assembling machine, 290 for a steam turbine, and 900 for a fast train.
+[docs/environment.md](docs/environment.md) sets out the physics, its sources, and which numbers are game choices.
+
 ## Project commands
 
-The `justfile` holds the project commands for macOS.
-Install `just` with `brew install just`, and run `just` to list the commands.
+The `justfile` holds the project commands for macOS and Windows.
+Install `just` with `brew install just` or `winget install Casey.Just`, and run `just` to list the commands.
+On Windows, run it from Git Bash, which the recipes need.
 Run `just doctor` first, which finds Factorio and says how to install anything missing.
 
 The commands find Factorio in the Steam library, in `/Applications`, or in `~/Applications`, so both the Steam copy and the download from factorio.com work.
 Set `FACTORIO_BIN` to the game's executable to use another copy, and `FACTORIO_USER_DATA` if your Factorio data folder is not `~/Library/Application Support/factorio`.
 Only two commands need more than macOS and Factorio.
-`just calibrate` needs Lua (`brew install lua`), and `just lint-docs` needs `harper-cli` (`cargo install harper-cli`).
+`just calibrate` needs Lua (`brew install lua`, or `winget install DEVCOM.Lua`), and `just lint-docs` needs `harper-cli` (`cargo install harper-cli`).
 
 | Command | What it does |
 | --- | --- |
@@ -161,6 +179,8 @@ Only two commands need more than macOS and Factorio.
 | `just test-max` | Runs the same test with 2000-tube arms, which must complete every milestone including Cosmic Explorer |
 | `just screenshots` | Runs the same test with graphics and saves screenshots of the noise plot and the demo to `.build/write/script-output/gwifo/` |
 | `just calibrate` | Prints the BNS range and limiting noise of each epoch's reference detector, using plain Lua |
+| `just calibrate-env` | Prints the exclusion distance of each factory noise source, and the lock-loss radius of blasts and launches |
+| `just sprites` | Lists the animation cycle measured for each noisy machine at the data stage |
 | `just package` | Builds `dist/gwifo_<version>.zip` without the docs, tests, or plan |
 | `just log` | Shows gwifo lines and errors from the game's last log |
 | `just lint-docs` | Lints `README.md` and `PLAN.md` with `harper-cli` |
@@ -172,6 +192,10 @@ The range must rise by more than 1000 times.
 The first five milestones must complete themselves.
 The Cosmic Explorer milestone must not complete.
 The noise plot must draw.
+Then it tests the factory's noise.
+Four electric drills 30 tiles from the vertex must raise the factory terms and cost range.
+A train passing the east end station must be the loudest source and cost more than 10% of the range.
+A 7 kg blast 40 tiles away must break lock.
 
 The headless commands use their own profile in `.build/`, so they do not touch your saves, settings, or log.
 `just screenshots` opens a Factorio window for about 30 seconds while it renders.
@@ -184,11 +208,16 @@ With the Steam copy, Steam quits the first window and relaunches the game, and t
 - `shared/techtree.lua`: the tech tree, its detector parameters, and its milestones.
 - `scripts/noise.lua`: the noise model, the BNS range, and the limiting term. It has no game calls, so it also runs under plain Lua.
 - `scripts/plot.lua`: draws the noise curve on the hidden plot surface.
+- `scripts/ground.lua`, `scripts/sources.lua`: the ground transfer function and every noise source's spectrum. Plain Lua, like the noise model.
+- `scripts/environment.lua`: tracks the factory's noise sources and sums them at each detector.
+- `data-final-fixes.lua`: measures each machine's animation cycle and gives explosions a script trigger and a yield.
 - `control.lua`: arm detection, vacuum, detections, milestones, the status panel, and the `/gw-demo` and `/gw-kit` commands.
 - `locale/en/gwifo.cfg`: English text.
 - `tests/gwifo-test/`: the test harness, a separate mod used only by `just test`, `just test-max`, and `just screenshots`.
 - `tests/gwifo-test-max/`: an empty marker mod that switches the test harness to 2000-tube arms.
 - `tests/noise_calibration.lua`: the calibration script behind `just calibrate`.
+- `tests/environment_calibration.lua`: the exclusion-distance table behind `just calibrate-env`.
+- `docs/environment.md`: the physics of the factory's noise, with references.
 - `docs/paper/`: Weiss's paper, typeset (`weiss-1972-typeset-P720002-01.pdf`) and as the original 1972 scan (`weiss-1972-original-scan-P720002-00.pdf`).
 - `docs/references/`: the white paper (`LIGO-T2300411-instrument-science-white-paper-2024.pdf`).
 - `docs/images/`: the screenshots in this README, made by `just screenshots`.
@@ -198,6 +227,7 @@ With the Steam copy, Steam quits the first window and relaunches the game, and t
 
 - No one has opened the status panel in the game yet. The screenshots show that the plot surface renders, but not the panel's camera element.
 - All art is placeholder.
+- The factory-noise amplitudes are anchored to vibration standards, but the machine-to-ground coupling, the nests, and the lock-loss threshold are game choices that need playtesting.
 - Most technologies after the first epoch change detector parameters without adding new parts to build.
 - The beam tube is a pipe with its own connection category, so it draws pipe joints but never joins a fluid network.
 - The script scans every arm again once a second, which takes 4000 lookups a second for a Cosmic Explorer detector.

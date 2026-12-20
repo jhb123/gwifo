@@ -16,12 +16,16 @@ The script:
      detection writes strain data (a science pack) into the data recorder,
   5. completes milestone technologies when the detector reaches their range.
 
+The factory itself is a noise source: machines, trains, explosions, rocket launches,
+and biter nests shake the ground under the test masses (scripts/environment.lua).
+
 Detector parameters come from researched technologies (shared/techtree.lua).
 ]]
 
 local T = require("shared.techtree")
 local N = require("scripts.noise")
 local Plot = require("scripts.plot")
+local Env = require("scripts.environment")
 
 local UPDATE_TICKS = 60
 local DT = UPDATE_TICKS / 60
@@ -55,8 +59,12 @@ local RANGE_REF = N.range(N.curve(T.defaults,
 
 -- Crab pulsar (NP 0532) at 60.4 Hz: integrate 1/h^2 until the threshold. A fully
 -- upgraded 1972-style detector with 24-tube arms takes about 10 minutes.
-local CRAB_FREQ = 60.4
+local CRAB_FREQ = N.CRAB_FREQ
 local CRAB_THRESHOLD = 1.2e8
+
+-- Small transients from the enemy, in kg TNT-equivalent of ground shaking (game choice).
+local SPAWN_KG = 0.05       -- a biter born from a nest
+local NEST_DEATH_KG = 5     -- a nest's death throes
 
 ------------------------------------------------------------------------------
 -- Storage
@@ -67,6 +75,7 @@ local function init_storage()
   storage.detections = storage.detections or 0
   storage.detections_by_force = storage.detections_by_force or {}
   storage.first_detection_done = storage.first_detection_done or false
+  Env.init()
 end
 
 local function register_vertex(entity)
@@ -270,17 +279,30 @@ local function evaluate(v)
   if #arms == 2 and (arms[1].dir - arms[2].dir) % 2 == 1 then
     local l1, l2 = arms[1].length, arms[2].length
     local length = (l1 + l2) / 2
+    -- The factory's noise at the three test-mass stations: the vertex holds both
+    -- input masses, each end station one end mass.
+    local d1, d2 = DIRS[arms[1].dir], DIRS[arms[2].dir]
+    local stations = {
+      {x = vertex.position.x, y = vertex.position.y, arms = {d1, d2}},
+      {x = arms[1].end_station.position.x, y = arms[1].end_station.position.y, arms = {d1}},
+      {x = arms[2].end_station.position.x, y = arms[2].end_station.position.y, arms = {d2}},
+    }
+    Env.set_vertex(v.unit, surface.index, stations)
+    ev.env, ev.env_info = Env.spectrum(v.unit, DT)
     ev.config = {
       length = length,
       mismatch = math.abs(l1 - l2) / length,
       stages = math.max(stages, 0),
       laser_fraction = math.max(laser_power, 0.01),
       pressure = math.max(worst_pressure, 1e-12),
+      env = ev.env,
     }
     ev.curve = N.curve(p, ev.config)
     ev.range = N.range(ev.curve)
     ev.limit, ev.limit_freq = N.limiting_term(ev.curve)
     ev.rate = math.min(RATE_CAP, RATE_REF * (ev.range / RANGE_REF) ^ 3)
+  else
+    Env.remove_vertex(v.unit)
   end
 
   if #ev.problems == 0 and game.tick < v.relock_until then
@@ -351,12 +373,9 @@ end
 
 local function integrate_pulsar(v, ev)
   if v.crab_detected or not ev.p.pulsar then return end
-  local best_i, best_d = 1, math.huge
-  for i, f in ipairs(ev.curve.freqs) do
-    local d = math.abs(math.log(f / CRAB_FREQ))
-    if d < best_d then best_i, best_d = i, d end
-  end
-  local h = ev.curve.total[best_i]
+  -- A narrow-band search: the noise at exactly the pulsar's frequency, so a spectral
+  -- line from the factory counts only as far as its tail reaches 60.4 Hz.
+  local h = N.total_at(CRAB_FREQ, ev.p, ev.config, ev.curve.optics)
   v.cw_integration = v.cw_integration + DT / (h * h)
   if v.cw_integration >= CRAB_THRESHOLD then
     v.crab_detected = true
@@ -422,6 +441,44 @@ local function fmt_range(mpc)
   return string.format("%.1f kpc", mpc * 1000)
 end
 
+-- A contributor's label, "kind|name", as a localised name.
+local function source_name(label)
+  local kind, name = label:match("^([^|]+)|(.*)$")
+  if kind == "blast" then return {"gw.pem-" .. name} end
+  if kind == "launch" then return {"gw.pem-launch"} end
+  if name and prototypes.entity[name] then return prototypes.entity[name].localised_name end
+  return label
+end
+
+-- Physical environment monitoring, as LIGO calls it: what in the factory the
+-- detector hears, and where. Returns the panel's captions, title first.
+local function pem_rows(v, ev)
+  local env = ev.env
+  if not env then return nil end
+  local rows = {{"gw.pem-title", string.format("%.2g", env.v_rms * 1e6)}}
+  if #env.top == 0 then
+    rows[2] = {"gw.pem-quiet"}
+    return rows
+  end
+  for _, t in ipairs(env.top) do
+    local kind, name = t.label:match("^([^|]+)|(.*)$")
+    local where = ""
+    if kind and kind ~= "blast" and kind ~= "launch" and kind ~= "train" then
+      local e = Env.loudest(v.unit, kind, name)
+      if e then where = gps(e) end
+    end
+    rows[#rows + 1] = {"gw.pem-line", source_name(t.label), string.format("%.0f", 100 * t.share), where}
+  end
+  return rows
+end
+
+local function add_pem(frame, line, v, ev)
+  local rows = pem_rows(v, ev)
+  if not rows then return end
+  frame.add{type = "line"}
+  for i, caption in ipairs(rows) do line(frame, caption, i == 1 and "default-bold" or nil) end
+end
+
 local function build_panel(player, frame, v)
   frame.clear()
   local ev = v.last
@@ -477,6 +534,7 @@ local function build_panel(player, frame, v)
       local pct = v.crab_detected and 100 or math.min(100, 100 * v.cw_integration / CRAB_THRESHOLD)
       line(frame, {"gw.pulsar-line", string.format("%.0f", pct)})
     end
+    add_pem(frame, line, v, ev)
   end
 
   frame.add{type = "line"}
@@ -536,6 +594,7 @@ local function update()
   for id, v in pairs(storage.vertices) do
     if not v.entity.valid then
       Plot.clear(id)
+      Env.remove_vertex(id)
       storage.vertices[id] = nil
     else
       local ev = evaluate(v)
@@ -543,6 +602,19 @@ local function update()
       local force = v.entity.force
       local was_locked = v.locked
       v.locked = #ev.problems == 0
+      local loss = ev.env_info and ev.env_info.lock_loss
+      if v.locked and loss then
+        -- Ground motion beyond what the servos can follow, as an earthquake does at LIGO.
+        v.locked = false
+        v.relock_until = game.tick + RELOCK_TICKS
+        local where, tag = loss.where, ""
+        if where and where.object_name then          -- an entity: a rocket silo
+          if where.valid then tag = gps(where) end
+        elseif where then                            -- a position: a blast
+          tag = string.format("[gps=%d,%d,%s]", where.x, where.y, v.entity.surface.name)
+        end
+        force.print({"gw.env-lock-loss-" .. loss.reason, string.format("%.2g", loss.ppv * 1000), tag})
+      end
       if v.locked then
         if not was_locked then force.print({"gw.locked", gps(v.entity)}) end
         if ev.curve.optics.pi_unstable and math.random() < PI_LOCK_LOSS_RATE * DT then
@@ -558,6 +630,7 @@ local function update()
       end
     end
   end
+  Env.expire_transients()
   for _, force in pairs(game.forces) do
     check_milestones(force, best_range[force.index])
   end
@@ -671,13 +744,40 @@ end
 
 local function on_built(event)
   register_vertex(event.entity)
+  Env.register(event.entity)
 end
 
 local build_filter = {{filter = "name", name = "gw-vertex-chamber"}}
+for _, t in ipairs(Env.TYPES) do build_filter[#build_filter + 1] = {filter = "type", type = t} end
+
+local function on_removed(event)
+  local e = event.entity
+  if e and e.valid and e.unit_number then Env.unregister(e.unit_number) end
+end
+
+script.on_event(defines.events.on_player_mined_entity, on_removed, build_filter)
+script.on_event(defines.events.on_robot_mined_entity, on_removed, build_filter)
+script.on_event(defines.events.script_raised_destroy, on_removed, build_filter)
+script.on_event(defines.events.on_entity_died, function(event)
+  local e = event.entity
+  if not (e and e.valid) then return end
+  if e.type == "unit-spawner" then
+    Env.add_blast(e.surface.index, e.position, NEST_DEATH_KG, "nest-death")
+  end
+  on_removed(event)
+end, build_filter)
+script.on_event(defines.events.on_biter_base_built, function(event) Env.register(event.entity) end)
+script.on_event(defines.events.on_entity_spawned, function(event)
+  local s = event.spawner
+  if s and s.valid then Env.add_blast(s.surface.index, s.position, SPAWN_KG, "nest-birth") end
+end)
+script.on_event(defines.events.on_script_trigger_effect, Env.on_trigger)
+script.on_event(defines.events.on_tick, Env.on_tick)
 
 script.on_init(function()
   init_storage()
   scan_all_vertices()
+  Env.scan_all()
 end)
 
 script.on_configuration_changed(function()
@@ -688,6 +788,7 @@ script.on_configuration_changed(function()
     v.relock_until = v.relock_until or 0
   end
   scan_all_vertices()
+  Env.scan_all()
 end)
 
 script.on_event(defines.events.on_built_entity, on_built, build_filter)
@@ -793,6 +894,20 @@ commands.add_command("gw-kit", {"gw.command-kit"}, function(cmd)
   if spilled then player.print({"gw.kit-spilled"}) end
 end)
 
+commands.add_command("gw-env", {"gw.command-env"}, function(cmd)
+  local player = game.get_player(cmd.player_index)
+  if not player then return end
+  local st = Env.stats()
+  player.print({"gw.env-stats", st.sources, st.active, st.groups, st.transients})
+end)
+
+-- The largest value of a curve term, for tests.
+local function term_max(curve, k)
+  local m = 0
+  for _, h in ipairs(curve.terms[k]) do m = math.max(m, h) end
+  return m
+end
+
 remote.add_interface("gwifo", {
   kit_contents = function(arm_tubes) return kit_contents(arm_tubes) end,
   research_all = function(force_name) research_all(game.forces[force_name or "player"]) end,
@@ -823,8 +938,23 @@ remote.add_interface("gwifo", {
         limit = ev.limit,
         stages = ev.stages,
         arm_power = ev.curve and ev.curve.optics.arm_power,
+        env_seismic = ev.curve and term_max(ev.curve, "env_seismic"),
+        env_newtonian = ev.curve and term_max(ev.curve, "env_newtonian"),
+        scatter = ev.curve and term_max(ev.curve, "scatter"),
+        v_rms = ev.env and ev.env.v_rms,
+        top = ev.env and ev.env.top[1] and ev.env.top[1].label,
+        relocking = game.tick < v.relock_until,
       } or {}
     end
-    return {vertices = out, detections = storage.detections}
+    return {vertices = out, detections = storage.detections, env = Env.stats()}
+  end,
+  -- The status panel's environment rows for a vertex, for tests.
+  pem = function(unit)
+    local v = storage.vertices[unit]
+    return v and v.last and pem_rows(v, v.last)
+  end,
+  -- Set off a blast of `kg` TNT-equivalent, as if an explosion had happened there.
+  blast = function(surface_index, x, y, kg)
+    Env.add_blast(surface_index, {x = x, y = y}, kg, "explosion")
   end,
 })
