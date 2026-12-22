@@ -518,6 +518,24 @@ function V.remap(prev, tiles, cells, age_h)
   end
 end
 
+-- Bring a chain straight to the vacuum its pumps hold after age_h hours under vacuum,
+-- as if it had been pumped down and conditioned that long: walls that old, getter
+-- coatings activated, and each gas at its steady state between outgassing and the
+-- pumps. The pumps in chain[i].pumps run, and are not loaded by the gas they take.
+-- At high vacuum the slowest time constant is a few minutes of vacuum time (a cell's
+-- volume over its pump speed, or diffusion between pumps), so a few day-long implicit
+-- steps reach the steady state.
+function V.condition(chain, age_h, opts)
+  for _, c in ipairs(chain) do
+    local st = c.state
+    st.h2, st.h2o, st.n2 = 0, 0, 0
+    st.coat_s, st.coat_h, st.heat = 0, 0, 0
+    st.age = age_h
+  end
+  for _ = 1, 4 do V.step(chain, 24, opts) end
+  for _, c in ipairs(chain) do c.state.age = age_h end
+end
+
 -- Per-tile record of a chain, for the next remap.
 function V.snapshot(tiles, cells)
   local by_key = {}

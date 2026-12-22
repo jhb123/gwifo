@@ -204,8 +204,9 @@ end
 
 -- Hours of vacuum time per update.
 local VACUUM_HOURS = DT * Vac.HOURS_PER_SECOND
--- A demo's arms are built already conditioned: a year under vacuum (M890001 table
--- IV-D-2 gives the unbaked water pressure after a year).
+-- A demo's vacuum is already established when it is built: its arms have been pumped
+-- down and conditioned for a year (M890001 table IV-D-2 gives the unbaked water
+-- pressure after a year), so it starts at the steady pressure its pumps hold.
 local DEMO_AGE_HOURS = 8760
 
 local function pump_state(unit, name)
@@ -268,12 +269,13 @@ local function update_vacuum(v, ev, sealed, p)
       c.dir, c.k0, c.k1 = t.dir, t.k, tiles[c.last].k
       c.station_unit = t.kind == "chamber" and t.unit or nil
     end
-    Vac.remap(vac and vac.snap, tiles, cells, v.pre_age)
+    Vac.remap(vac and vac.snap, tiles, cells)
     vac = {sig = sig, cells = cells, snap = Vac.snapshot(tiles, cells)}
     v.vac = vac
-    v.pre_age = nil
   end
   local cells = vac.cells
+  -- A demo is conditioned once, when both its arms are first sealed.
+  local conditioning = v.conditioned_hours and #sealed == 2
 
   -- Pumps: each chamber spans two cells, half its speed in each.
   local pump_list = {}
@@ -283,7 +285,7 @@ local function update_vacuum(v, ev, sealed, p)
       local e = pump_entities[c.pump]
       if e and e.valid then
         local ps = pump_state(c.pump, e.name)
-        local powered = power_fraction(e) > 0.5
+        local powered = conditioning or power_fraction(e) > 0.5
         c.pumps = {{ps = ps, share = 0.5, powered = powered}}
         if not pump_list[c.pump] then
           pump_list[c.pump] = {e = e, ps = ps, powered = powered, cells = {}, dir = c.dir}
@@ -295,6 +297,12 @@ local function update_vacuum(v, ev, sealed, p)
   end
 
   local opts = {q_h2 = p.h2_outgassing, bakeout = p.uhv}
+  if conditioning then
+    -- The pumps count as running for this update too: on the tick a demo is built,
+    -- its pumps' buffers have not yet filled.
+    Vac.condition(cells, v.conditioned_hours, opts)
+    v.conditioned_hours = nil
+  end
   local took = Vac.step(cells, VACUUM_HOURS, opts)
   for unit, pm in pairs(pump_list) do
     local kw, released = Vac.pump_after(pm.ps, took[pm.ps] or {}, VACUUM_HOURS, pm.powered)
@@ -1092,7 +1100,7 @@ local function build_demo(surface, origin, force, arm_tubes)
   end
   register_vertex(vertex)
   -- Built conditioned: the arms have been under vacuum for a year.
-  storage.vertices[vertex.unit_number].pre_age = DEMO_AGE_HOURS
+  storage.vertices[vertex.unit_number].conditioned_hours = DEMO_AGE_HOURS
   return vertex
 end
 

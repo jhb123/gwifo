@@ -282,6 +282,17 @@ script.on_event(defines.events.on_tick, function(e)
       s.env.sources, s.env.active, tostring(v.v_rms), tostring(v.top), tostring(v.env_seismic), tostring(v.env_newtonian)))
   end
 
+  if t == 130 then
+    -- The demo is built with its vacuum established: two updates in, it is already
+    -- below the lock limit everywhere, without pumping down from air.
+    local _, v = status()
+    local g, c = v.gas or {}, v.chamber or {}
+    local arm = (g.h2 or 1) + (g.h2o or 1) + (g.n2 or 1)
+    local chamber = (c.h2 or 1) + (c.h2o or 1) + (c.n2 or 1)
+    log(string.format("GWTEST demo vacuum at build: arms %.3g Torr, chambers %.3g Torr, locked %s",
+      arm, chamber, tostring(v.locked)))
+    if not (arm < 1e-6 and chamber < 1e-6) then return fail("the demo was not built with its vacuum established") end
+  end
   if t == 1200 then
     local _, v, id = status()
     local vac = remote.call("gwifo", "vacuum", id)

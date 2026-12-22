@@ -23,7 +23,7 @@ On macOS that folder is `~/Library/Application Support/factorio/mods`.
 3. Type `/gw-demo` in the console.
    It builds a complete, powered interferometer beside you on open ground.
 4. Open the vertex chamber, the large chamber on a hazard-striped deck at the corner of the L shape.
-   The panel beside its inventory shows the noise curve, the vacuum along both arms, and the lock, and then detections start. The demo's arms have already been under vacuum for a year, so it locks within a few seconds.
+   The panel beside its inventory shows the noise curve, the vacuum along both arms, and the lock, and then detections start. The demo is built with its vacuum established, as if its arms had been pumped down and conditioned for a year, so it locks at once.
 
 `/gw-demo 200` builds 200-tube arms, which stand for the 4 km arms of LIGO.
 Arms can be up to 2000 tubes long.

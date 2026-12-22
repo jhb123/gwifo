@@ -127,5 +127,5 @@ The status panel names the arm, its worst gas, and the worst place along it.
 - The cell sizes of pump chambers and test-mass chambers.
 - The pump banks' speeds and capacities for the cryopump, TSP and NEG chambers, and the ratios between gases where no source gives them.
 - Low-hydrogen steel applies to every tube.
-- The demos start with their arms a year old, so that they lock at once.
+- The demos are built with their vacuum established: `V.condition` solves for the steady pressures the pumps hold after a year under vacuum, so they lock at once.
 - The turbo station's vibration spectrum (`scripts/sources.lua`): the roughing pump's 4-pole motor and vane comb, and the turbo rotor's line at 500 Hz, with amplitudes chosen for a small machine.
