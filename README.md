@@ -9,7 +9,8 @@ The tech tree follows the road map in the LSC Instrument Science White Paper, 20
 Both are in `docs/`.
 
 The mod is a proof of concept (PoC).
-The art is tinted base-game sprites, and `PLAN.md` describes the full project.
+The beam tube, the vertex chamber, and the end stations have their own art, rendered in Blender from a model of an Advanced LIGO HAM chamber.
+The other parts use tinted base-game sprites, and `PLAN.md` describes the full project.
 
 ## Try it
 
@@ -21,7 +22,7 @@ On macOS that folder is `~/Library/Application Support/factorio/mods`.
 2. Start a new game with the mod enabled.
 3. Type `/gw-demo` in the console.
    It builds a complete, powered interferometer beside you on open ground.
-4. Open the vertex chamber, which is the green chest at the corner of the L shape.
+4. Open the vertex chamber, the large chamber on a hazard-striped deck at the corner of the L shape.
    The panel beside its inventory shows the noise curve, the arms pumping down from atmosphere, and the lock after 65 seconds, and then detections start.
 
 `/gw-demo 200` builds 200-tube arms, which stand for the 4 km arms of LIGO.
@@ -63,7 +64,7 @@ The script checks the layout once a second.
 - **Data recorder.** Within 3 tiles of the vertex chamber. Detections put strain data here.
 
 The interferometer locks when every part is present and both arms are below 1e-6 Torr.
-While it is locked, a green beam runs down each arm.
+Lamps on top of the beam tubes, one every 10 tubes and one at each end, show the state: steady green while the detector is locked, and flashing red while it is not.
 If you break a tube, that arm vents to atmosphere and has to pump down again.
 
 ## The noise curve
@@ -191,8 +192,8 @@ Run `just doctor` first, which finds Factorio and says how to install anything m
 
 The commands find Factorio in the Steam library, in `/Applications`, or in `~/Applications`, so both the Steam copy and the download from factorio.com work.
 Set `FACTORIO_BIN` to the game's executable to use another copy, and `FACTORIO_USER_DATA` if your Factorio data folder is not `~/Library/Application Support/factorio`.
-Only two commands need more than macOS and Factorio.
-`just calibrate` needs Lua (`brew install lua`, or `winget install DEVCOM.Lua`), and `just lint-docs` needs `harper-cli` (`cargo install harper-cli`).
+Only three commands need more than macOS and Factorio.
+`just calibrate` needs Lua (`brew install lua`, or `winget install DEVCOM.Lua`), `just lint-docs` needs `harper-cli` (`cargo install harper-cli`), and `just render-art` needs Blender (`brew install --cask blender`, or set `BLENDER` to its executable).
 
 | Command | What it does |
 | --- | --- |
@@ -209,6 +210,7 @@ Only two commands need more than macOS and Factorio.
 | `just calibrate` | Prints the BNS range and limiting noise of each epoch's reference detector, using plain Lua |
 | `just calibrate-env` | Prints the exclusion distance of each factory noise source, and the lock-loss radius of blasts and launches |
 | `just sprites` | Lists the animation cycle measured for each noisy machine at the data stage |
+| `just render-art` | Renders the beam tube, chamber, and icon art in Blender, and rebuilds `graphics/` and `prototypes/sprite_data.lua`; takes about 10 minutes |
 | `just package` | Builds `dist/gwifo_<version>.zip` without the docs, tests, or plan |
 | `just log` | Shows gwifo lines and errors from the game's last log |
 | `just lint-docs` | Lints `README.md` and `PLAN.md` with `harper-cli` |
@@ -242,6 +244,8 @@ With the Steam copy, Steam quits the first window and relaunches the game, and t
 - `data-final-fixes.lua`: measures each machine's animation cycle and gives explosions a script trigger and a yield.
 - `control.lua`: arm detection, vacuum, detections, milestones, the status panel, and the `/gw-demo` and `/gw-kit` commands.
 - `locale/en/gwifo.cfg`: English text.
+- `graphics/`: the rendered sprites and icons. `prototypes/sprite_data.lua` gives each sprite's size and offset; `just render-art` writes both, so do not edit them by hand.
+- `art/ham-chamber/ham_chamber.py`: the Blender model of the HAM chamber, its seismic isolation, and the beam tube, after Matichard et al. 2015 and `LIGO-D0901094`. It models only what the game shows, so the chamber's insides are left out, and renders every game sprite with its shadow, and the arm lamps with their glow. `make_sprites.py` cuts the renders into game sprites. The package leaves `art/` out.
 - `tests/gwifo-test/`: the test harness, a separate mod used only by `just test`, `just test-max`, and `just screenshots`.
 - `tests/gwifo-test-max/`: an empty marker mod that switches the test harness to 2000-tube arms.
 - `tests/gwifo-test-factory/`: the demo-factory test, a separate mod used only by `just test-factory` and `just screenshots-factory`.
@@ -256,8 +260,9 @@ With the Steam copy, Steam quits the first window and relaunches the game, and t
 ## Known limitations
 
 - No one has opened the status panel in the game yet. The screenshots show that the plot surface renders, but not the panel's camera element.
-- All art is placeholder.
+- The vacuum pump, laser, and data recorder still use placeholder art.
+- The sprites use the base game's projection, an orthographic camera 45 degrees down, matched by eye to the storage tank and pipe sprites rather than to a published camera setup. A north-south tube tile is therefore modelled sqrt(2) times as long as an east-west one.
 - The factory-noise amplitudes are anchored to vibration standards, but the machine-to-ground coupling, the nests, and the lock-loss threshold are game choices that need playtesting.
 - Most technologies after the first epoch change detector parameters without adding new parts to build.
-- The beam tube is a pipe with its own connection category, so it draws pipe joints but never joins a fluid network.
+- The beam tube is a pipe with its own connection category, so it never joins a fluid network. The chambers are containers with no fluid box, so a tube next to a chamber draws as an end piece with a blind flange.
 - The script scans every arm again once a second, which takes 4000 lookups a second for a Cosmic Explorer detector.

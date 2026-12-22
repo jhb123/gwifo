@@ -1,0 +1,1167 @@
+"""
+Procedural Blender model of an Advanced LIGO HAM chamber, its HEPI seismic isolation,
+and the beam tube, for the mod's game art. After Matichard et al. 2015 (Class. Quantum
+Grav. 32 185003, arXiv:1502.06300), fig. 2, and LIGO-D0901094.
+
+Run through just render-art, or one view at a time:
+  blender -b -P art/ham-chamber/ham_chamber.py -- --view sprite-chamber --out OUT [--paint yellow]
+
+Views:
+  sprite-chamber  the chamber on its deck with a beam port on each side, for the 5x5
+                  vertex chamber (blue paint) and end station (yellow paint)
+  sprite-tubes    the 16 beam tube variants
+  sprite-lamps    the green and red arm status lamps
+  icon-chamber    a 3/4 view of the chamber for the item icon
+  icon-tube       a 3/4 view of a tube piece for the item icon
+
+Each sprite view writes OUT-main.png (the objects), OUT-shadow.png (only their shadow
+on the ground), OUT-glow.png (only the glowing parts: the arm lamps) and OUT.json (where each
+sprite sits in the render). make_sprites.py turns these into game sprites.
+
+Only what the game can show is modelled: the closed chamber from above. Its insides,
+the HAM-ISI table and the suspensions, are left out.
+
+Units are metres, z up, floor at z = 0. Dimensions from D0901094: optic table top
+1.529 m above the floor, beam line 0.325 m above the table, small access door 1.537 m
+across; the paper gives the chamber as about 2.5 m high and wide. Everything else is
+proportioned from the figures. In the game the chamber is drawn CHAMBER_SCALE times
+its real size, so it fills a 5x5 entity. The chamber is light tight, so nothing on it
+glows.
+
+Materials are procedural and weathered: cavity grime from ambient occlusion, grime
+rising from the floor, streaks on steel, chipped paint on edges, and fine bump.
+"""
+
+import math
+import os
+import sys
+
+import bmesh
+import bpy
+from mathutils import Vector
+
+# ---------------------------------------------------------------------------
+# Arguments
+# ---------------------------------------------------------------------------
+
+argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+opts = {"view": "sprite-chamber", "out": "//render", "samples": "48"}
+for i in range(0, len(argv) - 1, 2):
+    opts[argv[i].lstrip("-")] = argv[i + 1]
+VIEW = opts["view"]
+VIEWS = ("sprite-chamber", "sprite-tubes", "sprite-lamps", "icon-chamber", "icon-tube")
+if VIEW not in VIEWS:
+    sys.exit(f"unknown view {VIEW}; choose one of {', '.join(VIEWS)}")
+
+# Game sprites. Factorio's art is a plain orthographic view from the south, 45 degrees
+# down: a round storage tank's top is drawn about 0.7 times as tall as it is wide.
+# One tile across is 1.6 m, so the 1.2 m tube fills three quarters of a tile and the
+# chamber with its piers fits a 3x3 entity. A tile north to south must cover the same
+# 64 px on screen, which at 45 degrees takes sqrt(2) times as much ground, so tiles are
+# TILE_X across and TILE_Y deep in the model.
+TILE = 1.6
+TILE_X = TILE
+TILE_Y = TILE * math.sqrt(2)
+PX_PER_M = 64 / TILE
+SUPERSAMPLE = 2
+# Noise in the materials repeats every tile, so tube tiles join without a seam.
+PERIOD = (TILE_X, TILE_Y)
+PAINT = {"blue": (0.04, 0.09, 0.24), "yellow": (0.5, 0.33, 0.02)}[opts.get("paint", "blue")]
+
+# ---------------------------------------------------------------------------
+# Dimensions
+# ---------------------------------------------------------------------------
+
+TABLE_TOP = 1.529           # D0901094
+BEAM_Z = TABLE_TOP + 0.325  # D0901094: beam tube centre line above the table
+SHELL_R = 1.25              # chamber about 2.5 m high and wide (Matichard 2015)
+SHELL_Z = 1.95              # chamber axis height
+SHELL_HALF = 0.85           # half length of the cylinder between the end flanges
+DOME_DEPTH = 0.42
+DOOR_R = 1.537 / 2          # small access door, D0901094
+WALL = 0.025
+
+
+# The real piers stand just beyond the domes. Here they sit in under the shell's lower
+# edge, so the chamber can be drawn wide and still fit its footprint.
+PIER_X, PIER_Y = 1.42, 0.98
+TUBE_Y, TUBE_Z = 0.62, 0.98
+
+# The game draws the chamber larger than life, so that it fills a CHAMBER_SIZE x
+# CHAMBER_SIZE entity, and CHAMBER_SCALE gives the factor along x, y and z. The chamber
+# is drawn 1.1 times wider than it is deep and tall, which reads as round at the base
+# game's 45-degree view.
+CHAMBER_SIZE = 5
+CHAMBER_SCALE = (2.35, 2.15, 2.15)
+DECK = 0.1     # height of the steel deck the chamber stands on
+LINE_Z = 3.07  # height of the beam line along the tubes
+# The chamber sinks into the deck by SINK (in its own units) so that its beam comes out
+# at LINE_Z. Its piers are mostly hidden and the chamber sits low on the deck.
+SINK = BEAM_Z - (LINE_Z - DECK) / CHAMBER_SCALE[2]
+
+# ---------------------------------------------------------------------------
+# Scene
+# ---------------------------------------------------------------------------
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+COLLECTION = scene.collection
+
+
+def link(obj):
+    if obj.name not in COLLECTION.objects:
+        COLLECTION.objects.link(obj)
+    return obj
+
+
+# ---------------------------------------------------------------------------
+# Materials
+# ---------------------------------------------------------------------------
+
+def _node(nt, kind, **inputs):
+    n = nt.nodes.new(kind)
+    for k, v in inputs.items():
+        if k == "operation":
+            n.operation = v
+        elif k == "data_type":
+            n.data_type = v
+        elif k == "blend_type":
+            n.blend_type = v
+        else:
+            n.inputs[k].default_value = v
+    return n
+
+
+def _math(nt, op, a, b=None, c=None, clamp=False):
+    n = nt.nodes.new("ShaderNodeMath")
+    n.operation = op
+    n.use_clamp = clamp
+    for i, v in enumerate((a, b, c)):
+        if v is None:
+            continue
+        if isinstance(v, (int, float)):
+            n.inputs[i].default_value = v
+        else:
+            nt.links.new(v, n.inputs[i])
+    return n.outputs[0]
+
+
+def _mix(nt, a, b, fac, blend="MIX"):
+    n = nt.nodes.new("ShaderNodeMix")
+    n.data_type = "RGBA"
+    n.blend_type = blend
+    for sock, v in (("A", a), ("B", b)):
+        if isinstance(v, tuple):
+            n.inputs[sock].default_value = (*v, 1.0) if len(v) == 3 else v
+        else:
+            nt.links.new(v, n.inputs[sock])
+    if isinstance(fac, (int, float)):
+        n.inputs["Factor"].default_value = fac
+    else:
+        nt.links.new(fac, n.inputs["Factor"])
+    return n.outputs["Result"]
+
+
+def noise_coords(nt, coord, geo, sxy=1.0, sz=1.0):
+    """
+    Coordinates for a noise texture, scaled by sxy across and sz up.
+    With PERIOD = (px, py) set, x and y wrap round circles px and py long, so the noise
+    repeats every px in x and every py in y; the result is 4D, with z folded into W.
+    Returns (vector, w); w is None for 3D noise.
+    """
+    if not PERIOD:
+        if sxy == 1.0 and sz == 1.0:
+            return coord.outputs["Object"], None
+        mapping = _node(nt, "ShaderNodeMapping")
+        mapping.inputs["Scale"].default_value = (sxy, sxy, sz)
+        nt.links.new(coord.outputs["Object"], mapping.inputs["Vector"])
+        return mapping.outputs["Vector"], None
+    sep = _node(nt, "ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Position"], sep.inputs["Vector"])
+    kx, ky = 2 * math.pi / PERIOD[0], 2 * math.pi / PERIOD[1]
+    rx, ry = sxy / kx, sxy / ky
+    ax = _math(nt, "MULTIPLY", sep.outputs["X"], kx)
+    ay = _math(nt, "MULTIPLY", sep.outputs["Y"], ky)
+    comb = _node(nt, "ShaderNodeCombineXYZ")
+    nt.links.new(_math(nt, "MULTIPLY", _math(nt, "COSINE", ax), rx), comb.inputs["X"])
+    nt.links.new(_math(nt, "MULTIPLY", _math(nt, "SINE", ax), rx), comb.inputs["Y"])
+    nt.links.new(_math(nt, "MULTIPLY", _math(nt, "COSINE", ay), ry), comb.inputs["Z"])
+    w = _math(nt, "MULTIPLY_ADD", sep.outputs["Z"], sz, _math(nt, "MULTIPLY", _math(nt, "SINE", ay), ry))
+    return comb.outputs["Vector"], w
+
+
+def noise(nt, coord, geo, scale, detail, roughness, sxy=1.0, sz=1.0):
+    n = _node(nt, "ShaderNodeTexNoise", Scale=scale, Detail=detail, Roughness=roughness)
+    vec, w = noise_coords(nt, coord, geo, sxy, sz)
+    if w is not None:
+        n.noise_dimensions = "4D"
+        nt.links.new(w, n.inputs["W"])
+    nt.links.new(vec, n.inputs["Vector"])
+    return n
+
+
+def material(name, color, metallic=0.0, roughness=0.5, alpha=1.0, emission=None, transmission=0.0):
+    """A plain material, for glass, light, and the beam."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    bsdf = m.node_tree.nodes.get("Principled BSDF")
+    bsdf.inputs["Base Color"].default_value = (*color, 1.0)
+    bsdf.inputs["Metallic"].default_value = metallic
+    bsdf.inputs["Roughness"].default_value = roughness
+    if alpha < 1.0:
+        bsdf.inputs["Alpha"].default_value = alpha
+    if transmission > 0 and "Transmission Weight" in bsdf.inputs:
+        bsdf.inputs["Transmission Weight"].default_value = transmission
+    if emission:
+        bsdf.inputs["Emission Color"].default_value = (*emission, 1.0)
+        bsdf.inputs["Emission Strength"].default_value = 4.0
+    return m
+
+
+def gritty(name, color, metallic=0.0, roughness=0.55, paint=False, wear=0.6, dirt=0.7, streaks=0.0,
+           grain=1.0, base_hook=None, worn=(0.52, 0.5, 0.47)):
+    """
+    A weathered material in the Factorio manner, built from procedural layers:
+      blotches  large noise that varies the colour and roughness of the surface
+      cavity    ambient occlusion fills crevices and inside corners with dark grime
+      ground    grime that rises from the floor, thickest on low surfaces
+      streaks   vertical run-marks, for big steel surfaces
+      wear      for paint, chipped edges that show bare metal, from a bevel-normal edge mask
+      grain     fine bump for pitted, cast, or brushed texture
+    """
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    coord = _node(nt, "ShaderNodeTexCoord")
+    geo = _node(nt, "ShaderNodeNewGeometry")
+
+    blotch = noise(nt, coord, geo, 2.5, 12.0, 0.68)
+    fine = noise(nt, coord, geo, 90.0 * grain, 6.0, 0.6)
+
+    base = (*color, 1.0)
+    col = base
+    if base_hook:
+        col = base_hook(nt, coord)
+    # Blotches: +-18% in value.
+    shade = _math(nt, "MULTIPLY_ADD", blotch.outputs["Fac"], 0.55, 0.7)
+    tint = nt.nodes.new("ShaderNodeMix")
+    tint.data_type = "RGBA"
+    tint.blend_type = "MULTIPLY"
+    tint.inputs["Factor"].default_value = 1.0
+    if isinstance(col, tuple):
+        tint.inputs["A"].default_value = col
+    else:
+        nt.links.new(col, tint.inputs["A"])
+    comb = _node(nt, "ShaderNodeCombineColor")
+    for ch in ("Red", "Green", "Blue"):
+        nt.links.new(shade, comb.inputs[ch])
+    nt.links.new(comb.outputs["Color"], tint.inputs["B"])
+    col = tint.outputs["Result"]
+
+    if streaks > 0:
+        st = noise(nt, coord, geo, 3.0, 4.0, 0.5, sxy=22.0, sz=1.2)
+        sfac = _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", st.outputs["Fac"], 0.45, clamp=True), 2.2 * streaks,
+                     clamp=True)
+        col = _mix(nt, col, (0.2, 0.13, 0.07), sfac)   # rust-brown run marks
+
+    # Cavity grime from ambient occlusion.
+    ao = _node(nt, "ShaderNodeAmbientOcclusion", Distance=0.3)
+    ao.samples = 12
+    cavity = _math(nt, "SUBTRACT", 1.0, ao.outputs["AO"], clamp=True)
+    cavity = _math(nt, "MULTIPLY", cavity, 2.6 * dirt, clamp=True)
+    # Ground grime: thickest below 0.4 m, gone by 1.6 m, broken up by the blotches.
+    sep = _node(nt, "ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Position"], sep.inputs["Vector"])
+    low = _node(nt, "ShaderNodeMapRange", **{"From Min": 0.2, "From Max": 1.6, "To Min": 0.75, "To Max": 0.0})
+    nt.links.new(sep.outputs["Z"], low.inputs["Value"])
+    ground = _math(nt, "MULTIPLY", low.outputs["Result"], blotch.outputs["Fac"])
+    ground = _math(nt, "MULTIPLY", ground, 1.9 * dirt, clamp=True)
+    grime = _math(nt, "MAXIMUM", cavity, ground)
+    col = _mix(nt, col, (0.07, 0.055, 0.04), grime)
+
+    metal = _node(nt, "ShaderNodeValue")
+    metal.outputs[0].default_value = metallic
+    metal_out = metal.outputs[0]
+    rough = _math(nt, "MULTIPLY_ADD", blotch.outputs["Fac"], 0.3, roughness - 0.15)
+    rough = _math(nt, "MAXIMUM", rough, _math(nt, "MULTIPLY", grime, 0.9))
+
+    if paint and wear > 0:
+        # Edges: where the bevelled normal departs from the true normal.
+        bevel = _node(nt, "ShaderNodeBevel", Radius=0.012)
+        bevel.samples = 6
+        dot = nt.nodes.new("ShaderNodeVectorMath")
+        dot.operation = "DOT_PRODUCT"
+        nt.links.new(bevel.outputs["Normal"], dot.inputs[0])
+        nt.links.new(geo.outputs["Normal"], dot.inputs[1])
+        edge = _node(nt, "ShaderNodeMapRange", **{"From Min": 0.995, "From Max": 0.93, "To Min": 0.0, "To Max": 1.0})
+        nt.links.new(dot.outputs["Value"], edge.inputs["Value"])
+        # Chips: break the edge up with fine noise, plus a few scuffs on flat faces.
+        chip = _math(nt, "MULTIPLY", edge.outputs["Result"], _math(nt, "GREATER_THAN", fine.outputs["Fac"], 0.47))
+        scuff = _math(nt, "GREATER_THAN", _math(nt, "MULTIPLY", fine.outputs["Fac"], blotch.outputs["Fac"]), 0.36)
+        chip = _math(nt, "MULTIPLY", _math(nt, "MAXIMUM", chip, _math(nt, "MULTIPLY", scuff, 0.8)), wear, clamp=True)
+        col = _mix(nt, col, worn, chip)
+        metal_out = _math(nt, "MAXIMUM", metal_out, chip)
+        rough = _mix(nt, rough, (0.35, 0.35, 0.35), chip)
+
+    nt.links.new(col, bsdf.inputs["Base Color"])
+    nt.links.new(metal_out, bsdf.inputs["Metallic"])
+    if hasattr(rough, "type") and rough.type == "RGBA":
+        bw = nt.nodes.new("ShaderNodeRGBToBW")
+        nt.links.new(rough, bw.inputs["Color"])
+        rough = bw.outputs["Val"]
+    nt.links.new(rough, bsdf.inputs["Roughness"])
+
+    bump = _node(nt, "ShaderNodeBump", Strength=0.12, Distance=0.002)
+    nt.links.new(fine.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    return m
+
+
+def hazard(width=0.08):
+    """A base-colour hook: diagonal yellow and black hazard stripes."""
+    def hook(nt, coord):
+        sep = _node(nt, "ShaderNodeSeparateXYZ")
+        nt.links.new(coord.outputs["Object"], sep.inputs["Vector"])
+        diag = _math(nt, "ADD", _math(nt, "ADD", sep.outputs["X"], sep.outputs["Y"]), sep.outputs["Z"])
+        band = _math(nt, "LESS_THAN", _math(nt, "FRACT", _math(nt, "MULTIPLY", diag, 0.5 / width)), 0.5)
+        return _mix(nt, (0.85, 0.62, 0.05), (0.04, 0.04, 0.04), band)
+    return hook
+
+
+def glow(name, color, strength):
+    """A material that gives off light. Its name starts with "glow", which is how the
+    glow pass finds it."""
+    m = material("glow " + name, color, roughness=0.2, emission=color)
+    m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = strength
+    return m
+
+
+M = {
+    "steel": gritty("chamber steel", (0.36, 0.355, 0.34), metallic=0.75, roughness=0.55, streaks=0.8, dirt=0.8),
+    "steel_dark": gritty("dark steel", (0.2, 0.2, 0.21), metallic=0.7, roughness=0.6, dirt=0.6),
+    "deck": gritty("deck plate", (0.16, 0.16, 0.165), metallic=0.6, roughness=0.65, dirt=0.9, grain=1.6),
+    "tube": gritty("beam tube steel", (0.4, 0.39, 0.37), metallic=0.8, roughness=0.5, streaks=0.6, dirt=0.7),
+    "hepi": gritty("HEPI paint", PAINT, roughness=0.5, paint=True, wear=0.7),
+    "spring": gritty("maraging steel", (0.5, 0.5, 0.5), metallic=1.0, roughness=0.35, dirt=0.4),
+    "hazard": gritty("hazard stripes", (1, 1, 1), roughness=0.6, paint=True, wear=0.9, base_hook=hazard()),
+    "rubber": gritty("rubber", (0.03, 0.03, 0.03), roughness=0.8, dirt=0.5),
+    "concrete": gritty("concrete", (0.17, 0.16, 0.145), roughness=0.9, dirt=0.9, grain=0.6),
+}
+
+
+# ---------------------------------------------------------------------------
+# Primitives
+# ---------------------------------------------------------------------------
+
+def finish(obj, mat, bevel=0.0, smooth=False):
+    obj.data.materials.append(mat)
+    if bevel > 0:
+        b = obj.modifiers.new("bevel", "BEVEL")
+        b.width = bevel
+        b.segments = 2
+        b.limit_method = "ANGLE"
+    if smooth:
+        # Smooth the curved sides only: a cap facing along the local z axis stays flat,
+        # or the shading rounds it into a bulb.
+        for p in obj.data.polygons:
+            p.use_smooth = abs(p.normal.z) < 0.98
+    return obj
+
+
+def box(name, size, loc, mat, bevel=0.006, rot=(0, 0, 0)):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc, rotation=rot)
+    o = bpy.context.object
+    o.name = name
+    o.scale = size
+    bpy.ops.object.transform_apply(scale=True)
+    return finish(o, mat, bevel)
+
+
+def cyl(name, r, depth, loc, mat, rot=(0, 0, 0), verts=48, bevel=0.004, fill=True):
+    bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=depth, location=loc, rotation=rot, vertices=verts,
+                                        end_fill_type="NGON" if fill else "NOTHING")
+    o = bpy.context.object
+    o.name = name
+    return finish(o, mat, bevel, smooth=True)
+
+
+def cone(name, r1, r2, depth, loc, mat, verts=48):
+    bpy.ops.mesh.primitive_cone_add(radius1=r1, radius2=r2, depth=depth, location=loc, vertices=verts)
+    o = bpy.context.object
+    o.name = name
+    return finish(o, mat, 0.004, smooth=True)
+
+
+def ring(name, r_out, r_in, depth, loc, mat, rot=(0, 0, 0), verts=64):
+    """A flange: a thick washer."""
+    bm = bmesh.new()
+    bmesh.ops.create_circle(bm, cap_ends=False, radius=r_out, segments=verts)
+    outer = list(bm.verts)
+    bmesh.ops.create_circle(bm, cap_ends=False, radius=r_in, segments=verts)
+    inner = [v for v in bm.verts if v not in outer]
+    for i in range(verts):
+        bm.faces.new((outer[i], outer[(i + 1) % verts], inner[(i + 1) % verts], inner[i]))
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    link(o)
+    sol = o.modifiers.new("thickness", "SOLIDIFY")
+    sol.thickness = depth
+    sol.offset = 0
+    o.location = loc
+    o.rotation_euler = rot
+    return finish(o, mat, 0.0, smooth=True)
+
+
+def bolt_circle(prefix, r, n, center, axis, mat, head=0.018, depth=0.02):
+    """Bolt heads round a flange. axis is 'x', 'y' or 'z'."""
+    cx, cy, cz = center
+    out = []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        u, v = r * math.cos(a), r * math.sin(a)
+        if axis == "x":
+            loc, rot = (cx, cy + u, cz + v), (0, math.pi / 2, 0)
+        elif axis == "y":
+            loc, rot = (cx + u, cy, cz + v), (math.pi / 2, 0, 0)
+        else:
+            loc, rot = (cx + u, cy + v, cz), (0, 0, 0)
+        bpy.ops.mesh.primitive_cylinder_add(radius=head, depth=depth, location=loc, rotation=rot, vertices=6)
+        o = bpy.context.object
+        o.name = f"{prefix} bolt {i}"
+        o.data.materials.append(mat)
+        out.append(o)
+    return out
+
+
+def helix(name, radius, length, turns, wire, mat, loc, rot):
+    """A helical spring along its local z axis, centred on loc."""
+    curve = bpy.data.curves.new(name, "CURVE")
+    curve.dimensions = "3D"
+    curve.bevel_depth = wire
+    curve.bevel_resolution = 3
+    spline = curve.splines.new("POLY")
+    steps = int(turns * 24)
+    spline.points.add(steps)
+    for i in range(steps + 1):
+        t = i / steps
+        a = 2 * math.pi * turns * t
+        spline.points[i].co = (radius * math.cos(a), radius * math.sin(a), (t - 0.5) * length, 1)
+    o = bpy.data.objects.new(name, curve)
+    link(o)
+    o.location = loc
+    o.rotation_euler = rot
+    o.data.materials.append(mat)
+    return o
+
+
+# ---------------------------------------------------------------------------
+# Floor
+# ---------------------------------------------------------------------------
+
+def build_floor():
+    """The ground, which catches shadows and is otherwise invisible."""
+    bpy.ops.mesh.primitive_plane_add(size=400, location=(0, 0, 0))
+    floor = bpy.context.object
+    floor.name = "floor"
+    floor.data.materials.append(M["concrete"])
+    floor.is_shadow_catcher = True
+
+
+# ---------------------------------------------------------------------------
+# HEPI
+# ---------------------------------------------------------------------------
+
+def build_hepi():
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x, y = sx * PIER_X, sy * PIER_Y
+            # Pier: a flared foot and a column.
+            cone("pier foot", 0.34, 0.22, 0.12, (x, y, 0.06), M["hepi"])
+            cyl("pier column", 0.2, 0.62, (x, y, 0.43), M["hepi"])
+            cyl("pier collar", 0.24, 0.07, (x, y, 0.75), M["hazard"])
+            cyl("pier pad", 0.35, 0.02, (x, y, 0.01), M["rubber"])
+            # Housing on top of the pier.
+            hz = 0.88
+            box("housing base", (0.46, 0.4, 0.06), (x, y, 0.81), M["hepi"])
+            for k in (-1, 1):
+                box("housing post", (0.06, 0.06, 0.34), (x + k * 0.18, y, hz + 0.08), M["hepi"])
+            # Two springs in a V, 30 degrees from vertical, in the plane of the pier pair.
+            for k in (-1, 1):
+                helix("HEPI spring", 0.045, 0.24, 7, 0.009, M["spring"],
+                      (x + k * 0.07, y, hz + 0.07), (0, k * math.radians(30), 0))
+            # Two hydraulic actuators, one vertical and one horizontal.
+            cyl("actuator", 0.035, 0.2, (x, y + sy * 0.15, hz + 0.05), M["steel_dark"], verts=24)
+            cyl("actuator rod", 0.012, 0.12, (x, y + sy * 0.15, hz + 0.19), M["spring"], verts=16)
+            cyl("actuator", 0.035, 0.2, (x - sx * 0.15, y + sy * 0.12, hz + 0.02), M["steel_dark"],
+                rot=(0, math.pi / 2, 0), verts=24)
+            box("housing cap", (0.46, 0.4, 0.05), (x, y, hz + 0.27), M["hepi"])
+    # Crossbeams along y over each pier pair, and the support tubes along x that carry
+    # the HAM-ISI inside the chamber.
+    for sx in (-1, 1):
+        box("crossbeam", (0.22, 2 * PIER_Y + 0.4, 0.2), (sx * PIER_X, 0, 1.25), M["hepi"], bevel=0.01)
+        for sy in (-1, 1):
+            # Struts down to the housing.
+            box("strut", (0.08, 0.08, 0.2), (sx * PIER_X, sy * PIER_Y, 1.1), M["hepi"])
+    for sy in (-1, 1):
+        # The support tubes run through the chamber; only the parts outside are built.
+        inner = SHELL_HALF + DOME_DEPTH * 0.75
+        for sx in (-1, 1):
+            cyl("support tube", 0.1, PIER_X - inner, (sx * (PIER_X + inner) / 2, sy * TUBE_Y, TUBE_Z), M["hepi"],
+                rot=(0, math.pi / 2, 0))
+        for sx in (-1, 1):
+            # Riser from the tube end up to the crossbeam.
+            box("riser", (0.16, 0.16, 0.3), (sx * PIER_X, sy * TUBE_Y, TUBE_Z + 0.13), M["hepi"])
+            # Bellows where the tube passes through the dome.
+            bx = sx * (SHELL_HALF + DOME_DEPTH * 0.82)
+            for i in range(7):
+                cyl("bellows", 0.16 if i % 2 == 0 else 0.135, 0.022,
+                    (bx + sx * (i - 3) * 0.024, sy * TUBE_Y, TUBE_Z), M["spring"],
+                    rot=(0, math.pi / 2, 0), verts=32)
+
+
+# ---------------------------------------------------------------------------
+# Beam tube
+# ---------------------------------------------------------------------------
+
+TUBE_R = 0.6          # LIGO's beam tube is 1.2 m in diameter
+
+
+def tube_support(x):
+    """A saddle support: a cradle under the tube on two legs and a base plate, with a
+    sliding pad so the tube can expand."""
+    bottom = LINE_Z - TUBE_R
+    # Every tile has a support, so they are dark steel, not paint, or a run of tube reads
+    # as a comb.
+    support_mat = M["steel_dark"]
+    # Cradle: a curved band hugging the lower part of the tube.
+    bpy.ops.mesh.primitive_cylinder_add(radius=TUBE_R + 0.03, depth=0.14, location=(x, 0, LINE_Z),
+                                        rotation=(0, math.pi / 2, 0), vertices=96, end_fill_type="NOTHING")
+    band = bpy.context.object
+    band.name = "cradle band"
+    bm = bmesh.new()
+    bm.from_mesh(band.data)
+    geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+    bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, -0.2), plane_no=(0, 0, 1), clear_outer=True)
+    bm.to_mesh(band.data)
+    bm.free()
+    band.modifiers.new("thick", "SOLIDIFY").thickness = 0.03
+    finish(band, support_mat, 0.0, smooth=True)
+    box("cradle web", (0.12, 2 * TUBE_R * 0.8, 0.28), (x, 0, bottom - 0.08), support_mat, bevel=0.008)
+    box("sliding pad", (0.2, 2 * TUBE_R * 0.7, 0.04), (x, 0, bottom - 0.24), M["spring"], bevel=0.004)
+    leg_h = bottom - 0.26
+    for sy in (-1, 1):
+        box("support leg", (0.12, 0.12, leg_h), (x, sy * TUBE_R * 0.62, leg_h / 2 + 0.02), support_mat, bevel=0.008)
+    box("support brace", (0.08, 2 * TUBE_R * 0.62, 0.08), (x, 0, 0.45), support_mat, bevel=0.006)
+    box("support base", (0.36, 2 * TUBE_R * 0.95, 0.04), (x, 0, 0.02), M["steel_dark"], bevel=0.006)
+    for sy in (-1, 1):
+        for sx in (-1, 1):
+            cyl("anchor bolt", 0.014, 0.05, (x + sx * 0.13, sy * TUBE_R * 0.85, 0.05), M["steel_dark"], verts=6)
+
+
+# ---------------------------------------------------------------------------
+# Vacuum chamber
+# ---------------------------------------------------------------------------
+
+def dome(name, sx):
+    """A domed large access door on the +x (sx = 1) or -x (sx = -1) end."""
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, segments=64, ring_count=32, location=(0, 0, 0))
+    o = bpy.context.object
+    o.name = name
+    me = o.data
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    # Keep the outer half only.
+    geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+    bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, 0), plane_no=(sx, 0, 0),
+                           clear_inner=True)
+    bm.to_mesh(me)
+    bm.free()
+    o.scale = (DOME_DEPTH, SHELL_R, SHELL_R)
+    o.location = (sx * SHELL_HALF, 0, SHELL_Z)
+    bpy.ops.object.transform_apply(scale=True)
+    sol = o.modifiers.new("wall", "SOLIDIFY")
+    sol.thickness = WALL
+    sol.offset = -1
+    return finish(o, M["steel"], 0.0, smooth=True)
+
+
+def build_chamber():
+    parts = []
+    # The cylindrical body along x.
+    body = cyl("chamber body", SHELL_R, 2 * SHELL_HALF, (0, 0, SHELL_Z), M["steel"], rot=(0, math.pi / 2, 0),
+               verts=96, fill=False, bevel=0.0)
+    sol = body.modifiers.new("wall", "SOLIDIFY")
+    sol.thickness = WALL
+    sol.offset = -1
+    parts.append(body)
+    # End flanges and the domed large access doors.
+    for sx in (-1, 1):
+        parts.append(ring("end flange", SHELL_R + 0.09, SHELL_R - 0.01, 0.07, (sx * SHELL_HALF, 0, SHELL_Z),
+                          M["steel"], rot=(0, math.pi / 2, 0), verts=96))
+        parts += bolt_circle("end flange", SHELL_R + 0.055, 48, (sx * (SHELL_HALF + 0.04), 0, SHELL_Z), "x",
+                             M["steel_dark"])
+        parts.append(dome("large access door", sx))
+        # The beam leaves through the ports chamber_port adds; these are the others.
+        # Beam-tube nozzles A and B at beam height, and a row of small viewports.
+        for k, (dy, dz, r) in enumerate(((-0.62, -0.25, 0.1), (0.62, 0.15, 0.08),
+                                         (0.55, 0.62, 0.07), (-0.25, 0.75, 0.07), (0.6, -0.5, 0.07),
+                                         (-0.62, 0.35, 0.08))):
+            # Point the port where it meets the dome surface.
+            u = math.sqrt(max(0.0, 1 - (dy / SHELL_R) ** 2 - (dz / SHELL_R) ** 2))
+            nx = sx * (SHELL_HALF + DOME_DEPTH * u - 0.02)
+            neck = cyl("dome port", r, 0.22, (nx + sx * 0.08, dy, SHELL_Z + dz), M["steel"],
+                       rot=(0, math.pi / 2, 0), verts=32)
+            flange = cyl("dome port flange", r + 0.05, 0.035, (nx + sx * 0.19, dy, SHELL_Z + dz), M["steel"],
+                         rot=(0, math.pi / 2, 0), verts=32)
+            parts += [neck, flange]
+            parts += bolt_circle("port", r + 0.03, 12, (nx + sx * 0.21, dy, SHELL_Z + dz), "x", M["steel_dark"],
+                                 head=0.01, depth=0.012)
+    # Small access doors, front (-y) and back (+y).
+    for sy in (-1, 1):
+        neck = cyl("small door neck", DOOR_R, 0.36, (0, sy * (SHELL_R - 0.05), SHELL_Z), M["steel"],
+                   rot=(math.pi / 2, 0, 0), verts=96, fill=False, bevel=0.0)
+        neck.modifiers.new("wall", "SOLIDIFY").thickness = WALL
+        parts.append(neck)
+        parts.append(ring("small door flange", DOOR_R + 0.09, DOOR_R - 0.01, 0.07,
+                          (0, sy * (SHELL_R + 0.13), SHELL_Z), M["steel"], rot=(math.pi / 2, 0, 0), verts=96))
+        parts.append(cyl("small door cover", DOOR_R + 0.08, 0.035, (0, sy * (SHELL_R + 0.18), SHELL_Z), M["steel"],
+                         rot=(math.pi / 2, 0, 0), verts=96))
+        parts += bolt_circle("small door", DOOR_R + 0.05, 40, (0, sy * (SHELL_R + 0.2), SHELL_Z), "y",
+                             M["steel_dark"])
+        # Viewports on the door.
+        for dx, dz in ((-0.42, 0.42), (0.42, 0.42)):
+            parts.append(cyl("door viewport", 0.13, 0.06, (dx, sy * (SHELL_R + 0.22), SHELL_Z + dz), M["steel_dark"],
+                             rot=(math.pi / 2, 0, 0), verts=32))
+            parts.append(cyl("viewport cover", 0.1, 0.064, (dx, sy * (SHELL_R + 0.22), SHELL_Z + dz),
+                             M["steel_dark"], rot=(math.pi / 2, 0, 0), verts=32))
+    # A top port.
+    parts.append(cyl("top port", 0.22, 0.3, (0.35, 0, SHELL_Z + SHELL_R + 0.05), M["steel"], verts=48))
+    parts.append(cyl("top port flange", 0.28, 0.04, (0.35, 0, SHELL_Z + SHELL_R + 0.2), M["steel"], verts=48))
+    # An ion pump on the top port: a finned box with a high-voltage cable.
+    zt = SHELL_Z + SHELL_R + 0.22
+    parts.append(box("ion pump", (0.5, 0.36, 0.34), (0.35, 0, zt + 0.17), M["steel_dark"], bevel=0.015))
+    for i in range(7):
+        parts.append(box("ion pump fin", (0.012, 0.42, 0.3), (0.14 + i * 0.07, 0, zt + 0.17), M["steel_dark"],
+                         bevel=0.002))
+    parts.append(box("ion pump magnet", (0.54, 0.08, 0.26), (0.35, 0.2, zt + 0.17), M["hepi"], bevel=0.01))
+    parts.append(cyl("HV cable", 0.018, 0.9, (0.65, 0.12, zt + 0.1), M["rubber"], rot=(0, math.radians(70), 0),
+                     verts=12))
+    # Vacuum gauges.
+    for k, (gx, gy) in enumerate(((-0.35, 0.45), (-0.55, -0.35))):
+        gz = SHELL_Z + math.sqrt(max(0.0, SHELL_R ** 2 - gy ** 2))
+        parts.append(cyl("gauge neck", 0.035, 0.22, (gx, gy, gz + 0.08), M["steel"], verts=16))
+        parts.append(cyl("gauge head", 0.07, 0.12, (gx, gy, gz + 0.24), M["steel_dark"], verts=24))
+        parts.append(box("gauge box", (0.12, 0.08, 0.1), (gx, gy, gz + 0.35), M["hepi"], bevel=0.008))
+    # Support legs and saddles under the body.
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x, y = sx * 0.55, sy * 0.55
+            top = SHELL_Z - math.sqrt(SHELL_R ** 2 - y ** 2) + 0.05
+            parts.append(box("chamber leg", (0.16, 0.16, top - 0.1), (x, y, 0.1 + (top - 0.1) / 2), M["steel_dark"]))
+            parts.append(cone("chamber foot", 0.18, 0.12, 0.06, (x, y, 0.11), M["steel_dark"]))
+        parts.append(box("saddle", (0.14, 1.4, 0.12), (sx * 0.55, 0, SHELL_Z - SHELL_R + 0.02), M["steel_dark"]))
+    return parts
+
+
+# ---------------------------------------------------------------------------
+# Game sprites
+# ---------------------------------------------------------------------------
+#
+# Each sprite is built at the origin, Factorio's up being +y and right +x. The camera
+# looks from the south, 45 degrees down, so a point (x, y, z) lands at screen x and
+# screen-up (y + z) / sqrt(2). A tile is TILE_X across and TILE_Y deep, and both come
+# out TILE on screen.
+
+SUN_DIR = Vector((6, -2.5, -7)).normalized()   # from the sun at (-6, 2.5, 7)
+
+
+def new_objects(build):
+    """Run build() and return the objects it made."""
+    before = set(bpy.data.objects)
+    build()
+    return [o for o in bpy.data.objects if o not in before]
+
+
+def transform(objs, angle=0.0, offset=(0, 0, 0), scale=(1.0, 1.0, 1.0)):
+    from mathutils import Matrix
+    m = (Matrix.Translation(Vector(offset)) @ Matrix.Rotation(angle, 4, "Z")
+         @ Matrix.Diagonal(Vector((*scale, 1.0))))
+    # Objects made with bpy.data have a stale matrix_world until the scene updates.
+    bpy.context.view_layer.update()
+    for o in objs:
+        if o.parent is None:
+            o.matrix_world = m @ o.matrix_world
+
+
+def tube_run(x0, x1, name="beam tube"):
+    """A bare tube along x at beam height, open at both ends."""
+    cyl(name, TUBE_R, x1 - x0, ((x0 + x1) / 2, 0, LINE_Z), M["tube"], rot=(0, math.pi / 2, 0), verts=96,
+        bevel=0.0, fill=False)
+
+
+def stiffener(x):
+    ring("stiffener", TUBE_R + 0.035, TUBE_R - 0.01, 0.025, (x, 0, LINE_Z), M["tube"], rot=(0, math.pi / 2, 0),
+         verts=96)
+
+
+def tube_flange(x, blind=False):
+    ring("tube flange", TUBE_R + 0.09, TUBE_R - 0.01, 0.05, (x, 0, LINE_Z), M["steel_dark"],
+         rot=(0, math.pi / 2, 0), verts=96)
+    bolt_circle("tube flange", TUBE_R + 0.06, 32, (x, 0, LINE_Z), "x", M["steel_dark"], head=0.014, depth=0.08)
+    if blind:
+        cyl("blind flange", TUBE_R + 0.09, 0.04, (x, 0, LINE_Z), M["steel_dark"], rot=(0, math.pi / 2, 0), verts=96)
+
+
+# Directions in Factorio's terms: up is north, +y here. HALF is the distance from a
+# tile's centre to its edge that way.
+DIRS = {"right": 0.0, "up": math.pi / 2, "left": math.pi, "down": -math.pi / 2}
+UNIT = {"right": (1, 0), "up": (0, 1), "left": (-1, 0), "down": (0, -1)}
+HALF = {"right": TILE_X / 2, "left": TILE_X / 2, "up": TILE_Y / 2, "down": TILE_Y / 2}
+OPPOSITE = {"right": "left", "left": "right", "up": "down", "down": "up"}
+
+
+def along(d, build):
+    """Run build(), which makes parts along +x, and turn them to face direction d."""
+    transform(new_objects(build), DIRS[d])
+
+
+def support_at(x, y, angle):
+    transform(new_objects(lambda: tube_support(0)), angle, (x, y, 0))
+
+
+def straight(d):
+    """A straight tile along direction d (right or up)."""
+    h = HALF[d]
+    along(d, lambda: (tube_run(-h, h), stiffener(-h / 2), stiffener(h / 2)))
+    support_at(0, 0, DIRS[d])
+
+
+def ending(d):
+    """Connected towards d only; the other end has a blind flange, which meets a
+    chamber port flange to flange."""
+    h = HALF[d]
+    along(d, lambda: (tube_run(-h + 0.03, h), stiffener(h / 2), tube_flange(-h + 0.03, blind=True)))
+    support_at(0, 0, DIRS[d])
+
+
+def single():
+    along("up", lambda: (tube_run(-0.6, 0.6), tube_flange(-0.6, blind=True), tube_flange(0.6, blind=True)))
+    support_at(0, 0, DIRS["up"])
+
+
+def corner(d1, d2):
+    """A bend joining the edges towards d1 and d2: a straight from each edge into a
+    quarter-circle elbow, built as a curve with a round section so it works whatever
+    the tile's depth."""
+    r = 0.62   # bend radius of the centre line, no less than the tube's radius
+    u1, u2 = Vector((*UNIT[d1], 0)), Vector((*UNIT[d2], 0))
+    centre = (u1 + u2) * r
+    pts = [u1 * HALF[d1]]
+    for i in range(25):
+        t = math.pi / 2 * i / 24
+        pts.append(centre - u2 * r * math.cos(t) - u1 * r * math.sin(t))
+    pts.append(u2 * HALF[d2])
+    curve = bpy.data.curves.new("elbow", "CURVE")
+    curve.dimensions = "3D"
+    curve.bevel_depth = TUBE_R
+    curve.bevel_resolution = 16
+    curve.use_fill_caps = False
+    spline = curve.splines.new("POLY")
+    spline.points.add(len(pts) - 1)
+    for i, p in enumerate(pts):
+        spline.points[i].co = (p.x, p.y, LINE_Z, 1)
+    o = bpy.data.objects.new("elbow", curve)
+    link(o)
+    o.data.materials.append(M["tube"])
+    for d in (d1, d2):
+        along(d, lambda d=d: tube_flange(HALF[d] - 0.03))
+    mid = centre - (u1 + u2).normalized() * r
+    tangent = u1 - u2
+    support_at(mid.x, mid.y, math.atan2(tangent.y, tangent.x))
+
+
+def junction(arms):
+    """A spherical vacuum cross with a tube out to each arm."""
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=TUBE_R + 0.12, segments=64, ring_count=32, location=(0, 0, LINE_Z))
+    ball = bpy.context.object
+    ball.name = "junction"
+    finish(ball, M["steel"], 0.0)
+    for p in ball.data.polygons:
+        p.use_smooth = True
+    for arm in arms:
+        along(arm, lambda arm=arm: (tube_run(0.4, HALF[arm]), tube_flange(0.62)))
+    tube_support(0)
+
+
+TUBE_VARIANTS = {
+    "straight_horizontal": lambda: straight("right"),
+    "straight_vertical": lambda: straight("up"),
+    "straight_vertical_single": single,
+    "ending_right": lambda: ending("right"),
+    "ending_up": lambda: ending("up"),
+    "ending_left": lambda: ending("left"),
+    "ending_down": lambda: ending("down"),
+    "corner_up_right": lambda: corner("up", "right"),
+    "corner_up_left": lambda: corner("up", "left"),
+    "corner_down_left": lambda: corner("down", "left"),
+    "corner_down_right": lambda: corner("down", "right"),
+    "t_up": lambda: junction(("up", "left", "right")),
+    "t_down": lambda: junction(("down", "left", "right")),
+    "t_right": lambda: junction(("right", "up", "down")),
+    "t_left": lambda: junction(("left", "up", "down")),
+    "cross": lambda: junction(("up", "down", "left", "right")),
+}
+# Spacing of the variants in the scene: whole tiles, so the noise lines up in each.
+CELL_X, CELL_Y = 4 * TILE_X, 4 * TILE_Y
+
+
+def lamp(color):
+    """An arm status lamp that sits on top of the tube: a base, a post, and a caged
+    glass dome that glows. Returns the glass centre."""
+    top = LINE_Z + TUBE_R
+    cyl("lamp base", 0.2, 0.06, (0, 0, top + 0.01), M["steel_dark"], verts=24)
+    cyl("lamp post", 0.05, 0.22, (0, 0, top + 0.14), M["steel_dark"], verts=12)
+    # Bright enough to glow, dim enough that the colour survives the tone mapping.
+    glass = glow(f"lamp {color}", LAMP_COLOURS[color], 0.9)
+    z = top + 0.42
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.18, segments=24, ring_count=12, location=(0, 0, z))
+    finish(bpy.context.object, glass, 0.0)
+    for p in bpy.context.object.data.polygons:
+        p.use_smooth = True
+    for i in range(4):
+        a = i * math.pi / 4
+        ring("lamp cage", 0.2, 0.188, 0.016, (0, 0, z), M["steel_dark"], rot=(math.pi / 2, 0, a), verts=24)
+    cyl("lamp cap", 0.12, 0.04, (0, 0, z + 0.19), M["steel_dark"], verts=24)
+    return Vector((0, 0, z))
+
+
+LAMP_COLOURS = {"green": (0.15, 1.0, 0.25), "red": (1.0, 0.08, 0.04)}
+
+
+def chamber_port(angle, start, end):
+    """A beam port from the chamber wall at distance start out to the footprint edge at
+    end: a stiffened nozzle, a gate valve, and a short reducer down to the tube, built
+    along +x and then turned by angle. The nozzle takes up whatever length is spare."""
+    def build():
+        r = 0.5
+        vw = 0.24      # gate valve width
+        red = 0.3      # reducer length
+        neck = max(0.1, end - 0.03 - start - (vw + 0.1) - red)
+        x = start
+        cyl("beam nozzle", r, neck, (x + neck / 2, 0, LINE_Z), M["steel"], rot=(0, math.pi / 2, 0), verts=64)
+        for k in range(1, int(neck / 0.45) + 1):
+            ring("nozzle rib", r + 0.05, r - 0.01, 0.05, (x + neck * k / (int(neck / 0.45) + 1), 0, LINE_Z),
+                 M["steel_dark"], rot=(0, math.pi / 2, 0), verts=64)
+        x += neck
+        cyl("valve flange", r + 0.09, 0.05, (x + 0.025, 0, LINE_Z), M["steel_dark"], rot=(0, math.pi / 2, 0),
+            verts=64)
+        vx = x + vw / 2 + 0.05
+        box("gate valve body", (vw, 2 * r + 0.3, 2 * r + 0.22), (vx, 0, LINE_Z), M["steel"], bevel=0.02)
+        box("gate valve bonnet", (vw * 0.8, 2 * r + 0.18, 0.6), (vx, 0, LINE_Z + r + 0.38), M["steel"], bevel=0.02)
+        cyl("valve actuator", 0.09, 0.32, (vx, 0, LINE_Z + r + 0.84), M["hepi"], verts=32)
+        cyl("valve actuator cap", 0.11, 0.06, (vx, 0, LINE_Z + r + 1.02), M["hazard"], verts=32)
+        for sy in (-1, 1):
+            cyl("valve bolt row", 0.012, 2 * r + 0.18, (vx, sy * (r + 0.13), LINE_Z), M["steel_dark"], verts=6)
+        x += vw + 0.1
+        cyl("valve flange", r + 0.09, 0.05, (x - 0.025, 0, LINE_Z), M["steel_dark"], rot=(0, math.pi / 2, 0),
+            verts=64)
+        red = end - 0.03 - x
+        bpy.ops.mesh.primitive_cone_add(radius1=r, radius2=TUBE_R, depth=red, vertices=96,
+                                        location=(x + red / 2, 0, LINE_Z), rotation=(0, math.pi / 2, 0))
+        finish(bpy.context.object, M["tube"], 0.0, smooth=True)
+        tube_flange(end - 0.03)
+    transform(new_objects(build), angle)
+
+
+def build_extras():
+    """What makes the chamber read as a working machine at game size, in the chamber's
+    own units before scaling: a second ion pump."""
+    zt = SHELL_Z + SHELL_R
+    # A second ion pump on its own port, behind the first.
+    cyl("top port", 0.17, 0.28, (-0.4, 0.35, zt), M["steel"], verts=40)
+    box("ion pump", (0.42, 0.32, 0.3), (-0.4, 0.35, zt + 0.3), M["steel_dark"], bevel=0.015)
+    for i in range(6):
+        box("ion pump fin", (0.012, 0.38, 0.26), (-0.58 + i * 0.07, 0.35, zt + 0.3), M["steel_dark"], bevel=0.002)
+    box("ion pump magnet", (0.46, 0.07, 0.22), (-0.4, 0.53, zt + 0.3), M["hepi"], bevel=0.01)
+
+
+def build_deck():
+    """A steel deck over the whole footprint, with hazard-striped edges, so the entity's
+    5x5 reads at a glance."""
+    hx, hy = CHAMBER_SIZE * TILE_X / 2 - 0.08, CHAMBER_SIZE * TILE_Y / 2 - 0.08
+    box("deck", (2 * hx, 2 * hy, 0.1), (0, 0, 0.05), M["deck"], bevel=0.02)
+    edge = 0.28
+    for sy in (-1, 1):
+        box("deck edge", (2 * hx, edge, 0.012), (0, sy * (hy - edge / 2), 0.106), M["hazard"], bevel=0.003)
+    for sx in (-1, 1):
+        box("deck edge", (edge, 2 * hy - 2 * edge, 0.012), (sx * (hx - edge / 2), 0, 0.106), M["hazard"],
+            bevel=0.003)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            cyl("deck bolt", 0.05, 0.03, (sx * (hx - 0.25), sy * (hy - 0.25), 0.11), M["steel_dark"], verts=6)
+
+
+def build_sprite_chamber():
+    """The chamber, scaled up and sunk into its deck, with a beam port out to each edge
+    of the footprint."""
+    objs = new_objects(lambda: (build_hepi(), build_chamber(), build_extras()))
+    sx, sy, sz = CHAMBER_SCALE
+    transform(objs, scale=CHAMBER_SCALE, offset=(0, 0, DECK - SINK * sz))
+    # Sinking puts the pier feet below the deck, where they would poke out past its
+    # edge, so drop every part that lies wholly under the deck top. The piers stand on
+    # base plates instead.
+    bpy.context.view_layer.update()
+    for o in objs:
+        if o.type == "MESH" and max((o.matrix_world @ Vector(c)).z for c in o.bound_box) < DECK + 0.01:
+            bpy.data.objects.remove(o)
+    build_deck()
+    for px in (-1, 1):
+        for py in (-1, 1):
+            x, y = px * PIER_X * sx, py * PIER_Y * sy
+            cyl("pier base plate", 0.24 * sx, 0.05, (x, y, DECK + 0.025), M["hepi"], verts=48, bevel=0.01)
+            bolt_circle("pier base", 0.215 * sx, 8, (x, y, DECK + 0.05), "z", M["steel_dark"], head=0.035, depth=0.03)
+    # Where the beam line meets the domes on the x ends and the shell on the y sides.
+    dz = (BEAM_Z - SHELL_Z) / SHELL_R
+    dome_x = sx * (SHELL_HALF + DOME_DEPTH * math.sqrt(max(0.0, 1 - dz ** 2)))
+    shell_y = sy * SHELL_R * math.sqrt(max(0.0, 1 - dz ** 2))
+    for angle in (0.0, math.pi):
+        chamber_port(angle, dome_x - 0.1, CHAMBER_SIZE / 2 * TILE_X)
+    for angle in (math.pi / 2, -math.pi / 2):
+        chamber_port(angle, shell_y - 0.1, CHAMBER_SIZE / 2 * TILE_Y)
+
+
+def screen_frame(objs, margin=0.12):
+    """The screen rectangle (x0, x1, u0, u1) in metres that holds objs and their shadows,
+    where u = (y + z) / sqrt(2) is screen-up."""
+    xs, us = [], []
+    for o in objs:
+        if o.type not in ("MESH", "CURVE") or o.name == "floor":
+            continue
+        for c in o.bound_box:
+            p = o.matrix_world @ Vector(c)
+            xs.append(p.x)
+            us.append((p.y + p.z) / math.sqrt(2))
+            if p.z > 0:
+                g = p + SUN_DIR * (p.z / -SUN_DIR.z)
+                xs.append(g.x)
+                us.append(g.y / math.sqrt(2))
+    step = 1 / PX_PER_M
+
+    def snap(v, up):
+        return (math.ceil(v / step) if up else math.floor(v / step)) * step
+    return (snap(min(xs) - margin, False), snap(max(xs) + margin, True),
+            snap(min(us) - margin, False), snap(max(us) + margin, True))
+
+
+def sprite_camera(frame):
+    x0, x1, u0, u1 = frame
+    cam_data = bpy.data.cameras.new("camera")
+    cam = bpy.data.objects.new("camera", cam_data)
+    link(cam)
+    scene.camera = cam
+    cam_data.type = "ORTHO"
+    tilt = math.radians(45)
+    cam.location = (0, -30 * math.sin(tilt), 30 * math.cos(tilt))
+    look_at(cam, (0, 0, 0))
+    w = x1 - x0
+    h = u1 - u0
+    cam_data.ortho_scale = max(w, h)
+    cam_data.shift_x = (x0 + x1) / 2 / cam_data.ortho_scale
+    cam_data.shift_y = (u0 + u1) / 2 / cam_data.ortho_scale
+    cam_data.clip_end = 200
+    ppm = PX_PER_M * SUPERSAMPLE
+    scene.render.resolution_x = round(w * ppm)
+    scene.render.resolution_y = round(h * ppm)
+    scene.render.resolution_percentage = 100
+    scene.render.film_transparent = True
+
+
+def glowing(o):
+    return any(m and m.name.startswith("glow") for m in getattr(o.data, "materials", []))
+
+
+def render_glow(out):
+    """Render only the glowing parts, by their own light, to out-glow.png. Everything
+    else is a holdout: it hides the glow behind it but is not drawn."""
+    objs = [o for o in bpy.data.objects if o.type in ("MESH", "CURVE") and o.name != "floor"]
+    if not any(glowing(o) for o in objs):
+        # Nothing glows: leave no glow pass from an earlier render behind.
+        if os.path.exists(out + "-glow.png"):
+            os.remove(out + "-glow.png")
+        return
+    bg = scene.world.node_tree.nodes["Background"].inputs["Strength"]
+    strength = bg.default_value
+    bg.default_value = 0.0
+    lights = [o for o in bpy.data.objects if o.type == "LIGHT"]
+    for o in lights:
+        o.hide_render = True
+    for o in objs:
+        o.is_holdout = not glowing(o)
+    scene.render.filepath = out + "-glow.png"
+    bpy.ops.render.render(write_still=True)
+    for o in objs:
+        o.is_holdout = False
+    for o in lights:
+        o.hide_render = False
+    bg.default_value = strength
+
+
+def render_passes(out):
+    """Render the main pass (no ground), the glow pass, and the shadow pass (only the
+    ground's shadow catcher) to out-main.png, out-glow.png and out-shadow.png."""
+    floor = bpy.data.objects["floor"]
+    floor.hide_render = True
+    scene.render.filepath = out + "-main.png"
+    bpy.ops.render.render(write_still=True)
+    render_glow(out)
+    floor.hide_render = False
+    for o in bpy.data.objects:
+        if o.type in ("MESH", "CURVE") and o is not floor:
+            o.visible_camera = False
+    # Only the sun casts the game shadow: no sky occlusion haze, no second shadow from
+    # the fill light.
+    scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.0
+    bpy.data.objects["fill"].hide_render = True
+    scene.render.filepath = out + "-shadow.png"
+    bpy.ops.render.render(write_still=True)
+
+
+def icon_camera(objs):
+    """A 3/4 view from the south-east, framed on objs, for a square icon."""
+    pts = [o.matrix_world @ Vector(c) for o in objs if o.type in ("MESH", "CURVE") for c in o.bound_box]
+    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    centre = (lo + hi) / 2
+    cam_data = bpy.data.cameras.new("camera")
+    cam = bpy.data.objects.new("camera", cam_data)
+    link(cam)
+    scene.camera = cam
+    cam_data.type = "ORTHO"
+    cam_data.ortho_scale = (hi - lo).length * 0.82
+    cam.location = centre + Vector((0.55, -1, 0.75)).normalized() * 30
+    cam_data.clip_end = 200
+    look_at(cam, centre)
+    scene.render.resolution_x = scene.render.resolution_y = 256
+    scene.render.film_transparent = True
+    bpy.data.objects["floor"].hide_render = True
+
+
+def build_sprites():
+    import json
+    out = opts["out"]
+    info = {"view": VIEW, "tile": TILE, "px_per_m": PX_PER_M, "supersample": SUPERSAMPLE,
+            "chamber_size": CHAMBER_SIZE, "cells": {}}
+    if VIEW == "sprite-chamber":
+        objs = new_objects(build_sprite_chamber)
+        info["cells"]["chamber"] = {"offset": [0, 0], "frame": screen_frame(objs)}
+    elif VIEW == "sprite-tubes":
+        for i, (name, builder) in enumerate(TUBE_VARIANTS.items()):
+            offset = ((i % 4) * CELL_X, (i // 4) * CELL_Y)
+            objs = new_objects(builder)
+            transform(objs, 0.0, (offset[0], offset[1], 0))
+            f = screen_frame(objs)
+            su = offset[1] / math.sqrt(2)
+            local = (f[0] - offset[0], f[1] - offset[0], f[2] - su, f[3] - su)
+            info["cells"][name] = {"offset": [offset[0], su], "frame": local}
+    elif VIEW == "sprite-lamps":
+        for i, colour in enumerate(LAMP_COLOURS):
+            offset = (i * CELL_X, 0)
+            glow = []
+            objs = new_objects(lambda: glow.append(lamp(colour)))
+            transform(objs, 0.0, (offset[0], offset[1], 0))
+            f = screen_frame(objs, margin=0.04)
+            g = glow[0]
+            info["cells"]["lamp_" + colour] = {
+                "offset": list(offset), "frame": (f[0] - offset[0], f[1] - offset[0], f[2], f[3]),
+                "light": [g.x, (g.y + g.z) / math.sqrt(2)]}
+    elif VIEW == "icon-chamber":
+        icon_camera(new_objects(build_sprite_chamber))
+    elif VIEW == "icon-tube":
+        def piece():
+            tube_run(-1.1, 1.1)
+            for x in (-1.1, 1.1):
+                tube_flange(x)
+            stiffener(0)
+            for x in (-0.6, 0.6):
+                tube_support(x)
+        icon_camera(new_objects(piece))
+    setup_render()
+    if VIEW.startswith("icon"):
+        scene.render.filepath = out + ".png"
+        bpy.ops.render.render(write_still=True)
+        return
+    frames = [c["frame"] for c in info["cells"].values()]
+    offs = [c["offset"] for c in info["cells"].values()]
+    frame = (min(f[0] + o[0] for f, o in zip(frames, offs)), max(f[1] + o[0] for f, o in zip(frames, offs)),
+             min(f[2] + o[1] for f, o in zip(frames, offs)), max(f[3] + o[1] for f, o in zip(frames, offs)))
+    sprite_camera(frame)
+    info["frame"] = frame
+    info["render_size"] = [scene.render.resolution_x, scene.render.resolution_y]
+    render_passes(out)
+    with open(out + ".json", "w") as f:
+        json.dump(info, f, indent=1)
+
+
+# ---------------------------------------------------------------------------
+# Camera, lights, render
+# ---------------------------------------------------------------------------
+
+def look_at(obj, target):
+    direction = Vector(target) - obj.location
+    obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+
+
+def setup_render():
+    world = bpy.data.worlds.new("world")
+    scene.world = world
+    world.use_nodes = True
+    bg = world.node_tree.nodes.get("Background")
+    # A cool sky against a warm sun: blue in the shadows, gold on the lit faces.
+    bg.inputs["Color"].default_value = (0.16, 0.22, 0.34, 1)
+    bg.inputs["Strength"].default_value = 0.9
+
+    sun_data = bpy.data.lights.new("sun", "SUN")
+    sun_data.energy = 7.0
+    sun_data.color = (1.0, 0.86, 0.66)
+    sun_data.angle = math.radians(3)
+    sun = bpy.data.objects.new("sun", sun_data)
+    link(sun)
+    # Factorio's light comes from the upper left of the screen, so shadows fall to the
+    # right and a little down: light travelling east, south, and down.
+    sun.location = (-6, 2.5, 7)
+    look_at(sun, (0, 0, 0))
+
+    # A cool rim light from behind on the right, to pick out the edges.
+    fill_data = bpy.data.lights.new("fill", "AREA")
+    fill_data.energy = 900
+    fill_data.size = 6
+    fill_data.color = (0.6, 0.75, 1.0)
+    fill = bpy.data.objects.new("fill", fill_data)
+    link(fill)
+    fill.location = (6, 7, 6)
+    look_at(fill, (0, 0, 1.5))
+
+    scene.render.engine = "CYCLES"
+    scene.cycles.samples = int(opts["samples"])
+    scene.cycles.use_denoising = True
+    try:
+        prefs = bpy.context.preferences.addons["cycles"].preferences
+        prefs.compute_device_type = "METAL"
+        prefs.get_devices()
+        for d in prefs.devices:
+            d.use = True
+        scene.cycles.device = "GPU"
+    except Exception as e:  # CPU is fine, only slower
+        print("GPU unavailable:", e)
+    scene.view_settings.view_transform = "AgX"
+    scene.view_settings.look = "AgX - High Contrast"
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_mode = "RGBA"
+
+
+build_floor()
+build_sprites()
+print("Rendered", opts["out"])

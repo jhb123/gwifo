@@ -1,4 +1,34 @@
--- Entities. Placeholder art: base-game sprites, tinted and rescaled.
+-- Entities. The beam tube and the chambers use sprites rendered in Blender
+-- (art/ham-chamber); the rest are placeholders, base-game sprites tinted and rescaled.
+
+local sprite_data = require("prototypes.sprite_data")
+
+-- One layer of a rendered sprite, from prototypes/sprite_data.lua. kind is nil for the
+-- picture, or "shadow", "glow" (lit parts, bright at night) or "light" (the light they
+-- throw on the ground).
+local function layer(l, kind)
+  return {
+    filename = "__gwifo__/" .. l.filename,
+    priority = "extra-high",
+    width = l.width,
+    height = l.height,
+    scale = 0.5,
+    shift = l.shift,
+    draw_as_shadow = kind == "shadow" or nil,
+    draw_as_glow = kind == "glow" or nil,
+    blend_mode = kind == "glow" and "additive" or nil,
+    draw_as_light = kind == "light" or nil
+  }
+end
+
+-- A rendered sprite with whichever of its shadow, glow and light layers it has.
+local function rendered(d)
+  local layers = {layer(d.main)}
+  for _, kind in pairs({"shadow", "glow", "light"}) do
+    if d[kind] then table.insert(layers, layer(d[kind], kind)) end
+  end
+  return {layers = layers}
+end
 
 -- Walk a sprite definition and tint (and optionally rescale) every layer.
 local function restyle(sprite, tint, scale_by)
@@ -47,7 +77,15 @@ for _, c in pairs(tube.fluid_box.pipe_connections) do
   c.connection_category = "gw-beam-tube"
 end
 tube.fluid_box.pipe_covers = nil
-restyle(tube.pictures, {0.75, 0.85, 1.0})
+for key, d in pairs(sprite_data["beam-tube"]) do
+  tube.pictures[key] = rendered(d)
+end
+-- The tube has no windows: the window variants are the plain straights.
+tube.pictures.straight_vertical_window = tube.pictures.straight_vertical
+tube.pictures.straight_horizontal_window = tube.pictures.straight_horizontal
+local empty = {filename = "__core__/graphics/empty.png", size = 1, priority = "extra-high"}
+tube.pictures.horizontal_window_background = empty
+tube.pictures.vertical_window_background = empty
 
 ------------------------------------------------------------------------------
 -- Laser and vacuum pump: electric consumers. Script reads their buffered energy
@@ -87,7 +125,7 @@ local pump = consumer("gw-vacuum-pump", {0.4, 0.6, 1.0}, "150kW")
 -- Chambers: 3x3 containers. Their contents (isolation stacks, optics) are what
 -- the script checks for.
 ------------------------------------------------------------------------------
-local function chamber(name, tint, slots, size)
+local function chamber(name, tint, slots, size, art)
   local e = copy_of("container", "steel-chest")
   e.name = name
   e.icons = data.raw.item[name].icons
@@ -100,12 +138,34 @@ local function chamber(name, tint, slots, size)
   e.collision_box = {{-h + 0.15, -h + 0.15}, {h - 0.15, h - 0.15}}
   e.selection_box = {{-h, -h}, {h, h}}
   e.icon_draw_specification = {scale = size * 0.6}
-  restyle(e.picture, tint, size)
+  if art then
+    e.picture = rendered(art)
+  else
+    restyle(e.picture, tint, size)
+  end
   return e
 end
 
-local vertex = chamber("gw-vertex-chamber", {0.6, 1.0, 0.7}, 6, 3)
-local end_station = chamber("gw-end-station", {1.0, 0.9, 0.5}, 6, 3)
+-- 5x5: the size the art is rendered for (CHAMBER_SIZE in art/ham-chamber/ham_chamber.py).
+local vertex = chamber("gw-vertex-chamber", nil, 6, 5, sprite_data["vertex-chamber"])
+local end_station = chamber("gw-end-station", nil, 6, 5, sprite_data["end-station"])
 local recorder = chamber("gw-data-recorder", {0.8, 0.6, 1.0}, 16, 1)
 
+-- Arm status lamps, drawn by script on top of the beam tubes. Shifts put them on the
+-- tube's top; the light offsets put the glow on the glass.
+local lamps = {}
+local lamp_offsets = {}
+for _, colour in pairs({"green", "red"}) do
+  local d = sprite_data.lamps["lamp_" .. colour]
+  table.insert(lamps, {
+    type = "sprite",
+    name = "gw-arm-lamp-" .. colour,
+    layers = {layer(d.main), layer(d.glow, "glow")},
+    flags = {"no-crop"}
+  })
+  lamp_offsets[colour] = d.light_offset
+end
+table.insert(lamps, {type = "mod-data", name = "gw-lamp-offsets", data = lamp_offsets})
+
 data:extend({tube, laser, pump, vertex, end_station, recorder})
+data:extend(lamps)
