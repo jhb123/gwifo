@@ -74,6 +74,13 @@ tube.minable = {mining_time = 0.2, result = "gw-beam-tube"}
 tube.flags = tube.flags or {}
 table.insert(tube.flags, "get-by-unit-number")
 tube.max_health = 200
+-- The tube runs about 3 m up on its supports, so characters can walk under it: the
+-- pipe's mask without the player and is_object layers, which are how characters (and
+-- biters) collide. The car layer keeps vehicles out, as the base game's walkable
+-- pipe-to-ground does, and object still stops anything being built on a tube tile.
+-- Pump chambers keep the default, solid mask.
+tube.collision_mask = {layers = {item = true, meltable = true, object = true, water_tile = true,
+                                 is_lower_object = true, car = true}}
 -- The tube is drawn about 3 m up, so on screen it sits 1 to 1.75 tiles north of its
 -- tile. Stretch the selection box north over it, so that clicking the tube selects it.
 -- A lower priority lets anything else whose box overlaps, such as a pump beside the

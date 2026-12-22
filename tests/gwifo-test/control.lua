@@ -292,6 +292,21 @@ script.on_event(defines.events.on_tick, function(e)
     log(string.format("GWTEST demo vacuum at build: arms %.3g Torr, chambers %.3g Torr, locked %s",
       arm, chamber, tostring(v.locked)))
     if not (arm < 1e-6 and chamber < 1e-6) then return fail("the demo was not built with its vacuum established") end
+    -- A character can stand under a beam tube, but not in a pump chamber; a car fits under neither.
+    local surface = game.surfaces[1]
+    local tube = surface.find_entities_filtered{name = "gw-beam-tube", position = {storage.vx0 + 6, storage.vy0}, radius = 3}[1]
+    local pump = surface.find_entities_filtered{name = "gw-pump-turbo", limit = 1}[1]
+    if not (tube and pump) then return fail("no tube or pump to walk under") end
+    if not surface.can_place_entity{name = "character", position = tube.position, force = "player"} then
+      return fail("a character cannot walk under a beam tube")
+    end
+    if surface.can_place_entity{name = "character", position = pump.position, force = "player"} then
+      return fail("a character can walk through a pump chamber")
+    end
+    if surface.can_place_entity{name = "car", position = tube.position, force = "player"} then
+      return fail("a car can drive under a beam tube")
+    end
+    log("GWTEST characters walk under beam tubes, but not through pump chambers; cars do neither")
   end
   if t == 1200 then
     local _, v, id = status()
