@@ -305,6 +305,32 @@ script.on_event(defines.events.on_tick, function(e)
     if not (far_max > pump_min) then
       return fail(string.format("no pressure well round the pumps: %.3g at a pump, %.3g at most", pump_min, far_max))
     end
+    -- What the vacuum panels show: a pump chamber, and the tubes of the east arm.
+    local pump_unit
+    for u, pm in pairs(vac.pumps) do
+      if pm.name == "gw-pump-turbo" and pm.dir and (not pump_unit or u < pump_unit) then pump_unit = u end
+    end
+    local pinfo = remote.call("gwifo", "vacuum_info", pump_unit)
+    if not (pinfo and pinfo.sealed and pinfo.is_pump and pinfo.status == "pumping") then
+      return fail("pump panel: " .. serpent.line(pinfo))
+    end
+    if not ((pinfo.speed.n2 or 0) > 0 and (pinfo.speed.h2 or 0) > 0) then return fail("pump panel shows no pump speed") end
+    if not (pinfo.pump_in or pinfo.pump_out) then return fail("pump panel finds no neighbouring pumps") end
+    -- The demo's tubes, not the loose ones from the kink test.
+    local tubes = game.surfaces[1].find_entities_filtered{name = "gw-beam-tube",
+      area = {{storage.vx0 - 5, storage.vy0 - 5}, {storage.vx0 + ARM_TUBES + 10, storage.vy0 + ARM_TUBES + 10}}}
+    local high, sealed = 0, 0
+    for _, e in pairs(tubes) do
+      local info = remote.call("gwifo", "vacuum_info", e.unit_number)
+      if info and info.sealed then
+        sealed = sealed + 1
+        if info.total > high then high = info.total end
+      end
+    end
+    if sealed ~= #tubes then return fail(string.format("only %d of %d tubes have a vacuum panel", sealed, #tubes)) end
+    if not (high > pinfo.total) then return fail("no tube is at higher pressure than a pump chamber") end
+    log(string.format("GWTEST vacuum panels: pump at %.3g Torr (%s, %.0f L/s of air, %s and %s tiles to the next pumps), tubes up to %.3g Torr",
+      pinfo.total, pinfo.status, pinfo.speed.n2, tostring(pinfo.pump_in), tostring(pinfo.pump_out), high))
     log(string.format("GWTEST vacuum: %d cells, H2 %.3g H2O %.3g air %.3g Torr; %.3g at a pump, up to %.3g between; chambers %.3g",
       vac.cells, v.gas.h2, v.gas.h2o, v.gas.n2, pump_min, far_max,
       vac.chamber.h2 + vac.chamber.h2o + vac.chamber.n2))

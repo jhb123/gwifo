@@ -188,6 +188,9 @@ function P.draw_profile(unit, profile)
   if yhi - ylo < 2 then ylo = yhi - 2 end
   local span = yhi - ylo
   local function px(x) return o.x + W * (x - xlo) / (xhi - xlo) end
+  -- For the markers that pump and tube panels draw on this plot.
+  storage.profile_axes = storage.profile_axes or {}
+  storage.profile_axes[unit] = {xlo = xlo, xhi = xhi, x = o.x, y = o.y}
   local function py(v) return o.y + H * (yhi - log10(math.max(v, 10 ^ ylo))) / span end
 
   add(rendering.draw_rectangle{surface = s, filled = true, color = {0.07, 0.07, 0.09},
@@ -235,6 +238,29 @@ function P.draw_profile(unit, profile)
       end
     end
   end
+end
+
+P.MARK_COLOUR = {1, 0.75, 0.2}
+
+-- A vertical line on a vertex's pressure profile at x km, seen only by one player:
+-- where the pump chamber or tube section that player has open sits. Replaces that
+-- player's previous marker.
+function P.draw_profile_mark(unit, player, x)
+  storage.profile_marks = storage.profile_marks or {}
+  local old = storage.profile_marks[player.index]
+  if old and old.valid then old.destroy() end
+  storage.profile_marks[player.index] = nil
+  local a = storage.profile_axes and storage.profile_axes[unit]
+  if not (a and x) then return end
+  local px = a.x + W * (x - a.xlo) / (a.xhi - a.xlo)
+  storage.profile_marks[player.index] = rendering.draw_line{surface = surface(), color = P.MARK_COLOUR,
+    width = 2, from = {px, a.y}, to = {px, a.y + H}, players = {player}}
+end
+
+function P.clear_profile_mark(player)
+  local old = storage.profile_marks and storage.profile_marks[player.index]
+  if old and old.valid then old.destroy() end
+  if storage.profile_marks then storage.profile_marks[player.index] = nil end
 end
 
 function P.clear_profile(unit)

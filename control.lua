@@ -270,7 +270,18 @@ local function update_vacuum(v, ev, sealed, p)
       c.station_unit = t.kind == "chamber" and t.unit or nil
     end
     Vac.remap(vac and vac.snap, tiles, cells)
-    vac = {sig = sig, cells = cells, snap = Vac.snapshot(tiles, cells)}
+    -- Which cells each tube and pump chamber lies in, for their panels.
+    local cell_of = {}
+    for i, c in ipairs(cells) do
+      for j = c.first, c.last do
+        local u = tiles[j].unit
+        if u and tiles[j].kind ~= "chamber" then
+          local w = cell_of[u]
+          if w then w[2] = i else cell_of[u] = {i, i} end
+        end
+      end
+    end
+    vac = {sig = sig, cells = cells, snap = Vac.snapshot(tiles, cells), cell_of = cell_of}
     v.vac = vac
   end
   local cells = vac.cells
@@ -315,7 +326,18 @@ local function update_vacuum(v, ev, sealed, p)
       end
     end
   end
-  for _, c in ipairs(cells) do c.pumps = nil end
+  -- Each chamber's speed for each gas, summed over its two cells.
+  for _, c in ipairs(cells) do
+    local entry = c.pumps and c.pumps[1]
+    local pm = entry and pump_list[c.pump]
+    if pm then
+      pm.sp = pm.sp or {h2 = 0, h2o = 0, n2 = 0}
+      for _, g in ipairs(Vac.SPECIES) do
+        pm.sp[g] = pm.sp[g] + ((entry.sp and entry.sp[g]) or 0) * entry.share
+      end
+    end
+    c.pumps = nil
+  end
 
   -- Columns along each sealed arm, chamber pressures, and the worst tile.
   ev.vacuum = {arms = {}, pumps = pump_list}
@@ -335,7 +357,8 @@ local function update_vacuum(v, ev, sealed, p)
     local column = i0 and Vac.column(cells, i0, i1) or {h2 = 0, h2o = 0, n2 = 0}
     local pumps = 0
     for _, t in ipairs(arm.tiles) do if t.kind == "pump" then pumps = pumps + 0.5 end end
-    ev.vacuum.arms[arm.dir] = {column = column, worst = worst, worst_k = worst_k, pumps = pumps}
+    ev.vacuum.arms[arm.dir] = {column = column, worst = worst, worst_k = worst_k, pumps = pumps,
+                               length = arm.length}
   end
   for _, c in ipairs(cells) do
     if c.kind == "chamber" then
@@ -888,34 +911,233 @@ local function open_panel(player, entity)
   end
 end
 
--- A pump chamber under the cursor shows its local pressure and state.
-local function pump_readouts()
-  for _, player in pairs(game.connected_players) do
-    local e = player.selected
-    if e and e.valid and Vac.PUMPS[e.name] then
-      local pm
-      for _, v in pairs(storage.vertices) do
-        local pumps = v.last and v.last.vacuum and v.last.vacuum.pumps
-        if pumps and pumps[e.unit_number] then pm = pumps[e.unit_number] end
-      end
-      local text
-      if pm then
-        local g = {h2 = 0, h2o = 0, n2 = 0}
-        for _, c in ipairs(pm.cells) do for k in pairs(g) do g[k] = g[k] + c.state[k] / #pm.cells end end
-        local state
-        if pm.ps.regen and pm.ps.regen > 0 then state = {"gw.pump-regenerating", string.format("%.1f", pm.ps.regen)}
-        elseif not pm.powered and not Vac.PUMPS[e.name].passive then state = {"gw.pump-no-power"}
-        elseif Vac.PUMPS[e.name].rough or pm.ps.running then state = {"gw.pump-running"}
-        else state = {"gw.pump-waiting", fmt_p(Vac.PUMPS[e.name].start)} end
-        text = {"gw.pump-readout", fmt_p(Vac.sum(g)), fmt_p(g.h2), fmt_p(g.h2o), fmt_p(g.n2), state}
-      else
-        text = {"gw.pump-not-in-arm"}
-      end
-      rendering.draw_text{text = text, surface = e.surface, target = {entity = e, offset = {0, -2.2}},
-        color = {0.85, 0.95, 1}, scale = 1, alignment = "center", players = {player},
-        time_to_live = UPDATE_TICKS + 2, use_rich_text = true}
+------------------------------------------------------------------------------
+-- GUI: the vacuum panel, opened by clicking a pump chamber or a beam tube
+------------------------------------------------------------------------------
+
+local VACUUM_PANEL = "gw_vacuum_panel"
+
+-- What a pump chamber is doing: "pumping", "waiting" (for the arm to be roughed
+-- below its starting pressure), "regenerating", or "no-power".
+local function pump_status(pm)
+  local def = Vac.PUMPS[pm.ps.name]
+  if pm.ps.regen and pm.ps.regen > 0 then return "regenerating" end
+  if not pm.powered and not def.passive then return "no-power" end
+  if def.rough or pm.ps.running then return "pumping" end
+  return "waiting"
+end
+
+-- Everything the vacuum panel shows for a pump chamber or beam tube, as plain data
+-- (the tests read it through the vacuum_info remote).
+local function vacuum_info(entity)
+  local unit = entity.unit_number
+  local info = {name = entity.name, is_pump = Vac.PUMPS[entity.name] ~= nil, sealed = false}
+  local v, where
+  for _, cand in pairs(storage.vertices) do
+    local w = cand.vac and cand.vac.cell_of and cand.vac.cell_of[unit]
+    if w and cand.last and cand.last.vacuum then v, where = cand, w break end
+  end
+  if not v then return info end
+  local ev, cells = v.last, v.vac.cells
+  local i0, i1 = where[1], where[2]
+  local here = {h2 = 0, h2o = 0, n2 = 0}
+  local k0, k1, age = math.huge, 0, 0
+  for i = i0, i1 do
+    local c = cells[i]
+    for _, g in ipairs(Vac.SPECIES) do here[g] = here[g] + c.state[g] / (i1 - i0 + 1) end
+    k0, k1 = math.min(k0, c.k0), math.max(k1, c.k1)
+    age = math.max(age, c.state.age or 0)
+  end
+  local dir = cells[i0].dir
+  local arm = ev.vacuum.arms[dir]
+  if not arm then return info end
+  info.sealed = true
+  info.vertex = v.unit
+  info.dir = dir
+  info.here = here
+  info.total = Vac.total(here)
+  info.limit = Vac.LOCK_COLUMN
+  info.arm_column = arm.column
+  info.arm_length = arm.length
+  info.k0, info.k1 = k0, k1
+  info.km = ((k0 + k1) / 2 + REACH - 1) * Vac.TILE_M / 1000
+  -- On the profile, the first arm in the chain is drawn to the left of the vertex.
+  for _, c in ipairs(cells) do
+    if c.dir then
+      info.profile_x = c.dir == dir and -info.km or info.km
+      break
     end
   end
+  info.age_h = age
+  info.baked = (ev.p and ev.p.uhv and age >= Vac.BAKE_HOURS) or false
+  -- The nearest other pump chambers either side, in tiles of tube between.
+  for _, c in ipairs(cells) do
+    if c.pump and c.pump ~= unit and c.dir == dir then
+      if c.k1 < k0 then
+        local gap = k0 - c.k1 - 1
+        if not info.pump_in or gap < info.pump_in then info.pump_in = gap end
+      elseif c.k0 > k1 then
+        local gap = c.k0 - k1 - 1
+        if not info.pump_out or gap < info.pump_out then info.pump_out = gap end
+      end
+    end
+  end
+  if info.is_pump then
+    local pm = ev.vacuum.pumps[unit]
+    if pm then
+      local def = Vac.PUMPS[entity.name]
+      info.status = pump_status(pm)
+      info.start = def.start
+      info.speed = pm.sp or {h2 = 0, h2o = 0, n2 = 0}
+      info.regen_h = pm.ps.regen or 0
+      if def.cap then
+        info.load = {surf = def.cap.surf and pm.ps.surf / def.cap.surf,
+                     h2 = def.cap.h2 and pm.ps.h2 / def.cap.h2}
+      end
+      info.kw = (entity.power_usage or 0) * 60 / 1000
+      info.passive = def.passive or false
+    end
+  end
+  return info
+end
+
+local function fmt_pct(x) return string.format("%.0f", 100 * math.min(1, math.max(0, x))) end
+
+local function build_vacuum_panel(player, content, entity)
+  content.clear()
+  local function line(parent, caption, font, color)
+    local l = parent.add{type = "label", caption = caption}
+    l.style.single_line = false
+    l.style.maximal_width = Plot.CAMERA_WIDTH
+    if font then l.style.font = font end
+    if color then l.style.font_color = color end
+    return l
+  end
+  local info = vacuum_info(entity)
+  if not info.sealed then
+    line(content, {"gw.vp-not-sealed"}, "default-bold", {1, 0.45, 0.35})
+    Plot.clear_profile_mark(player)
+    return
+  end
+  local good, warn, bad = {0.45, 1, 0.45}, {1, 0.8, 0.3}, {1, 0.45, 0.35}
+
+  -- State.
+  if info.is_pump and info.status then
+    local caption, colour
+    if info.status == "pumping" then caption, colour = {"gw.pump-running"}, good
+    elseif info.status == "waiting" then caption, colour = {"gw.pump-waiting", fmt_p(info.start)}, warn
+    elseif info.status == "regenerating" then
+      caption, colour = {"gw.pump-regenerating", string.format("%.1f", info.regen_h)}, warn
+    else caption, colour = {"gw.pump-no-power"}, bad end
+    line(content, caption, "default-bold", colour)
+  end
+  if info.total <= info.limit then
+    line(content, {"gw.vp-below-limit", fmt_p(info.total)}, info.is_pump and nil or "default-bold", good)
+  else
+    line(content, {"gw.vp-above-limit", fmt_p(info.total), fmt_p(info.limit)}, info.is_pump and nil or "default-bold", bad)
+  end
+  local tiles = info.k0 == info.k1 and {"gw.vp-tile", info.k0} or {"gw.vp-tiles", info.k0, info.k1}
+  line(content, {"gw.vp-where", DIR_NAMES[info.dir], tiles, info.arm_length, string.format("%.2f", info.km)})
+
+  -- Pressures here and along the arm, and the pump's speed, by gas.
+  content.add{type = "line"}
+  local cols = info.is_pump and 4 or 3
+  local t = content.add{type = "table", column_count = cols}
+  t.style.horizontal_spacing = 24
+  local heads = {{"gw.vp-head-gas"}, {"gw.vp-head-here"}, {"gw.vp-head-arm"}}
+  if info.is_pump then heads[4] = {"gw.vp-head-speed"} end
+  for _, h in ipairs(heads) do line(t, h, "default-bold") end
+  for _, g in ipairs({"h2", "h2o", "n2", "total"}) do
+    line(t, {"gw.vp-gas-" .. g}, nil, Plot.GAS_COLOURS[g])
+    if g == "total" then
+      line(t, fmt_p(info.total))
+      line(t, fmt_p(Vac.sum(info.arm_column)))
+      if info.is_pump then line(t, "") end
+    else
+      line(t, fmt_p(info.here[g]))
+      line(t, fmt_p(info.arm_column[g]))
+      if info.is_pump then line(t, string.format("%.0f", info.speed and info.speed[g] or 0)) end
+    end
+  end
+
+  -- The pump's load and power, the walls, and the neighbouring pumps.
+  content.add{type = "line"}
+  if info.is_pump then
+    if info.load then
+      local parts = {""}
+      if info.load.surf then parts[#parts + 1] = {"gw.vp-load-surf", fmt_pct(info.load.surf)} end
+      if info.load.h2 then parts[#parts + 1] = {"gw.vp-load-h2", fmt_pct(info.load.h2)} end
+      line(content, {"gw.vp-load", parts})
+    end
+    line(content, {info.passive and "gw.vp-power-passive" or "gw.vp-power", string.format("%.0f", info.kw or 0)})
+  end
+  line(content, {"gw.vp-walls", string.format("%.0f", info.age_h),
+                 info.baked and {"gw.vp-baked"} or {"gw.vp-unbaked"}})
+  local function gap(n) return n and {"gw.vp-gap", n} or {"gw.vp-gap-none"} end
+  line(content, {"gw.vp-neighbours", gap(info.pump_in), gap(info.pump_out)})
+
+  -- Where it sits on the pressure profile.
+  local v = storage.vertices[info.vertex]
+  local prof = v and vacuum_profile(v)
+  if prof and #prof.x > 1 then
+    Plot.draw_profile(v.unit, prof)
+    Plot.draw_profile_mark(v.unit, player, info.profile_x)
+    local surface_index, position = Plot.profile_camera_target(v.unit)
+    local cam = content.add{type = "camera", surface_index = surface_index, position = position,
+                            zoom = Plot.CAMERA_ZOOM * player.display_scale}
+    cam.style.width = Plot.CAMERA_WIDTH
+    cam.style.height = Plot.CAMERA_HEIGHT
+    local legend = content.add{type = "table", column_count = 5}
+    for _, k in ipairs({"h2", "h2o", "n2", "total"}) do line(legend, {"gw.gas-" .. k}, nil, Plot.GAS_COLOURS[k]) end
+    line(legend, {"gw.vp-mark"}, nil, Plot.MARK_COLOUR)
+  end
+end
+
+local function close_vacuum_panel(player)
+  local frame = player.gui.screen[VACUUM_PANEL]
+  if frame then frame.destroy() end
+  Plot.clear_profile_mark(player)
+  if storage.vacuum_panels then storage.vacuum_panels[player.index] = nil end
+end
+
+local function open_vacuum_panel(player, entity)
+  local screen = player.gui.screen
+  local frame = screen[VACUUM_PANEL]
+  local location = frame and frame.location
+  if frame then frame.destroy() end
+  frame = screen.add{type = "frame", name = VACUUM_PANEL, direction = "vertical"}
+  local bar = frame.add{type = "flow", direction = "horizontal"}
+  bar.drag_target = frame
+  bar.add{type = "label", caption = entity.localised_name, style = "frame_title", ignored_by_interaction = true}
+  local filler = bar.add{type = "empty-widget", style = "draggable_space_header", ignored_by_interaction = true}
+  filler.style.horizontally_stretchable = true
+  filler.style.height = 24
+  bar.add{type = "sprite-button", name = VACUUM_PANEL .. "_close", style = "close_button",
+          sprite = "utility/close", tooltip = {"gui.close-instruction"}}
+  local content = frame.add{type = "frame", name = "content", direction = "vertical", style = "inside_shallow_frame_with_padding"}
+  if location then frame.location = location else frame.auto_center = true end
+  storage.vacuum_panels = storage.vacuum_panels or {}
+  storage.vacuum_panels[player.index] = entity
+  build_vacuum_panel(player, content, entity)
+  player.opened = frame
+end
+
+local function refresh_vacuum_panels()
+  for index, entity in pairs(storage.vacuum_panels or {}) do
+    local player = game.get_player(index)
+    local frame = player and player.gui.screen[VACUUM_PANEL]
+    if not (player and frame) then
+      if storage.vacuum_panels then storage.vacuum_panels[index] = nil end
+    elseif not entity.valid then
+      close_vacuum_panel(player)
+    else
+      build_vacuum_panel(player, frame.content, entity)
+    end
+  end
+end
+
+local function vacuum_panel_target(entity)
+  return entity and entity.valid and (entity.name == TUBE or Vac.PUMPS[entity.name] ~= nil)
 end
 
 local function refresh_panels()
@@ -990,7 +1212,7 @@ local function update()
     check_milestones(force, best_range[force.index])
   end
   refresh_panels()
-  pump_readouts()
+  refresh_vacuum_panels()
 end
 
 ------------------------------------------------------------------------------
@@ -1250,10 +1472,32 @@ script.on_event(defines.events.on_gui_opened, function(event)
   if e and e.valid and e.name == "gw-vertex-chamber" then
     register_vertex(e)
     open_panel(game.get_player(event.player_index), e)
+  elseif vacuum_panel_target(e) then
+    -- A beam tube is a pipe, whose own GUI shows nothing useful: show the vacuum instead.
+    open_vacuum_panel(game.get_player(event.player_index), e)
+  end
+end)
+
+-- Pump chambers open no GUI of their own, so clicking one is caught here
+-- (prototypes/inputs.lua).
+script.on_event("gw-open-vacuum-panel", function(event)
+  local player = game.get_player(event.player_index)
+  if not player or player.cursor_stack and player.cursor_stack.valid_for_read or player.cursor_ghost then return end
+  local e = player.selected
+  if vacuum_panel_target(e) and player.can_reach_entity(e) then open_vacuum_panel(player, e) end
+end)
+
+script.on_event(defines.events.on_gui_click, function(event)
+  if event.element.valid and event.element.name == VACUUM_PANEL .. "_close" then
+    close_vacuum_panel(game.get_player(event.player_index))
   end
 end)
 
 script.on_event(defines.events.on_gui_closed, function(event)
+  if event.element and event.element.valid and event.element.name == VACUUM_PANEL then
+    close_vacuum_panel(game.get_player(event.player_index))
+    return
+  end
   local e = event.entity
   if e and e.valid and e.name == "gw-vertex-chamber" then
     local frame = game.get_player(event.player_index).gui.relative[PANEL]
@@ -1450,6 +1694,11 @@ remote.add_interface("gwifo", {
     end
     return {profile = vacuum_profile(v), pumps = pumps, arms = v.last.vacuum.arms,
             chamber = v.last.vacuum.chamber, cells = #v.vac.cells}
+  end,
+  -- What a pump chamber's or beam tube's vacuum panel shows, by its unit number.
+  vacuum_info = function(unit)
+    local e = game.get_entity_by_unit_number(unit)
+    return e and e.valid and vacuum_info(e) or nil
   end,
   -- The status panel's environment rows for a vertex, for tests.
   pem = function(unit)

@@ -59,7 +59,7 @@ The script checks the layout once a second.
 
   ![The end station at the far end of the east arm, with the beam reaching it](docs/images/end-station.jpg)
 
-- **Pump chambers.** Build them into the arm, in line with the tubes: each is 2 tiles along the beam and 3 across, and must be turned so the tube runs through its middle. Each pumps the tube on both sides, and the pressure rises with distance from it. Start with turbo pumping stations, the only pump that starts from air, then research ion pumps, cryopumps, titanium sublimation pumps and getter pumps, and upgrade the chambers in place. See [docs/vacuum.md](docs/vacuum.md).
+- **Pump chambers.** Build them into the arm, in line with the tubes: each is 2 tiles along the beam and 3 across, and must be turned so the tube runs through its middle. Each pumps the tube on both sides, and the pressure rises with distance from it. Start with turbo pumping stations, the only pump that starts from air, then research ion pumps, cryopumps, titanium sublimation pumps and getter pumps, and upgrade the chambers in place. Click a pump chamber or a beam tube to see the vacuum there: the pressure of each gas against the arm's mean, the pump's speed, saturation and power, the nearest pumps either side, and where it sits on the pressure profile. See [docs/vacuum.md](docs/vacuum.md).
 - **Laser.** Within 3 tiles of the vertex chamber, powered.
 - **Data recorder.** Within 3 tiles of the vertex chamber. Detections put strain data here.
 

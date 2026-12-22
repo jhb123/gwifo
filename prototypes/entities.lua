@@ -70,6 +70,9 @@ tube.name = "gw-beam-tube"
 tube.icons = data.raw.item["gw-beam-tube"].icons
 tube.icon = nil
 tube.minable = {mining_time = 0.2, result = "gw-beam-tube"}
+-- So that scripts can find a tube from its unit number (the vacuum_info remote).
+tube.flags = tube.flags or {}
+table.insert(tube.flags, "get-by-unit-number")
 tube.max_health = 200
 -- The tube is drawn about 3 m up, so on screen it sits 1 to 1.75 tiles north of its
 -- tile. Stretch the selection box north over it, so that clicking the tube selects it.
@@ -155,6 +158,8 @@ for _, name in ipairs(Vac.PUMP_ORDER) do
   e.collision_box = {{-1.35, -0.85}, {1.35, 0.85}}
   e.selection_box = {{-1.5, -1}, {1.5, 1}}
   e.fast_replaceable_group = "gw-pump-chamber"
+  e.flags = e.flags or {}
+  table.insert(e.flags, "get-by-unit-number")
   e.next_upgrade = PUMP_UPGRADE[name]
   e.max_health = 400
   local art = sprite_data["pump-chamber"] and sprite_data["pump-chamber"][name]
