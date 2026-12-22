@@ -799,13 +799,84 @@ end
 -- Events
 ------------------------------------------------------------------------------
 
+-- Beam tubes may only run in straight lines. A tube (or tube ghost) is refused if
+-- it would join tubes on both axes, or turn a neighbouring tube into a corner or T.
+-- The detector's arm walk is straight anyway, so this only stops players building
+-- arms that look connected but can never work.
+local TUBE = "gw-beam-tube"
+local AXES = {{{x = 1, y = 0}, {x = -1, y = 0}}, {{x = 0, y = 1}, {x = 0, y = -1}}}
+
+local function tube_at(surface, p)
+  return surface.find_entity(TUBE, p)
+    or surface.find_entities_filtered{position = p, ghost_name = TUBE, limit = 1}[1]
+end
+
+-- Which axes (1 = east-west, 2 = north-south) have a tube beside position p.
+local function tube_axes(surface, p)
+  local axes = {}
+  for a, dirs in ipairs(AXES) do
+    for _, d in ipairs(dirs) do
+      if tube_at(surface, {x = p.x + d.x, y = p.y + d.y}) then axes[a] = true end
+    end
+  end
+  return axes
+end
+
+local function makes_kink(entity)
+  local surface, p = entity.surface, entity.position
+  local axes = tube_axes(surface, p)
+  if axes[1] and axes[2] then return true end
+  for a, dirs in ipairs(AXES) do
+    for _, d in ipairs(dirs) do
+      local q = {x = p.x + d.x, y = p.y + d.y}
+      if tube_at(surface, q) and tube_axes(surface, q)[3 - a] then return true end
+    end
+  end
+  return false
+end
+
+-- Undo a kinked tube: give the item back to whoever placed it, or spill it.
+local function refuse_tube(event, entity)
+  local surface, position, force = entity.surface, entity.position, entity.force
+  local ghost = entity.type == "entity-ghost"
+  local stack = {name = TUBE, count = 1, quality = entity.quality.name}
+  local player = event.player_index and game.get_player(event.player_index)
+  entity.destroy()
+  if player then
+    player.create_local_flying_text{text = {"gw.tube-kink"}, create_at_cursor = true}
+    player.play_sound{path = "utility/cannot_build"}
+  elseif not ghost then
+    force.print({"gw.tube-kink-robot", string.format("[gps=%d,%d,%s]", position.x, position.y, surface.name)})
+  end
+  if ghost then return end
+  local inserted = 0
+  if player then
+    inserted = player.insert(stack)
+  elseif event.robot and event.robot.valid then
+    local cargo = event.robot.get_inventory(defines.inventory.robot_cargo)
+    inserted = cargo and cargo.insert(stack) or 0
+  end
+  if inserted == 0 then
+    surface.spill_item_stack{position = position, stack = stack, force = force, allow_belts = false}
+  end
+end
+
 local function on_built(event)
-  register_vertex(event.entity)
-  Env.register(event.entity)
+  local e = event.entity
+  if not (e and e.valid) then return end
+  if e.name == TUBE or (e.type == "entity-ghost" and e.ghost_name == TUBE) then
+    if makes_kink(e) then refuse_tube(event, e) end
+    return
+  end
+  register_vertex(e)
+  Env.register(e)
 end
 
 local build_filter = {{filter = "name", name = "gw-vertex-chamber"}}
 for _, t in ipairs(Env.TYPES) do build_filter[#build_filter + 1] = {filter = "type", type = t} end
+-- Built events also see beam tubes and their ghosts, to refuse kinks.
+local built_filter = {{filter = "name", name = TUBE}, {filter = "ghost_name", name = TUBE}}
+for _, f in ipairs(build_filter) do built_filter[#built_filter + 1] = f end
 
 local function on_removed(event)
   local e = event.entity
@@ -851,10 +922,10 @@ script.on_configuration_changed(function()
   Env.scan_all()
 end)
 
-script.on_event(defines.events.on_built_entity, on_built, build_filter)
-script.on_event(defines.events.on_robot_built_entity, on_built, build_filter)
-script.on_event(defines.events.script_raised_built, on_built, build_filter)
-script.on_event(defines.events.script_raised_revive, on_built, build_filter)
+script.on_event(defines.events.on_built_entity, on_built, built_filter)
+script.on_event(defines.events.on_robot_built_entity, on_built, built_filter)
+script.on_event(defines.events.script_raised_built, on_built, built_filter)
+script.on_event(defines.events.script_raised_revive, on_built, built_filter)
 
 script.on_nth_tick(UPDATE_TICKS, update)
 

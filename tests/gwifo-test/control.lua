@@ -203,6 +203,25 @@ script.on_event(defines.events.on_tick, function(e)
       n = n + 1
     end
     log("GWTEST removed " .. n .. " enemy entities for a quiet site")
+    -- Beam tubes only run straight: a corner or a T is refused when built.
+    local surface = game.surfaces[1]
+    local function tube(x, y)
+      surface.create_entity{name = "gw-beam-tube", position = {x, y}, force = "player", raise_built = true}
+      return surface.find_entity("gw-beam-tube", {x, y}) ~= nil
+    end
+    local X, Y = -300.5, -300.5
+    surface.request_to_generate_chunks({X, Y}, 1)
+    surface.force_generate_chunk_requests()
+    surface.build_checkerboard{{X - 5, Y - 5}, {X + 5, Y + 5}}
+    for _, e in pairs(surface.find_entities{{X - 5, Y - 5}, {X + 5, Y + 5}}) do
+      if e.type ~= "character" then e.destroy() end
+    end
+    if not (tube(X, Y) and tube(X + 1, Y) and tube(X + 2, Y)) then return fail("a straight beam tube was refused") end
+    if tube(X + 1, Y + 1) then return fail("a T in the beam tubes was allowed") end
+    if tube(X + 2, Y - 1) then return fail("a corner in the beam tubes was allowed") end
+    if tube(X + 3, Y + 1) and tube(X + 3, Y) then return fail("a corner next to a beam tube was allowed") end
+    if not tube(X + 3, Y + 2) then return fail("a tube continuing a straight line was refused") end
+    log("GWTEST kinked beam tubes are refused")
   elseif t > 10 and t % 600 == 0 then
     local s, v = status()
     log(string.format("GWTEST t=%d locked=%s pressure=%.2e range=%s Mpc rate=%s limit=%s arm=%s W detections=%d",
