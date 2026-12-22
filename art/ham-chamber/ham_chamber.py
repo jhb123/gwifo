@@ -6,6 +6,9 @@ Grav. 32 185003, arXiv:1502.06300), fig. 2, and LIGO-D0901094.
 Run through just render-art, or one view at a time:
   blender -b -P art/ham-chamber/ham_chamber.py -- --view sprite-chamber --out OUT [--paint yellow]
 
+For a quick look at one tube variant, add --only NAME (a key of TUBE_VARIANTS) to the
+sprite-tubes view.
+
 Views:
   sprite-chamber  the chamber on its deck with a beam port on each side, for the 5x5
                   vertex chamber (blue paint) and end station (yellow paint)
@@ -703,7 +706,7 @@ def tube_run(x0, x1, name="beam tube"):
 
 
 def stiffener(x):
-    ring("stiffener", TUBE_R + 0.035, TUBE_R - 0.01, 0.025, (x, 0, LINE_Z), M["tube"], rot=(0, math.pi / 2, 0),
+    ring("stiffener", TUBE_R + 0.035, TUBE_R - 0.01, 0.04, (x, 0, LINE_Z), M["tube"], rot=(0, math.pi / 2, 0),
          verts=96)
 
 
@@ -721,6 +724,17 @@ DIRS = {"right": 0.0, "up": math.pi / 2, "left": math.pi, "down": -math.pi / 2}
 UNIT = {"right": (1, 0), "up": (0, 1), "left": (-1, 0), "down": (0, -1)}
 HALF = {"right": TILE_X / 2, "left": TILE_X / 2, "up": TILE_Y / 2, "down": TILE_Y / 2}
 OPPOSITE = {"right": "left", "left": "right", "up": "down", "down": "up"}
+# Tiles join under a stiffener ring at the tile's edge, which both tiles draw. A tube
+# runs PAD past the edge, less than half the ring's width, so that the tiles overlap
+# under the ring and its rim stays hidden. The context tiles that neighbours() builds
+# stop PAD short instead, and leave out their edge rings, so that they meet the tile's
+# own tube end to end.
+PAD = 0.012
+
+
+def edge(d):
+    """Where a tube towards d ends: the tile's edge, plus PAD."""
+    return HALF[d] + PAD
 
 
 def along(d, build):
@@ -735,7 +749,8 @@ def support_at(x, y, angle):
 def straight(d):
     """A straight tile along direction d (right or up)."""
     h = HALF[d]
-    along(d, lambda: (tube_run(-h, h), stiffener(-h / 2), stiffener(h / 2)))
+    rings = (0.0,) if PAD < 0 else (-h, 0.0, h)
+    along(d, lambda: (tube_run(-edge(d), edge(d)), [stiffener(x) for x in rings]))
     support_at(0, 0, DIRS[d])
 
 
@@ -743,7 +758,7 @@ def ending(d):
     """Connected towards d only; the other end has a blind flange, which meets a
     chamber port flange to flange."""
     h = HALF[d]
-    along(d, lambda: (tube_run(-h + 0.03, h), stiffener(h / 2), tube_flange(-h + 0.03, blind=True)))
+    along(d, lambda: (tube_run(-h + 0.03, edge(d)), stiffener(0.0), stiffener(h), tube_flange(-h + 0.03, blind=True)))
     support_at(0, 0, DIRS[d])
 
 
@@ -759,11 +774,11 @@ def corner(d1, d2):
     r = 0.62   # bend radius of the centre line, no less than the tube's radius
     u1, u2 = Vector((*UNIT[d1], 0)), Vector((*UNIT[d2], 0))
     centre = (u1 + u2) * r
-    pts = [u1 * HALF[d1]]
+    pts = [u1 * edge(d1)]
     for i in range(25):
         t = math.pi / 2 * i / 24
         pts.append(centre - u2 * r * math.cos(t) - u1 * r * math.sin(t))
-    pts.append(u2 * HALF[d2])
+    pts.append(u2 * edge(d2))
     curve = bpy.data.curves.new("elbow", "CURVE")
     curve.dimensions = "3D"
     curve.bevel_depth = TUBE_R
@@ -777,7 +792,7 @@ def corner(d1, d2):
     link(o)
     o.data.materials.append(M["tube"])
     for d in (d1, d2):
-        along(d, lambda d=d: tube_flange(HALF[d] - 0.03))
+        along(d, lambda d=d: stiffener(HALF[d]))
     mid = centre - (u1 + u2).normalized() * r
     tangent = u1 - u2
     support_at(mid.x, mid.y, math.atan2(tangent.y, tangent.x))
@@ -792,7 +807,7 @@ def junction(arms):
     for p in ball.data.polygons:
         p.use_smooth = True
     for arm in arms:
-        along(arm, lambda arm=arm: (tube_run(0.4, HALF[arm]), tube_flange(0.62)))
+        along(arm, lambda arm=arm: (tube_run(0.4, edge(arm)), tube_flange(0.62), stiffener(HALF[arm])))
     tube_support(0)
 
 
@@ -816,6 +831,36 @@ TUBE_VARIANTS = {
 }
 # Spacing of the variants in the scene: whole tiles, so the noise lines up in each.
 CELL_X, CELL_Y = 4 * TILE_X, 4 * TILE_Y
+# The sides each variant connects on.
+TUBE_ARMS = {
+    "straight_horizontal": ("left", "right"), "straight_vertical": ("up", "down"),
+    "straight_vertical_single": (), "ending_right": ("right",), "ending_up": ("up",),
+    "ending_left": ("left",), "ending_down": ("down",), "corner_up_right": ("up", "right"),
+    "corner_up_left": ("up", "left"), "corner_down_left": ("down", "left"),
+    "corner_down_right": ("down", "right"), "t_up": ("up", "left", "right"),
+    "t_down": ("down", "left", "right"), "t_right": ("right", "up", "down"),
+    "t_left": ("left", "up", "down"), "cross": ("up", "down", "left", "right"),
+}
+
+
+def neighbours(arms):
+    """A straight tile on each connected side, as context: holdouts that are not drawn
+    but shade the tile as its neighbours would in the game. Without them the tube is
+    open at the tile's edge, so light leaks in and every join shows a seam."""
+    global PAD
+    objs = []
+    PAD = -abs(PAD)
+    for d in arms:
+        axis = "right" if d in ("left", "right") else "up"
+        ux, uy = UNIT[d]
+        part = new_objects(lambda: straight(axis))
+        transform(part, 0.0, (ux * 2 * HALF[d], uy * 2 * HALF[d], 0))
+        objs += part
+    PAD = abs(PAD)
+    for o in objs:
+        o["context"] = True
+        o.is_holdout = True
+    return objs
 
 
 def lamp(color):
@@ -824,8 +869,12 @@ def lamp(color):
     top = LINE_Z + TUBE_R
     cyl("lamp base", 0.2, 0.06, (0, 0, top + 0.01), M["steel_dark"], verts=24)
     cyl("lamp post", 0.05, 0.22, (0, 0, top + 0.14), M["steel_dark"], verts=12)
-    # Bright enough to glow, dim enough that the colour survives the tone mapping.
-    glass = glow(f"lamp {color}", LAMP_COLOURS[color], 0.9)
+    # Bright enough to glow, dim enough that the colour survives the tone mapping. The
+    # off lamp, which a flashing red lamp shows between flashes, is unlit red glass.
+    if color == "off":
+        glass = material("lamp off", LAMP_COLOURS[color], roughness=0.15)
+    else:
+        glass = glow(f"lamp {color}", LAMP_COLOURS[color], 0.9)
     z = top + 0.42
     bpy.ops.mesh.primitive_uv_sphere_add(radius=0.18, segments=24, ring_count=12, location=(0, 0, z))
     finish(bpy.context.object, glass, 0.0)
@@ -838,7 +887,7 @@ def lamp(color):
     return Vector((0, 0, z))
 
 
-LAMP_COLOURS = {"green": (0.15, 1.0, 0.25), "red": (1.0, 0.08, 0.04)}
+LAMP_COLOURS = {"green": (0.15, 1.0, 0.25), "red": (1.0, 0.08, 0.04), "off": (0.22, 0.03, 0.02)}
 
 
 def chamber_port(angle, start, end):
@@ -1003,7 +1052,7 @@ def render_glow(out):
     scene.render.filepath = out + "-glow.png"
     bpy.ops.render.render(write_still=True)
     for o in objs:
-        o.is_holdout = False
+        o.is_holdout = bool(o.get("context"))
     for o in lights:
         o.hide_render = False
     bg.default_value = strength
@@ -1021,6 +1070,9 @@ def render_passes(out):
     for o in bpy.data.objects:
         if o.type in ("MESH", "CURVE") and o is not floor:
             o.visible_camera = False
+            # Each tile draws only its own shadow.
+            if o.get("context"):
+                o.hide_render = True
     # Only the sun casts the game shadow: no sky occlusion haze, no second shadow from
     # the fill light.
     scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.0
@@ -1058,12 +1110,23 @@ def build_sprites():
         objs = new_objects(build_sprite_chamber)
         info["cells"]["chamber"] = {"offset": [0, 0], "frame": screen_frame(objs)}
     elif VIEW == "sprite-tubes":
+        only = opts.get("only")   # one variant, for a quick look
         for i, (name, builder) in enumerate(TUBE_VARIANTS.items()):
+            if only and name != only:
+                continue
             offset = ((i % 4) * CELL_X, (i // 4) * CELL_Y)
             objs = new_objects(builder)
-            transform(objs, 0.0, (offset[0], offset[1], 0))
+            arms = () if opts.get("context") == "no" else TUBE_ARMS[name]
+            context = new_objects(lambda: neighbours(arms))
+            transform(objs + context, 0.0, (offset[0], offset[1], 0))
             f = screen_frame(objs)
             su = offset[1] / math.sqrt(2)
+            # The variants share one scene, so one would reflect another that in the game
+            # is never next to it. Reflected and bounced light ignores the tubes; they
+            # still cast shadows.
+            for o in objs + context:
+                o.visible_glossy = False
+                o.visible_diffuse = False
             local = (f[0] - offset[0], f[1] - offset[0], f[2] - su, f[3] - su)
             info["cells"][name] = {"offset": [offset[0], su], "frame": local}
     elif VIEW == "sprite-lamps":
@@ -1114,6 +1177,9 @@ def look_at(obj, target):
     obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
 
 
+FILL_SUN = 2.0   # strength of the directional fill: as bright as the area light at the origin
+
+
 def setup_render():
     world = bpy.data.worlds.new("world")
     scene.world = world
@@ -1134,10 +1200,18 @@ def setup_render():
     sun.location = (-6, 2.5, 7)
     look_at(sun, (0, 0, 0))
 
-    # A cool rim light from behind on the right, to pick out the edges.
-    fill_data = bpy.data.lights.new("fill", "AREA")
-    fill_data.energy = 900
-    fill_data.size = 6
+    # A cool rim light from behind on the right, to pick out the edges. The chamber
+    # gets an area light placed for it. The tubes and lamps, whose variants sit side by
+    # side in one scene, get a directional light from the same side, so that each
+    # variant is lit alike wherever it sits.
+    if VIEW in ("sprite-tubes", "sprite-lamps") and opts.get("fill") != "area":
+        fill_data = bpy.data.lights.new("fill", "SUN")
+        fill_data.energy = float(opts.get("fill", FILL_SUN))
+        fill_data.angle = math.radians(30)
+    else:
+        fill_data = bpy.data.lights.new("fill", "AREA")
+        fill_data.energy = 900
+        fill_data.size = 6
     fill_data.color = (0.6, 0.75, 1.0)
     fill = bpy.data.objects.new("fill", fill_data)
     link(fill)
