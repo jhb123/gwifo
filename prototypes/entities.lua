@@ -2,6 +2,7 @@
 -- (art/ham-chamber); the rest are placeholders, base-game sprites tinted and rescaled.
 
 local sprite_data = require("prototypes.sprite_data")
+sprite_data["pump-chamber"] = require("prototypes.pump_sprite_data")
 
 -- One layer of a rendered sprite, from prototypes/sprite_data.lua. kind is nil for the
 -- picture, or "shadow", "glow" (lit parts, bright at night) or "light" (the light they
@@ -69,7 +70,17 @@ tube.name = "gw-beam-tube"
 tube.icons = data.raw.item["gw-beam-tube"].icons
 tube.icon = nil
 tube.minable = {mining_time = 0.2, result = "gw-beam-tube"}
+-- So that scripts can find a tube from its unit number (the vacuum_info remote).
+tube.flags = tube.flags or {}
+table.insert(tube.flags, "get-by-unit-number")
 tube.max_health = 200
+-- The tube runs about 3 m up on its supports, so characters can walk under it: the
+-- pipe's mask without the player and is_object layers, which are how characters (and
+-- biters) collide. The car layer keeps vehicles out, as the base game's walkable
+-- pipe-to-ground does, and object still stops anything being built on a tube tile.
+-- Pump chambers keep the default, solid mask.
+tube.collision_mask = {layers = {item = true, meltable = true, object = true, water_tile = true,
+                                 is_lower_object = true, car = true}}
 -- The tube is drawn about 3 m up, so on screen it sits 1 to 1.75 tiles north of its
 -- tile. Stretch the selection box north over it, so that clicking the tube selects it.
 -- A lower priority lets anything else whose box overlaps, such as a pump beside the
@@ -125,7 +136,51 @@ end
 
 local laser = consumer("gw-laser", {1.0, 0.35, 0.3}, "500kW")
 laser.light = {intensity = 0.6, size = 6, color = {1, 0.2, 0.2}}
-local pump = consumer("gw-vacuum-pump", {0.4, 0.6, 1.0}, "150kW")
+
+------------------------------------------------------------------------------
+-- Pump chambers: a pump tee in series with the beam tube, 2 tiles along the beam
+-- and 3 across, with the tube through the middle (as on LIGO's beam tube, LIGO-M890001
+-- IV.C.2.iv). Facing north, the beam runs north-south. Rotatable; all types share a
+-- fast-replace group, so one can be swapped for another, which vents its tiles.
+-- Pump physics is in scripts/vacuum.lua.
+------------------------------------------------------------------------------
+local Vac = require("scripts.vacuum")
+local PUMP_TINTS = {
+  ["gw-pump-turbo"] = {0.45, 0.6, 1.0},
+  ["gw-pump-ion"] = {0.95, 0.5, 0.25},
+  ["gw-pump-cryo"] = {0.6, 0.95, 1.0},
+  ["gw-pump-tsp"] = {0.75, 0.75, 0.8},
+  ["gw-pump-neg"] = {0.55, 1.0, 0.55},
+}
+local PUMP_UPGRADE = {
+  ["gw-pump-turbo"] = "gw-pump-ion", ["gw-pump-ion"] = "gw-pump-tsp", ["gw-pump-tsp"] = "gw-pump-neg",
+}
+local pumps = {}
+for _, name in ipairs(Vac.PUMP_ORDER) do
+  local def = Vac.PUMPS[name]
+  local peak = math.max(def.kw, def.regen_kw or 0)
+  local e = consumer(name, PUMP_TINTS[name], def.kw .. "kW")
+  e.energy_source.buffer_capacity = peak .. "kJ"
+  e.energy_source.input_flow_limit = (2 * peak) .. "kW"
+  e.collision_box = {{-1.35, -0.85}, {1.35, 0.85}}
+  e.selection_box = {{-1.5, -1}, {1.5, 1}}
+  e.fast_replaceable_group = "gw-pump-chamber"
+  e.flags = e.flags or {}
+  table.insert(e.flags, "get-by-unit-number")
+  e.next_upgrade = PUMP_UPGRADE[name]
+  e.max_health = 400
+  local art = sprite_data["pump-chamber"] and sprite_data["pump-chamber"][name]
+  if art then
+    e.pictures = {north = rendered(art.vertical), east = rendered(art.horizontal),
+                  south = rendered(art.vertical), west = rendered(art.horizontal)}
+  else
+    local pic = table.deepcopy(e.picture)
+    restyle(pic, nil, 1.4)
+    e.pictures = {north = pic, east = pic, south = pic, west = pic}
+  end
+  e.picture = nil
+  pumps[#pumps + 1] = e
+end
 
 ------------------------------------------------------------------------------
 -- Chambers: 3x3 containers. Their contents (isolation stacks, optics) are what
@@ -174,5 +229,6 @@ for _, colour in pairs({"green", "red", "off"}) do
 end
 table.insert(lamps, {type = "mod-data", name = "gw-lamp-offsets", data = lamp_offsets})
 
-data:extend({tube, laser, pump, vertex, end_station, recorder})
+data:extend({tube, laser, vertex, end_station, recorder})
+data:extend(pumps)
 data:extend(lamps)

@@ -21,7 +21,7 @@ local N = {}
 
 N.TERMS = {
   "shot", "radiation", "seismic", "newtonian", "suspension",
-  "coating", "gas", "frequency", "scatter", "env_seismic", "env_newtonian",
+  "coating", "gas", "gas_damping", "frequency", "scatter", "env_seismic", "env_newtonian",
 }
 
 N.COLORS = {
@@ -32,6 +32,7 @@ N.COLORS = {
   suspension = {0.2, 0.6, 1.0},
   coating = {1.0, 0.25, 0.25},
   gas = {1.0, 0.85, 0.2},
+  gas_damping = {0.75, 0.65, 0.35},
   frequency = {0.3, 0.9, 0.9},
   scatter = {1.0, 0.55, 0.1},
   env_seismic = {0.95, 0.75, 0.55},
@@ -103,6 +104,92 @@ local function squeeze_factors(p)
   return a, 1 / a                      -- otherwise radiation pressure gets worse
 end
 
+------------------------------------------------------------------------------
+-- Residual gas
+------------------------------------------------------------------------------
+
+-- The gas a configuration sees: c.gas, mean partial pressures (Torr) along the two
+-- arms, and c.chamber_gas, in the test-mass chambers. Without them, c.pressure is
+-- hydrogen everywhere, the dominant gas of a baked steel tube (M890001 IV.D.2).
+local function arm_gas(c)
+  return c.gas or {h2 = c.pressure or 0, h2o = 0, n2 = 0}
+end
+local function chamber_gas(c)
+  return c.chamber_gas or arm_gas(c)
+end
+
+-- Per gas: polarisability (cm^3), mean thermal speed (cm/s), molecular mass (kg).
+N.GASES = {
+  h2 = {alpha = 0.80e-24, vbar = 1.774e5, mass = 2.016 * 1.66054e-27},
+  h2o = {alpha = 1.45e-24, vbar = 0.5935e5, mass = 18.015 * 1.66054e-27},
+  n2 = {alpha = 1.74e-24, vbar = 0.4762e5, mass = 28.013 * 1.66054e-27},
+}
+local KT = 1.380649e-23 * 300          -- J
+local TORR = 133.322                    -- Pa
+
+--[[
+Forward scattering by residual gas molecules crossing the beam: as they come and go,
+the column's refractive index fluctuates. LIGO-M890001 appendix B, eq. B.35, for a
+beam of the minimum radius an arm of length L allows:
+
+  h(f) = 2^(5/2) pi^(5/4) alpha rho^(1/2) / (b^(1/2) vbar^(1/2) lambda^(1/4) L^(3/4))
+         * exp(-sqrt(2 pi) f (lambda L)^(1/2) / vbar)        (CGS units)
+
+with alpha the polarisability, rho the number density, vbar the mean thermal speed,
+lambda the wavelength, and b the number of beams (passes of a delay line; 1 for a
+Fabry-Perot arm). Gases add in power. For Advanced LIGO (4 km, 1064 nm) with 1e-9
+Torr of hydrogen it is 1.6e-25 /sqrt(Hz), flat in band; the cut-off, where molecules
+cross the beam in one period, is above 10 kHz.
+]]
+function N.gas_phase(f, p, c)
+  local gas = arm_gas(c)
+  local L = c.length * 2000                           -- cm: tiles of 20 m
+  local lambda = (p.wavelength or N.WAVELENGTH_REF) * 100
+  local b = p.finesse > 0 and 1 or math.max(1, p.passes)
+  local k = 2 ^ 2.5 * math.pi ^ 1.25 / (math.sqrt(b) * lambda ^ 0.25 * L ^ 0.75)
+  local h2 = 0
+  for s, g in pairs(N.GASES) do
+    local ps = gas[s] or 0
+    if ps > 0 then
+      local rho = ps * TORR / KT * 1e-6               -- cm^-3
+      local h = k * g.alpha * math.sqrt(rho / g.vbar)
+        * math.exp(-math.sqrt(2 * math.pi) * f * math.sqrt(lambda * L) / g.vbar)
+      h2 = h2 + h * h
+    end
+  end
+  -- Strain to game units: h * L_tiles / STRAIN_SCALE.
+  return math.sqrt(h2) * c.length / N.STRAIN_SCALE
+end
+
+--[[
+Gas damping: molecules striking a test mass give it a random force, the
+fluctuation that goes with their viscous drag. In free molecular flow the one-sided
+force PSD on a body of area A is (Cavalleri et al., Phys. Rev. Lett. 103, 140601, 2009)
+
+  S_F = (1 + pi/8) p A sqrt(512 m kT / pi)
+
+per gas of molecular mass m. The reaction mass a few mm behind each Advanced LIGO
+test mass confines the gas and enhances this several-fold (Dolesi et al., Phys. Rev. D
+84, 063007, 2011). GAP_FACTOR would carry that; it is 1, the free-molecular result,
+because with the enhancement the milestone detectors (A+, Voyager) fall short of their
+design ranges at the reference pressures (game choice). Displacement x = sqrt(S_F) / (M (2 pi f)^2); four independent masses give a
+strain 2 x / L. The area scales with the mass: 0.18 m^2 for a 40 kg mirror.
+]]
+N.GAP_FACTOR = 1
+function N.gas_damping(f, p, c)
+  local gas = chamber_gas(c)
+  local area = 0.18 * (p.mass / 40) ^ (2 / 3)
+  local sf = 0
+  for s, g in pairs(N.GASES) do
+    local ps = gas[s] or 0
+    if ps > 0 then
+      sf = sf + (1 + math.pi / 8) * ps * TORR * area * math.sqrt(512 * g.mass * KT / math.pi)
+    end
+  end
+  local x = math.sqrt(sf * N.GAP_FACTOR) / (p.mass * (2 * math.pi * f) ^ 2)   -- m/sqrt(Hz)
+  return 2 * x / N.METRES_PER_UNIT
+end
+
 -- All noise terms at frequency f.
 -- i, if given, is the index of f in N.FREQS, where c.env has its values.
 function N.terms_at(f, p, c, o, i)
@@ -126,8 +213,10 @@ function N.terms_at(f, p, c, o, i)
     * (10 / f) ^ 2.5
   -- T2300411 INS-3: coating Brownian noise ~ f^-0.5.
   t.coating = 1.5e-4 * p.coating * math.sqrt(p.temperature / 300) * (100 / f) ^ 0.5
-  -- Weiss 5.6 and T2300411 figure 3: residual gas, flat, ~ sqrt(pressure).
-  t.gas = 1e-4 * math.sqrt(c.pressure / 1e-8)
+  -- Residual gas in the beam tubes (LIGO-M890001 appendix B, eq. B.35) and gas
+  -- damping of the test masses in their chambers (Cavalleri et al.; Dolesi et al.).
+  t.gas = N.gas_phase(f, p, c)
+  t.gas_damping = N.gas_damping(f, p, c)
   -- Weiss 5.2: laser frequency noise through unequal arms. Perfect symmetry is not possible.
   t.frequency = 40 * math.max(c.mismatch, 0.0005) * p.freq
   -- T2300411 INS-2.2: scattered light, a low-frequency shelf that grows with power.

@@ -38,7 +38,7 @@ end
 
 -- Base technology: unlocks every part.
 local unlocks = {{type = "nothing", effect_description = {"gw-effect.design"}}}
-for _, r in ipairs({"gw-beam-tube", "gw-vacuum-pump", "gw-laser", "gw-vertex-chamber",
+for _, r in ipairs({"gw-beam-tube", "gw-pump-turbo", "gw-laser", "gw-vertex-chamber",
                     "gw-end-station", "gw-data-recorder", "gw-seismic-isolation-stack",
                     "gw-beam-splitter", "gw-test-mass", "gw-photodetector"}) do
   unlocks[#unlocks + 1] = {type = "unlock-recipe", recipe = r}
@@ -59,6 +59,7 @@ local prototypes = {
 
 for i, t in ipairs(T.techs) do
   local effects = detector_effects(t.detector)
+  for _, r in ipairs(t.recipes or {}) do effects[#effects + 1] = {type = "unlock-recipe", recipe = r} end
   for _, r in ipairs(t.rewards) do effects[#effects + 1] = r end
   prototypes[#prototypes + 1] = {
     type = "technology",

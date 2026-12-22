@@ -23,7 +23,7 @@ On macOS that folder is `~/Library/Application Support/factorio/mods`.
 3. Type `/gw-demo` in the console.
    It builds a complete, powered interferometer beside you on open ground.
 4. Open the vertex chamber, the large chamber on a hazard-striped deck at the corner of the L shape.
-   The panel beside its inventory shows the noise curve, the arms pumping down from atmosphere, and the lock after 65 seconds, and then detections start.
+   The panel beside its inventory shows the noise curve, the vacuum along both arms, and the lock, and then detections start. The demo is built with its vacuum established, as if its arms had been pumped down and conditioned for a year, so it locks at once.
 
 `/gw-demo 200` builds 200-tube arms, which stand for the 4 km arms of LIGO.
 Arms can be up to 2000 tubes long.
@@ -54,18 +54,18 @@ The interferometer is a Michelson interferometer in vacuum, with its mirrors on 
 The script checks the layout once a second.
 
 - **Vertex chamber.** Holds the beam splitter. Put a beam splitter, a photodetector, and up to 4 seismic isolation stacks inside.
-- **Arms.** Two straight lines of at least 8 beam tubes. Each line starts at the middle of one side of the vertex chamber, and the two arms must be perpendicular. Beam tubes cannot be built into corners or T-junctions. Each tile stands for 20 m of arm.
+- **Arms.** Two straight lines of at least 8 beam tubes. Each line starts at the middle of one side of the vertex chamber, and the two arms must be perpendicular. Beam tubes cannot be built into corners or T-junctions. They run about 3 m up on supports, so you can walk under them, but not drive under them or through a pump chamber. Each tile stands for 20 m of arm.
 - **End stations.** One at the far end of each arm, centred on the tube. Put a test mass and seismic isolation stacks inside.
 
   ![The end station at the far end of the east arm, with the beam reaching it](docs/images/end-station.jpg)
 
-- **Vacuum pumps.** Place them beside the tubes, within 2 tiles. They need power. More pumps pump down faster and reach a lower pressure.
+- **Pump chambers.** Build them into the arm, in line with the tubes: each is 2 tiles along the beam and 3 across, and must be turned so the tube runs through its middle. Each pumps the tube on both sides, and the pressure rises with distance from it. Start with turbo pumping stations, the only pump that starts from air, then research ion pumps, cryopumps, titanium sublimation pumps and getter pumps, and upgrade the chambers in place. Click a pump chamber or a beam tube to see the vacuum there: the pressure of each gas against the arm's mean, the pump's speed, saturation and power, the nearest pumps either side, and where it sits on the pressure profile. See [docs/vacuum.md](docs/vacuum.md).
 - **Laser.** Within 3 tiles of the vertex chamber, powered.
 - **Data recorder.** Within 3 tiles of the vertex chamber. Detections put strain data here.
 
-The interferometer locks when every part is present and both arms are below 1e-6 Torr.
+The interferometer locks when every part is present, each arm's mean pressure along its tube is below 1e-6 Torr, and so is each test-mass chamber's.
 Lamps on top of the beam tubes, one every 10 tubes and one at each end, show the state: steady green while the detector is locked, and flashing red while it is not.
-If you break a tube, that arm vents to atmosphere and has to pump down again.
+If you break a tube, that arm vents to atmosphere and has to pump down again. Swapping one pump chamber for another does not vent it.
 
 ## The noise curve
 
@@ -82,7 +82,8 @@ The game draws the plot with its rendering API on a hidden surface and shows it 
 | Newtonian (gravity gradients) | Green | `1/f^4` | Weiss 5.8, white paper INS-1.6 | Newtonian noise subtraction only |
 | Suspension thermal | Blue | `f^-2.5` | Weiss 5.3 | Fused-silica and silicon suspensions, heavier and colder masses |
 | Coating thermal | Red | `f^-0.5` | White paper INS-3 | Better coatings, lower temperature |
-| Residual gas | Yellow | Flat | Weiss 5.6 | More pumps, ultrahigh vacuum |
+| Residual gas | Yellow | Flat, falling above a few kHz | LIGO-M890001 eq. B.35 | More and better pump chambers, bakeout, low-hydrogen steel |
+| Gas damping | Ochre | `1/f^2` | Cavalleri et al. 2009 | Lower pressure in the test-mass chambers |
 | Laser frequency | Cyan | Flat | Weiss 5.2 | Equal arm lengths, laser stabilisation, balanced homodyne readout |
 | Scattered light | Orange | `1/f^2`, grows with arm power; the factory's low-frequency ground motion extends it up to `2 v / lambda` | White paper INS-2.2; Ottaway et al. 2012 | Baffles, 2 micron laser, a quieter factory |
 | Factory, through the ground | Tan | The factory's ground motion, times `1/f^2` for each isolation stage | Weiss 5.5 | Distance, isolation stages, active isolation |
@@ -264,7 +265,7 @@ With the Steam copy, Steam quits the first window and relaunches the game, and t
 ## Known limitations
 
 - No one has opened the status panel in the game yet. The screenshots show that the plot surface renders, but not the panel's camera element.
-- The vacuum pump, laser, and data recorder still use placeholder art.
+- The laser and data recorder still use placeholder art.
 - The sprites use the base game's projection, an orthographic camera 45 degrees down, matched by eye to the storage tank and pipe sprites rather than to a published camera setup. A north-south tube tile is therefore modelled sqrt(2) times as long as an east-west one.
 - The factory-noise amplitudes are anchored to vibration standards, but the machine-to-ground coupling, the nests, and the lock-loss threshold are game choices that need playtesting.
 - Most technologies after the first epoch change detector parameters without adding new parts to build.

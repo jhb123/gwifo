@@ -1,5 +1,6 @@
 -- Prints the inspiral range and limiting noise for each epoch's reference
--- detector. Run with `just calibrate`. Plain Lua 5.2+; no game needed.
+-- detector. Run with `just calibrate`. Plain Lua 5.2+; no game needed. `pressure` is
+-- hydrogen, in the tubes and chambers alike.
 package.path = arg[1] .. "/?.lua;" .. package.path
 local T = require("shared.techtree")
 local N = require("scripts.noise")

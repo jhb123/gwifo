@@ -1,0 +1,11 @@
+---------------------------------------------------------------------------------------------------
+Version: 0.2.0
+Date: 2026-12-22
+  Features:
+    - Pump chambers built in line with the beam tubes: turbo pumping stations, ion pumps, 80 K cryopumps, titanium sublimation pumps and getter pumps, each with its own research.
+    - The vacuum follows hydrogen, water and air along the tubes, with pressure wells round each pump chamber. The residual-gas noise comes from LIGO's own formula, and gas in the test-mass chambers adds gas-damping noise.
+    - Bakeout and low-hydrogen stainless steel research.
+  Changes:
+    - The vacuum pump that sat beside the tubes is replaced by the turbo pumping station. Vacuum pumps already built are removed, and their items become turbo pumping stations: rebuild them in line with the tubes.
+  Bugfixes:
+    - Beam tubes can no longer be built into corners or T-junctions.

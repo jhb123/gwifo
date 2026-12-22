@@ -25,12 +25,6 @@ data:extend({
     place_result = "gw-beam-tube", stack_size = 100
   },
   {
-    type = "item", name = "gw-vacuum-pump",
-    icons = icon("accumulator.png", {0.4, 0.6, 1.0}),
-    subgroup = "gw-interferometer", order = "b[vacuum-pump]",
-    place_result = "gw-vacuum-pump", stack_size = 20
-  },
-  {
     type = "item", name = "gw-laser",
     icons = icon("accumulator.png", {1.0, 0.35, 0.3}),
     subgroup = "gw-interferometer", order = "c[laser]",
@@ -81,6 +75,28 @@ data:extend({
     stack_size = 10
   },
 })
+
+-- Pump chambers, one per type (scripts/vacuum.lua), with icons rendered in Blender
+-- (just render-pumps), or tinted placeholders until they are.
+do
+  local rendered = next(require("prototypes.pump_sprite_data")) ~= nil
+  local tints = {
+    ["gw-pump-turbo"] = {0.45, 0.6, 1.0}, ["gw-pump-ion"] = {0.95, 0.5, 0.25},
+    ["gw-pump-cryo"] = {0.6, 0.95, 1.0}, ["gw-pump-tsp"] = {0.75, 0.75, 0.8},
+    ["gw-pump-neg"] = {0.55, 1.0, 0.55},
+  }
+  local order = {"gw-pump-turbo", "gw-pump-ion", "gw-pump-cryo", "gw-pump-tsp", "gw-pump-neg"}
+  local items = {}
+  for i, name in ipairs(order) do
+    items[i] = {
+      type = "item", name = name,
+      icons = rendered and own_icon(name:gsub("^gw%-", "")) or icon("accumulator.png", tints[name]),
+      subgroup = "gw-interferometer", order = "b[pump-" .. i .. "]",
+      place_result = name, stack_size = 20,
+    }
+  end
+  data:extend(items)
+end
 
 -- Strain data: the science pack that detections produce. Copy red science so it
 -- picks up the right prototype type (tool or item) for this game version.

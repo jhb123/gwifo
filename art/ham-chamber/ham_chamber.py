@@ -16,6 +16,8 @@ Views:
   sprite-lamps    the green and red arm status lamps
   icon-chamber    a 3/4 view of the chamber for the item icon
   icon-tube       a 3/4 view of a tube piece for the item icon
+  sprite-pumps    the five pump chambers, each along and across the screen
+  icon-pump       a 3/4 view of one pump chamber (--pump turbo|ion|cryo|tsp|neg)
 
 Each sprite view writes OUT-main.png (the objects), OUT-shadow.png (only their shadow
 on the ground), OUT-glow.png (only the glowing parts: the arm lamps) and OUT.json (where each
@@ -52,7 +54,8 @@ opts = {"view": "sprite-chamber", "out": "//render", "samples": "48"}
 for i in range(0, len(argv) - 1, 2):
     opts[argv[i].lstrip("-")] = argv[i + 1]
 VIEW = opts["view"]
-VIEWS = ("sprite-chamber", "sprite-tubes", "sprite-lamps", "icon-chamber", "icon-tube")
+VIEWS = ("sprite-chamber", "sprite-tubes", "sprite-lamps", "sprite-pumps", "icon-chamber", "icon-tube",
+         "icon-pump")
 if VIEW not in VIEWS:
     sys.exit(f"unknown view {VIEW}; choose one of {', '.join(VIEWS)}")
 
@@ -982,6 +985,470 @@ def build_sprite_chamber():
         chamber_port(angle, shell_y - 0.1, CHAMBER_SIZE / 2 * TILE_Y)
 
 
+# ---------------------------------------------------------------------------
+# Pump chambers
+# ---------------------------------------------------------------------------
+
+# The pump chambers (scripts/vacuum.lua): each is a pump tee in line with the beam
+# tube, 2 tiles along the beam and 3 across, with its pump beside the tube on one side.
+# LIGO's pump tees are 4 ft spools welded into the tube with a side port for the pump
+# (LIGO-M890001 IV.C). One builder per pump, each after its real hardware, on a
+# common station: a pedestal under the tee, a gate valve and gauge on the side port, a
+# plinth under the pump, a control cabinet with its cable tray, and a guard rail.
+#
+# Builders work in a frame with the beam along x and the pump on the +y side; the
+# station turns them round so the pump stands on the near side of the tube.
+PUMP_KINDS = ("turbo", "ion", "cryo", "tsp", "neg")
+PUMP_PAINT = {"turbo": (0.06, 0.2, 0.09), "ion": (0.05, 0.1, 0.25), "cryo": (0.42, 0.42, 0.4),
+              "tsp": (0.3, 0.12, 0.03), "neg": (0.45, 0.3, 0.02)}
+PORT_R = 0.32     # the pump tee's side port
+TEE_R = TUBE_R + 0.12
+TEE_HALF = 0.62   # half length of the tee spool along the beam (4 ft = 1.22 m)
+PORT_END = 0.15   # how far short of the pump's centre line the side port's flange stops
+
+
+def pump_materials(kind):
+    if "pump paint " + kind not in M:
+        M["pump paint " + kind] = gritty("pump paint " + kind, PUMP_PAINT[kind], roughness=0.5, paint=True, wear=0.7)
+    if "frost" not in M:
+        M["frost"] = gritty("frost", (0.78, 0.82, 0.86), metallic=0.1, roughness=0.75, dirt=0.25)
+        M["copper"] = gritty("copper", (0.55, 0.27, 0.12), metallic=1.0, roughness=0.4, dirt=0.4)
+        M["cabinet"] = gritty("cabinet paint", (0.42, 0.42, 0.38), roughness=0.55, paint=True, wear=0.5)
+        M["rail"] = gritty("rail paint", (0.55, 0.42, 0.04), roughness=0.5, paint=True, wear=0.8)
+    return M["pump paint " + kind]
+
+
+# -- Pipework helpers, along the axes ----------------------------------------
+
+def pipe_x(name, x0, x1, y, z, r, mat, verts=32):
+    cyl(name, r, abs(x1 - x0), ((x0 + x1) / 2, y, z), mat, rot=(0, math.pi / 2, 0), verts=verts)
+
+
+def pipe_y(name, y0, y1, x, z, r, mat, verts=32):
+    cyl(name, r, abs(y1 - y0), (x, (y0 + y1) / 2, z), mat, rot=(math.pi / 2, 0, 0), verts=verts)
+
+
+def pipe_z(name, z0, z1, x, y, r, mat, verts=32):
+    cyl(name, r, abs(z1 - z0), (x, y, (z0 + z1) / 2), mat, verts=verts)
+
+
+def elbow(name, loc, r, mat):
+    """A pipe bend at a corner, as a ball a little fatter than the pipe."""
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r * 1.12, location=loc, segments=24, ring_count=12)
+    bpy.context.object.name = name
+    return finish(bpy.context.object, mat, 0.0, smooth=True)
+
+
+def bellows_z(name, z0, z1, x, y, r, mat):
+    """A flexible corrugated hose straight up from z0 to z1: convolutions on a liner."""
+    pipe_z(name + " liner", z0, z1, x, y, r * 0.86, mat, verts=24)
+    n = max(2, int(abs(z1 - z0) / 0.045))
+    for i in range(n + 1):
+        z = z0 + (z1 - z0) * i / n
+        ring(name, r, r * 0.8, 0.022, (x, y, z), mat, verts=24)
+    for z in (z0, z1):
+        ring(name + " cuff", r * 1.25, r * 0.8, 0.05, (x, y, z), M["steel_dark"], verts=24)
+
+
+def bellows_x(name, x0, x1, y, z, r, mat):
+    pipe_x(name + " liner", x0, x1, y, z, r * 0.86, mat, verts=24)
+    n = max(2, int(abs(x1 - x0) / 0.045))
+    for i in range(n + 1):
+        x = x0 + (x1 - x0) * i / n
+        ring(name, r, r * 0.8, 0.022, (x, y, z), mat, rot=(0, math.pi / 2, 0), verts=24)
+    for x in (x0, x1):
+        ring(name + " cuff", r * 1.25, r * 0.8, 0.05, (x, y, z), M["steel_dark"], rot=(0, math.pi / 2, 0), verts=24)
+
+
+def cable_z(x, y, z0, z1, mat=None):
+    pipe_z("cable", z0, z1, x, y, 0.025, mat or M["rubber"], verts=10)
+
+
+# -- The common station --------------------------------------------------------
+
+def side_port(y1):
+    """A horizontal port from the tee out to y1 at beam height, with its gate valve, a
+    gauge head, and a column under it."""
+    y0 = TEE_R - 0.05
+    pipe_y("side port", y0, y1, 0, LINE_Z, PORT_R, M["steel"], verts=48)
+    vy = min(y0 + 0.32, (y0 + y1) / 2)
+    box("gate valve", (0.86, 0.18, 0.86), (0, vy, LINE_Z), M["steel_dark"], bevel=0.02)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            cyl("gate valve bolt", 0.03, 0.22, (sx * 0.36, vy, LINE_Z + sz * 0.36), M["steel_dark"],
+                rot=(math.pi / 2, 0, 0), verts=8)
+    box("valve bonnet", (0.3, 0.16, 0.5), (0, vy, LINE_Z + 0.68), M["steel_dark"], bevel=0.02)
+    cyl("valve actuator", 0.12, 0.4, (0, vy, LINE_Z + 1.12), M["rail"], verts=24)
+    # A gauge head on a short nipple, on top of the port.
+    gy = (vy + y1) / 2 + 0.1
+    pipe_z("gauge nipple", LINE_Z + PORT_R - 0.02, LINE_Z + PORT_R + 0.22, 0.12, gy, 0.05, M["steel"], verts=16)
+    box("gauge head", (0.2, 0.14, 0.24), (0.12, gy, LINE_Z + PORT_R + 0.32), M["steel_dark"], bevel=0.01)
+    cable_z(0.2, gy, DECK, LINE_Z + PORT_R + 0.3)
+    ring("port flange", PORT_R + 0.07, PORT_R - 0.01, 0.05, (0, y1, LINE_Z), M["steel_dark"],
+         rot=(math.pi / 2, 0, 0), verts=48)
+    bolt_circle("port flange", PORT_R + 0.045, 16, (0, y1, LINE_Z), "y", M["steel_dark"], head=0.014, depth=0.07)
+    # A column under the port takes the valve's weight off the tee.
+    col_y = (y0 + vy) / 2 + 0.25
+    box("port column", (0.16, 0.16, LINE_Z - PORT_R - DECK - 0.04), (0, col_y, (LINE_Z - PORT_R + DECK) / 2 - 0.02),
+        M["steel_dark"], bevel=0.008)
+    box("port column cap", (0.36, 0.3, 0.05), (0, col_y, LINE_Z - PORT_R - 0.04), M["steel_dark"], bevel=0.006)
+
+
+def tee_pedestal():
+    """A heavy saddle under the tee: a cradle, a boxed web, and a ribbed base plate."""
+    bottom = LINE_Z - TEE_R
+    box("tee saddle", (0.7, 2 * TEE_R * 0.9, 0.16), (0, 0, bottom - 0.02), M["steel_dark"], bevel=0.01)
+    box("tee pedestal", (0.5, 1.0, bottom - DECK - 0.1), (0, 0, (bottom + DECK) / 2 - 0.05), M["steel_dark"],
+        bevel=0.015)
+    for sx in (-1, 1):
+        box("pedestal rib", (0.05, 1.2, 0.7), (sx * 0.3, 0, DECK + 0.35), M["steel_dark"], bevel=0.005)
+    box("pedestal base", (0.9, 1.4, 0.06), (0, 0, DECK + 0.03), M["steel_dark"], bevel=0.008)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            cyl("pedestal bolt", 0.025, 0.06, (sx * 0.36, sy * 0.58, DECK + 0.08), M["steel_dark"], verts=6)
+
+
+def plinth(x, y, w, d, h):
+    """A braced steel frame from the deck up to height h, with a plate on top."""
+    leg = 0.11
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            lx, ly = x + sx * (w / 2 - leg / 2), y + sy * (d / 2 - leg / 2)
+            box("plinth leg", (leg, leg, h - DECK), (lx, ly, (h + DECK) / 2), M["steel_dark"], bevel=0.006)
+            box("plinth foot", (0.22, 0.22, 0.03), (lx, ly, DECK + 0.015), M["steel_dark"], bevel=0.004)
+    # Cross braces on the two faces along x, and rails round the top and bottom.
+    span = h - DECK - 0.3
+    for sy in (-1, 1):
+        fy = y + sy * (d / 2 - leg / 2)
+        ang = math.atan2(span, w - leg)
+        length = math.hypot(span, w - leg)
+        for s in (-1, 1):
+            box("plinth brace", (length, 0.05, 0.06), (x, fy, DECK + 0.15 + span / 2), M["steel_dark"],
+                rot=(0, s * ang, 0), bevel=0.004)
+        for z in (DECK + 0.12, h - 0.1):
+            box("plinth rail", (w, 0.07, 0.07), (x, fy, z), M["steel_dark"], bevel=0.004)
+    for sx in (-1, 1):
+        for z in (DECK + 0.12, h - 0.1):
+            box("plinth rail", (0.07, d, 0.07), (x + sx * (w / 2 - leg / 2), y, z), M["steel_dark"], bevel=0.004)
+    box("plinth top", (w + 0.06, d + 0.06, 0.07), (x, y, h - 0.035), M["steel_dark"], bevel=0.01)
+
+
+def cabinet(x, y, w=0.62, d=0.42, h=1.5, label_mat=None):
+    """A control cabinet on the deck: doors, louvres, a meter window, a cable gland."""
+    box("cabinet", (w, d, h), (x, y, DECK + h / 2), M["cabinet"], bevel=0.015)
+    box("cabinet plinth", (w + 0.04, d + 0.04, 0.08), (x, y, DECK + 0.04), M["steel_dark"], bevel=0.006)
+    box("cabinet roof", (w + 0.08, d + 0.08, 0.04), (x, y, DECK + h + 0.02), M["steel_dark"], bevel=0.006)
+    # Its doors face out from the tube: towards the camera once the pump is turned round.
+    fy = y + d / 2 + 0.004
+    box("cabinet door seam", (0.01, 0.01, h - 0.15), (x, fy, DECK + h / 2), M["steel_dark"])
+    for i in range(5):
+        box("cabinet louvre", (w * 0.32, 0.012, 0.02), (x - w * 0.22, fy, DECK + 0.25 + i * 0.06), M["steel_dark"])
+    box("cabinet window", (w * 0.3, 0.012, 0.16), (x + w * 0.22, fy, DECK + h * 0.72), label_mat or M["steel_dark"])
+    for sx in (-1, 1):
+        box("cabinet handle", (0.02, 0.03, 0.12), (x + sx * 0.05, fy - 0.01, DECK + h * 0.5), M["steel"])
+    return (x, y, DECK + h)
+
+
+def cable_tray(x0, y0, x1, y1):
+    """A low cable tray on the deck between two points, along x then y."""
+    z = DECK + 0.06
+    if abs(x1 - x0) > 0.01:
+        box("cable tray", (abs(x1 - x0) + 0.12, 0.14, 0.06), ((x0 + x1) / 2, y0, z), M["steel_dark"], bevel=0.004)
+    if abs(y1 - y0) > 0.01:
+        box("cable tray", (0.14, abs(y1 - y0) + 0.12, 0.06), (x1, (y0 + y1) / 2, z), M["steel_dark"], bevel=0.004)
+
+
+def guard_rail(la, lc):
+    """A rail along the station's outer edge, on the pump's side."""
+    y = lc - 0.14
+    xs = [-la + 0.15 + i * (2 * la - 0.3) / 4 for i in range(5)]
+    for x in xs:
+        box("rail post", (0.05, 0.05, 1.0), (x, y, DECK + 0.5), M["rail"], bevel=0.005)
+    for z in (DECK + 0.5, DECK + 0.98):
+        box("rail bar", (2 * la - 0.3, 0.045, 0.045), (0, y, z), M["rail"], bevel=0.005)
+    box("rail toe board", (2 * la - 0.3, 0.02, 0.1), (0, y, DECK + 0.05), M["rail"], bevel=0.003)
+
+
+def backfill_rack(la, lc):
+    """Dry-nitrogen bottles in a rack on the far side of the tube, with their manifold
+    and the backfill line up into the tee. Real tubes are vented with dry nitrogen, not
+    air, so that the walls take up less water. The station's frame is not turned
+    round, so +y is the far side: hidden behind the tube when it runs across the
+    screen, and filling the deck beside it when it runs up the screen."""
+    y = lc - 0.45
+    x0 = -la + 0.45
+    n = 4
+    for i in range(n):
+        x = x0 + i * 0.32
+        cyl("nitrogen bottle", 0.12, 1.3, (x, y, DECK + 0.65), M["rail"], verts=24, bevel=0.01)
+        cyl("bottle shoulder", 0.08, 0.12, (x, y, DECK + 1.36), M["rail"], verts=24)
+        cyl("bottle valve", 0.04, 0.12, (x, y, DECK + 1.48), M["steel"], verts=12)
+    xr = x0 + (n - 1) * 0.16
+    for z in (DECK + 0.5, DECK + 1.05):
+        box("bottle rack", (n * 0.32 + 0.1, 0.05, 0.05), (xr, y + 0.15, z), M["steel_dark"], bevel=0.004)
+    for sx in (-1, 1):
+        box("bottle rack post", (0.05, 0.05, 1.2), (xr + sx * (n * 0.16 + 0.05), y + 0.15, DECK + 0.6),
+            M["steel_dark"], bevel=0.004)
+    zm = DECK + 1.6
+    pipe_x("nitrogen manifold", x0 - 0.05, x0 + (n - 1) * 0.32 + 0.05, y, zm, 0.03, M["steel"], verts=12)
+    xe = x0 + (n - 1) * 0.32 + 0.05
+    elbow("nitrogen elbow", (xe, y, zm), 0.03, M["steel"])
+    yt = TEE_R * 0.7
+    pipe_y("backfill line", y, yt, xe, zm, 0.03, M["steel"], verts=12)
+    elbow("nitrogen elbow", (xe, yt, zm), 0.03, M["steel"])
+    pipe_z("backfill line", zm, LINE_Z - TEE_R * 0.7, xe, yt, 0.03, M["steel"], verts=12)
+    box("backfill valve", (0.1, 0.1, 0.14), (xe, (y + yt) / 2, zm), M["steel_dark"], bevel=0.01)
+
+
+def pump_cart(x, y):
+    """A portable turbo pump cart, parked: a small turbo and its backing pump on a
+    wheeled frame, for pumping down a section by hand after work on it."""
+    box("cart frame", (0.9, 0.55, 0.06), (x, y, DECK + 0.3), M["steel_dark"], bevel=0.006)
+    box("cart shelf", (0.9, 0.55, 0.04), (x, y, DECK + 0.75), M["steel_dark"], bevel=0.006)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box("cart post", (0.04, 0.04, 0.5), (x + sx * 0.42, y + sy * 0.25, DECK + 0.53), M["steel_dark"])
+            cyl("cart wheel", 0.11, 0.06, (x + sx * 0.36, y + sy * 0.3, DECK + 0.11), M["rubber"],
+                rot=(math.pi / 2, 0, 0), verts=20)
+    box("cart backing pump", (0.45, 0.35, 0.3), (x - 0.12, y, DECK + 0.48), M["pump paint turbo"], bevel=0.03)
+    cyl("cart turbo", 0.16, 0.34, (x + 0.2, y, DECK + 0.94), M["pump paint turbo"], verts=32, bevel=0.01)
+    ring("cart turbo flange", 0.2, 0.12, 0.04, (x + 0.2, y, DECK + 1.12), M["steel_dark"], verts=32)
+    pipe_z("cart handle", DECK + 0.3, DECK + 1.25, x - 0.47, y - 0.2, 0.02, M["steel"], verts=10)
+    pipe_z("cart handle", DECK + 0.3, DECK + 1.25, x - 0.47, y + 0.2, 0.02, M["steel"], verts=10)
+    pipe_y("cart handle", y - 0.2, y + 0.2, x - 0.47, DECK + 1.25, 0.02, M["steel"], verts=10)
+
+
+# -- The pumps -----------------------------------------------------------------
+# Each takes the pump's centre line y, the station's half length la and half width lc,
+# and its paint.
+
+def pump_turbo(y, la, lc, paint):
+    """A turbo pumping station: a maglev turbomolecular pump standing on an elbow from
+    the port, backed by a roughing pump on the deck through a foreline (LIGO's roughing
+    sets)."""
+    port_end = y - PORT_END - 0.3
+    side_port(port_end)
+    # Elbow up from the port into the turbo's inlet.
+    pipe_y("turbo nozzle", port_end, y, 0, LINE_Z, PORT_R, M["steel"], verts=48)
+    elbow("turbo elbow", (0, y, LINE_Z), PORT_R, M["steel"])
+    pipe_z("turbo riser", LINE_Z, LINE_Z + 0.5, 0, y, PORT_R, M["steel"], verts=48)
+    ring("turbo inlet flange", 0.44, 0.3, 0.06, (0, y, LINE_Z + 0.52), M["steel_dark"], verts=64)
+    bolt_circle("turbo inlet", 0.4, 12, (0, y, LINE_Z + 0.52), "z", M["steel_dark"], head=0.015, depth=0.08)
+    zb = LINE_Z + 0.9
+    cyl("turbo body", 0.38, 0.7, (0, y, zb), paint, verts=64, bevel=0.01)
+    for a in range(16):   # cooling fins
+        ang = a * math.pi / 8
+        box("turbo fin", (0.03, 0.1, 0.56), (0.41 * math.cos(ang), y + 0.41 * math.sin(ang), zb),
+            M["steel_dark"], rot=(0, 0, ang), bevel=0.003)
+    cyl("turbo base", 0.42, 0.06, (0, y, zb - 0.36), M["steel_dark"], verts=64)
+    cyl("turbo controller", 0.3, 0.22, (0, y, zb + 0.46), M["steel_dark"], verts=48, bevel=0.01)
+    box("turbo controller box", (0.34, 0.2, 0.16), (0, y, zb + 0.65), M["cabinet"], bevel=0.01)
+    # The foreline: out of the turbo's exhaust port near its base, an elbow, and a
+    # bellows down to the roughing pump's inlet.
+    rx, ry = -la + 0.6, y + min(0.65, lc - y - 0.55)
+    ze = zb - 0.22
+    pipe_x("exhaust port", -0.38, -0.55, y, ze, 0.07, M["steel"], verts=20)
+    ring("exhaust flange", 0.1, 0.06, 0.03, (-0.55, y, ze), M["steel_dark"], rot=(0, math.pi / 2, 0), verts=20)
+    bellows_x("foreline", -0.55, rx, y, ze, 0.08, M["steel"])
+    elbow("foreline elbow", (rx, y, ze), 0.08, M["steel"])
+    rough_top = DECK + 0.72
+    if abs(ry - y) > 0.01:
+        pipe_y("foreline jog", y, ry, rx, ze, 0.07, M["steel"], verts=20)
+        elbow("foreline elbow", (rx, ry, ze), 0.08, M["steel"])
+    bellows_z("foreline", rough_top, ze, rx, ry, 0.08, M["steel"])
+    # Roughing pump: a scroll pump on a skid, its motor, the coupling guard, and an
+    # exhaust mist filter.
+    box("roughing skid", (1.2, 0.7, 0.08), (rx + 0.35, ry, DECK + 0.04), M["steel_dark"], bevel=0.008)
+    box("roughing pump", (0.62, 0.6, 0.55), (rx, ry, DECK + 0.08 + 0.275), paint, bevel=0.04)
+    cyl("roughing inlet", 0.1, 0.12, (rx, ry, rough_top - 0.06), M["steel"], verts=20)
+    box("coupling guard", (0.18, 0.4, 0.34), (rx + 0.4, ry, DECK + 0.3), M["rail"], bevel=0.02)
+    cyl("roughing motor", 0.22, 0.48, (rx + 0.73, ry, DECK + 0.3), M["steel_dark"], rot=(0, math.pi / 2, 0),
+        verts=40, bevel=0.01)
+    for i in range(8):
+        ring("motor fin", 0.25, 0.2, 0.02, (rx + 0.55 + i * 0.05, ry, DECK + 0.3), M["steel_dark"],
+             rot=(0, math.pi / 2, 0), verts=40)
+    cyl("mist filter", 0.1, 0.32, (rx - 0.2, ry - 0.22, DECK + 0.8), M["steel"], verts=24)
+    # The controller cabinet in the far corner, with its cables.
+    cx, cy = la - 0.45, lc - 0.55
+    cabinet(cx, cy, label_mat=paint)
+    cable_tray(cx, cy - 0.3, rx + 0.73, ry - 0.45)
+    cable_z(0.3, y + 0.25, DECK, zb + 0.6)
+
+
+def pump_ion(y, la, lc, paint):
+    """A 2500 L/s sputter ion pump: banks of finned pump elements between ferrite magnet
+    blocks, on a plinth at the port, with its high-voltage supply and cable (LIGO's
+    beam-tube pumps, M890001)."""
+    side_port(y - 0.55)
+    plinth(0, y + 0.1, 1.3, 1.0, LINE_Z - 0.56)
+    box("ion pump body", (1.2, 0.88, 1.04), (0, y + 0.1, LINE_Z), M["steel"], bevel=0.02)
+    for i in range(10):
+        box("ion pump fin", (0.025, 0.94, 1.0), (-0.54 + i * 0.12, y + 0.1, LINE_Z), M["steel_dark"], bevel=0.003)
+    for sz in (-1, 1):
+        box("ion pump magnet", (1.26, 0.8, 0.14), (0, y + 0.1, LINE_Z + sz * 0.6), paint, bevel=0.02)
+    for sx in (-1, 1):
+        box("magnet yoke", (0.08, 0.84, 1.36), (sx * 0.64, y + 0.1, LINE_Z), paint, bevel=0.015)
+    cyl("HV feedthrough", 0.06, 0.28, (0.4, y + 0.1, LINE_Z + 0.81), M["rubber"], verts=16)
+    cyl("HV feedthrough", 0.06, 0.28, (-0.4, y + 0.1, LINE_Z + 0.81), M["rubber"], verts=16)
+    # The HV supply, and its cables down to the deck and along the tray.
+    cx, cy = la - 0.45, lc - 0.55
+    cabinet(cx, cy, h=1.3, label_mat=paint)
+    for sx in (-0.4, 0.4):
+        cable_z(sx, y + 0.56, DECK, LINE_Z + 0.9)
+    cable_tray(cx, cy - 0.3, 0.4, y + 0.56)
+
+
+def pump_cryo(y, la, lc, paint):
+    """An 80 K cryopump: cold panels in a horizontal housing at the port, under a
+    liquid-nitrogen reservoir, fed by a frosted transfer line from a storage dewar
+    on the deck (LIGO C960963)."""
+    side_port(y - 0.6)
+    plinth(0, y, 1.1, 1.1, LINE_Z - 0.52)
+    cyl("cryopump housing", 0.52, 1.2, (0, y, LINE_Z), M["steel"], rot=(math.pi / 2, 0, 0), verts=64, bevel=0.01)
+    for dy in (-0.45, 0, 0.45):
+        ring("housing rib", 0.56, 0.5, 0.05, (0, y + dy, LINE_Z), M["steel_dark"], rot=(math.pi / 2, 0, 0), verts=64)
+    cyl("LN2 reservoir", 0.5, 1.1, (0, y, LINE_Z + 1.1), paint, verts=64, bevel=0.02)
+    cyl("reservoir lid", 0.52, 0.08, (0, y, LINE_Z + 1.69), M["steel_dark"], verts=64)
+    ring("frost band", 0.54, 0.49, 0.22, (0, y, LINE_Z + 0.62), M["frost"], verts=64)
+    pipe_z("vent stack", LINE_Z + 1.7, LINE_Z + 2.15, -0.25, y + 0.2, 0.04, M["frost"], verts=12)
+    # The storage dewar on legs in the far corner, and the transfer line.
+    dx, dy = -la + 0.55, lc - 0.6
+    for a in range(3):
+        ang = a * 2 * math.pi / 3 + 0.5
+        box("dewar leg", (0.06, 0.06, 0.6), (dx + 0.32 * math.cos(ang), dy + 0.32 * math.sin(ang), DECK + 0.3),
+            M["steel_dark"], bevel=0.005)
+    cyl("storage dewar", 0.42, 1.5, (dx, dy, DECK + 0.6 + 0.75), M["frost"], verts=48, bevel=0.03)
+    cyl("dewar head", 0.2, 0.15, (dx, dy, DECK + 2.17), M["steel"], verts=24)
+    zt = LINE_Z + 1.4
+    pipe_z("transfer line", DECK + 2.2, zt, dx, dy, 0.05, M["frost"], verts=16)
+    elbow("transfer elbow", (dx, dy, zt), 0.05, M["frost"])
+    pipe_x("transfer line", dx, 0, dy, zt, 0.05, M["frost"], verts=16)
+    elbow("transfer elbow", (0, dy, zt), 0.05, M["frost"])
+    pipe_y("transfer line", y + 0.48, dy, 0, zt, 0.05, M["frost"], verts=16)
+    box("fill valve", (0.16, 0.16, 0.16), (0, (y + 0.5 + dy) / 2, zt), M["frost"], bevel=0.02)
+    cabinet(la - 0.45, lc - 0.55, h=1.2, label_mat=paint)
+
+
+def pump_tsp(y, la, lc, paint):
+    """A titanium sublimation pump: a tall water-jacketed can over the port whose walls
+    take the titanium film, filament feedthroughs and their power leads on top, the
+    small ion pump for the gases titanium does not take, and a chiller for the jacket
+    (Advanced Virgo)."""
+    port_end = y - PORT_END - 0.25
+    side_port(port_end)
+    pipe_y("TSP nozzle", port_end, y, 0, LINE_Z, PORT_R, M["steel"], verts=48)
+    elbow("TSP elbow", (0, y, LINE_Z), PORT_R, M["steel"])
+    plinth(0, y, 1.0, 1.0, LINE_Z - 0.4)
+    cyl("TSP can", 0.44, 1.5, (0, y, LINE_Z + 0.6), M["steel"], verts=64, bevel=0.01)
+    cyl("water jacket", 0.47, 0.9, (0, y, LINE_Z + 0.55), paint, verts=64, fill=False)
+    ring("TSP flange", 0.52, 0.4, 0.06, (0, y, LINE_Z + 1.36), M["steel_dark"], verts=64)
+    bolt_circle("TSP flange", 0.48, 16, (0, y, LINE_Z + 1.36), "z", M["steel_dark"], head=0.015, depth=0.08)
+    for a in range(3):
+        ang = a * 2 * math.pi / 3
+        fx, fy = 0.22 * math.cos(ang), y + 0.22 * math.sin(ang)
+        cyl("filament feedthrough", 0.06, 0.32, (fx, fy, LINE_Z + 1.55), M["copper"], verts=16)
+        cyl("feedthrough insulator", 0.08, 0.08, (fx, fy, LINE_Z + 1.42), M["cabinet"], verts=16)
+    # Cooling water in and out of the jacket, from the chiller.
+    hx, hy = -la + 0.5, lc - 0.55
+    box("chiller", (0.8, 0.55, 0.9), (hx, hy, DECK + 0.45), M["cabinet"], bevel=0.03)
+    for i in range(6):
+        box("chiller grille", (0.6, 0.012, 0.03), (hx, hy + 0.28, DECK + 0.25 + i * 0.09), M["steel_dark"])
+    for k, zz in enumerate((LINE_Z + 0.3, LINE_Z + 0.8)):
+        px = -0.5 - 0.08 * k
+        pipe_x("cooling line", px, -0.47, y, zz, 0.035, M["copper"], verts=12)
+        elbow("cooling elbow", (px, y, zz), 0.035, M["copper"])
+        pipe_z("cooling line", DECK + 0.9, zz, px, y, 0.035, M["copper"], verts=12)
+    cable_tray(hx, hy - 0.3, -0.5, y)
+    # The small ion pump on its own branch of the can.
+    pipe_x("ion branch", 0.44, 0.7, y, LINE_Z + 0.2, 0.08, M["steel"], verts=20)
+    box("small ion pump", (0.4, 0.34, 0.46), (0.9, y, LINE_Z + 0.2), M["steel_dark"], bevel=0.015)
+    for sy in (-1, 1):
+        box("small ion magnet", (0.42, 0.06, 0.38), (0.9, y + sy * 0.2, LINE_Z + 0.2), paint, bevel=0.01)
+    cabinet(la - 0.4, lc - 0.5, w=0.5, h=1.6, label_mat=paint)
+    cable_z(0.25, y + 0.3, DECK, LINE_Z + 1.6)
+
+
+def pump_neg(y, la, lc, paint):
+    """A getter pump: non-evaporable getter cartridges in a flanged body inside their
+    activation heater jacket, with the ion pump beside them and the heater controller
+    (as LIGO runs today, and the Einstein Telescope plans)."""
+    side_port(y - 0.65)
+    plinth(0, y, 1.0, 1.3, LINE_Z - 0.4)
+    cyl("NEG body", 0.36, 1.3, (0, y, LINE_Z), M["steel"], rot=(math.pi / 2, 0, 0), verts=64, bevel=0.01)
+    cyl("heater jacket", 0.4, 0.9, (0, y + 0.05, LINE_Z), paint, rot=(math.pi / 2, 0, 0), verts=64, fill=False)
+    for dy in (-0.3, 0.05, 0.4):
+        ring("jacket strap", 0.42, 0.38, 0.04, (0, y + dy, LINE_Z), M["steel_dark"], rot=(math.pi / 2, 0, 0), verts=64)
+    ring("NEG flange", 0.46, 0.3, 0.06, (0, y + 0.65, LINE_Z), M["steel_dark"], rot=(math.pi / 2, 0, 0), verts=64)
+    bolt_circle("NEG flange", 0.42, 12, (0, y + 0.65, LINE_Z), "y", M["steel_dark"], head=0.015, depth=0.08)
+    cyl("heater feedthrough", 0.06, 0.28, (0, y + 0.75, LINE_Z), M["copper"], rot=(math.pi / 2, 0, 0), verts=16)
+    # The ion pump on top, between its magnets.
+    pipe_z("ion pump neck", LINE_Z + 0.3, LINE_Z + 0.5, 0, y - 0.1, 0.1, M["steel"], verts=20)
+    box("ion pump body", (0.6, 0.44, 0.6), (0, y - 0.1, LINE_Z + 0.8), M["steel_dark"], bevel=0.015)
+    for i in range(5):
+        box("ion pump fin", (0.02, 0.48, 0.56), (-0.24 + i * 0.12, y - 0.1, LINE_Z + 0.8), M["steel"], bevel=0.002)
+    for sx in (-1, 1):
+        box("ion pump magnet", (0.09, 0.46, 0.56), (sx * 0.35, y - 0.1, LINE_Z + 0.8), paint, bevel=0.01)
+    # Heater controller and ion pump supply, and the heater's cable.
+    cx, cy = la - 0.45, lc - 0.55
+    cabinet(cx, cy, label_mat=paint)
+    cabinet(-la + 0.45, lc - 0.5, w=0.5, d=0.38, h=1.1, label_mat=paint)
+    cable_z(0, y + 0.88, DECK, LINE_Z)
+    cable_tray(cx, cy - 0.3, 0, y + 0.88)
+
+
+PUMP_BUILDERS = {"turbo": pump_turbo, "ion": pump_ion, "cryo": pump_cryo, "tsp": pump_tsp, "neg": pump_neg}
+
+
+def pump_station(kind, d):
+    """A pump chamber with its beam along d (right or up): deck, tube, tee, pump."""
+    paint = pump_materials(kind)
+    la = 2 * HALF[d]                                  # half its length along the beam
+    lc = 1.5 * (TILE_Y if d == "right" else TILE_X)   # half its width across
+
+    def build():
+        box("pump deck", (2 * la - 0.12, 2 * lc - 0.12, DECK), (0, 0, DECK / 2), M["deck"], bevel=0.02)
+        e = 0.22
+        for sy in (-1, 1):
+            box("pump deck edge", (2 * la - 0.12, e, 0.012), (0, sy * (lc - 0.06 - e / 2), DECK + 0.006),
+                M["hazard"], bevel=0.003)
+        tube_run(-la - PAD, la + PAD)
+        for x in (-la, la):
+            stiffener(x)
+        cyl("pump tee", TEE_R, 2 * TEE_HALF, (0, 0, LINE_Z), M["steel"], rot=(0, math.pi / 2, 0), verts=96)
+        for x in (-TEE_HALF, TEE_HALF):
+            ring("tee flange", TEE_R + 0.08, TUBE_R - 0.01, 0.06, (x, 0, LINE_Z), M["steel_dark"],
+                 rot=(0, math.pi / 2, 0), verts=96)
+            bolt_circle("tee flange", TEE_R + 0.05, 32, (x, 0, LINE_Z), "x", M["steel_dark"], head=0.014,
+                        depth=0.09)
+        for dz in (-0.35, 0.35):   # stiffening ribs round the tee
+            ring("tee rib", TEE_R + 0.04, TEE_R - 0.01, 0.05, (dz, 0, LINE_Z), M["steel"],
+                 rot=(0, math.pi / 2, 0), verts=96)
+        tee_pedestal()
+        if d == "up":
+            # The far side shows only when the tube runs up the screen; across it, the
+            # tube hides the deck behind it and anything tall pokes out over the top.
+            pump_materials("turbo")
+            backfill_rack(la, lc)
+            pump_cart(la * 0.45, lc - 0.7)
+        for x in (-la + 0.45, la - 0.45):
+            tube_support(x)
+        # The pump stands on the near side of the tube, over its deck: on the far side
+        # the 45-degree view would lift it clear of the deck. Built on +y, turned round.
+        y = min(lc - 0.85, 2.1)
+        pump = new_objects(lambda: (PUMP_BUILDERS[kind](y, la, lc, paint), guard_rail(la, lc)))
+        transform(pump, math.pi)
+    along(d, build)
+
+
+def pump_cells():
+    """Every pump kind in both orientations, laid out apart in one scene."""
+    cells = []
+    for i, kind in enumerate(PUMP_KINDS):
+        for j, (orient, d) in enumerate((("horizontal", "right"), ("vertical", "up"))):
+            cells.append((f"{kind}_{orient}", kind, d, (j * 6 * TILE_X, i * 7 * TILE_Y)))
+    return cells
+
+
 def screen_frame(objs, margin=0.12):
     """The screen rectangle (x0, x1, u0, u1) in metres that holds objs and their shadows,
     where u = (y + z) / sqrt(2) is screen-up."""
@@ -1140,6 +1607,26 @@ def build_sprites():
             info["cells"]["lamp_" + colour] = {
                 "offset": list(offset), "frame": (f[0] - offset[0], f[1] - offset[0], f[2], f[3]),
                 "light": [g.x, (g.y + g.z) / math.sqrt(2)]}
+    elif VIEW == "sprite-pumps":
+        only = opts.get("only")
+        for name, kind, d, offset in pump_cells():
+            if only and kind != only:
+                continue
+            objs = new_objects(lambda: pump_station(kind, d))
+            transform(objs, 0.0, (offset[0], offset[1], 0))
+            f = screen_frame(objs)
+            su = offset[1] / math.sqrt(2)
+            for o in objs:
+                o.visible_glossy = False
+                o.visible_diffuse = False
+            info["cells"][name] = {"offset": [offset[0], su],
+                                   "frame": (f[0] - offset[0], f[1] - offset[0], f[2] - su, f[3] - su)}
+    elif VIEW == "icon-pump":
+        # Framed on the pump and its tee, so the pump reads at 64 px; the tube and deck
+        # run out of the frame.
+        objs = new_objects(lambda: pump_station(opts.get("pump", "ion"), "right"))
+        icon_camera([o for o in objs if not o.name.startswith(("pump deck", "beam tube", "stiffener",
+                                                                 "cradle", "sliding", "support", "anchor"))])
     elif VIEW == "icon-chamber":
         icon_camera(new_objects(build_sprite_chamber))
     elif VIEW == "icon-tube":
@@ -1204,7 +1691,7 @@ def setup_render():
     # gets an area light placed for it. The tubes and lamps, whose variants sit side by
     # side in one scene, get a directional light from the same side, so that each
     # variant is lit alike wherever it sits.
-    if VIEW in ("sprite-tubes", "sprite-lamps") and opts.get("fill") != "area":
+    if VIEW in ("sprite-tubes", "sprite-lamps", "sprite-pumps") and opts.get("fill") != "area":
         fill_data = bpy.data.lights.new("fill", "SUN")
         fill_data.energy = float(opts.get("fill", FILL_SUN))
         fill_data.angle = math.radians(30)
@@ -1223,7 +1710,12 @@ def setup_render():
     scene.cycles.use_denoising = True
     try:
         prefs = bpy.context.preferences.addons["cycles"].preferences
-        prefs.compute_device_type = "METAL"
+        for kind in ("METAL", "OPTIX", "CUDA", "HIP", "ONEAPI"):
+            try:
+                prefs.compute_device_type = kind
+                break
+            except TypeError:
+                continue
         prefs.get_devices()
         for d in prefs.devices:
             d.use = True
