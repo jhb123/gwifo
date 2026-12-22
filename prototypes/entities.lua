@@ -70,6 +70,12 @@ tube.icons = data.raw.item["gw-beam-tube"].icons
 tube.icon = nil
 tube.minable = {mining_time = 0.2, result = "gw-beam-tube"}
 tube.max_health = 200
+-- The tube is drawn about 3 m up, so on screen it sits 1 to 1.75 tiles north of its
+-- tile. Stretch the selection box north over it, so that clicking the tube selects it.
+-- A lower priority lets anything else whose box overlaps, such as a pump beside the
+-- arm or the chamber at its end, win there.
+tube.selection_box = {{-0.5, -1.75}, {0.5, 0.5}}
+tube.selection_priority = 49
 -- Pipelines longer than the default extent (320 tiles) show "over-extended".
 -- Arms can be 2000 tubes, and tubes never carry fluid, so lift the limit.
 tube.fluid_box.max_pipeline_extent = 100000
@@ -155,12 +161,13 @@ local recorder = chamber("gw-data-recorder", {0.8, 0.6, 1.0}, 16, 1)
 -- tube's top; the light offsets put the glow on the glass.
 local lamps = {}
 local lamp_offsets = {}
-for _, colour in pairs({"green", "red"}) do
+-- The off lamp is what a flashing red lamp shows between flashes; it does not glow.
+for _, colour in pairs({"green", "red", "off"}) do
   local d = sprite_data.lamps["lamp_" .. colour]
   table.insert(lamps, {
     type = "sprite",
     name = "gw-arm-lamp-" .. colour,
-    layers = {layer(d.main), layer(d.glow, "glow")},
+    layers = d.glow and {layer(d.main), layer(d.glow, "glow")} or {layer(d.main)},
     flags = {"no-crop"}
   })
   lamp_offsets[colour] = d.light_offset

@@ -5,93 +5,93 @@ return {
     ["corner_down_left"] = {
       ["main"] = {
         ["filename"] = "graphics/entity/beam-tube/corner-down-left.png",
-        ["height"] = 138,
-        ["shift"] = {-0.0391, -0.75},
-        ["width"] = 65
+        ["height"] = 134,
+        ["shift"] = {-0.0469, -0.7187},
+        ["width"] = 62
       },
       ["shadow"] = {
         ["filename"] = "graphics/entity/beam-tube/corner-down-left-shadow.png",
         ["height"] = 86,
-        ["shift"] = {0.9297, 0.4844},
-        ["width"] = 177
+        ["shift"] = {0.9062, 0.4844},
+        ["width"] = 174
       }
     },
     ["corner_down_right"] = {
       ["main"] = {
         ["filename"] = "graphics/entity/beam-tube/corner-down-right.png",
-        ["height"] = 137,
-        ["shift"] = {0.0391, -0.7578},
-        ["width"] = 65
+        ["height"] = 134,
+        ["shift"] = {0.0469, -0.7187},
+        ["width"] = 62
       },
       ["shadow"] = {
         ["filename"] = "graphics/entity/beam-tube/corner-down-right-shadow.png",
         ["height"] = 86,
-        ["shift"] = {1.1875, 0.4844},
-        ["width"] = 180
+        ["shift"] = {1.1797, 0.4844},
+        ["width"] = 179
       }
     },
     ["corner_up_left"] = {
       ["main"] = {
         ["filename"] = "graphics/entity/beam-tube/corner-up-left.png",
         ["height"] = 152,
-        ["shift"] = {-0.0391, -1.0},
-        ["width"] = 65
+        ["shift"] = {-0.0469, -1.0},
+        ["width"] = 62
       },
       ["shadow"] = {
         ["filename"] = "graphics/entity/beam-tube/corner-up-left-shadow.png",
-        ["height"] = 77,
-        ["shift"] = {0.9297, 0.2578},
-        ["width"] = 177
+        ["height"] = 76,
+        ["shift"] = {0.9062, 0.25},
+        ["width"] = 174
       }
     },
     ["corner_up_right"] = {
       ["main"] = {
         ["filename"] = "graphics/entity/beam-tube/corner-up-right.png",
         ["height"] = 152,
-        ["shift"] = {0.0391, -1.0},
-        ["width"] = 65
+        ["shift"] = {0.0469, -1.0},
+        ["width"] = 62
       },
       ["shadow"] = {
         ["filename"] = "graphics/entity/beam-tube/corner-up-right-shadow.png",
         ["height"] = 83,
-        ["shift"] = {1.1875, 0.3203},
-        ["width"] = 180
+        ["shift"] = {1.1797, 0.3047},
+        ["width"] = 179
       }
     },
     ["cross"] = {
       ["main"] = {
         ["filename"] = "graphics/entity/beam-tube/cross.png",
-        ["height"] = 155,
-        ["shift"] = {-0.0, -0.9453},
-        ["width"] = 66
+        ["height"] = 92,
+        ["shift"] = {-0.0, -1.4688},
+        ["width"] = 68
       },
       ["shadow"] = {
         ["filename"] = "graphics/entity/beam-tube/cross-shadow.png",
-        ["height"] = 90,
-        ["shift"] = {1.2187, 0.4375},
-        ["width"] = 172
+        ["height"] = 92,
+        ["shift"] = {1.2266, 0.4531},
+        ["width"] = 173
       }
     },
     ["ending_down"] = {
       ["main"] = {
         ["filename"] = "graphics/entity/beam-tube/ending-down.png",
-        ["height"] = 146,
-        ["shift"] = {0.0, -1.0469},
+        ["height"] = 92,
+        ["shift"] = {0.0, -1.4688},
         ["width"] = 60
       },
       ["shadow"] = {
         ["filename"] = "graphics/entity/beam-tube/ending-down-shadow.png",
-        ["height"] = 83,
-        ["shift"] = {0.9766, 0.4922},
-        ["width"] = 171
+        ["height"] = 85,
+        ["shift"] = {0.9609, 0.4922},
+        ["width"] = 173
       }
     },
     ["ending_left"] = {
       ["main"] = {
         ["filename"] = "graphics/entity/beam-tube/ending-left.png",
         ["height"] = 134,
-        ["shift"] = {0.0156, -0.7812},
-        ["width"] = 68
+        ["shift"] = {0.0078, -0.7812},
+        ["width"] = 69
       },
       ["shadow"] = {
         ["filename"] = "graphics/entity/beam-tube/ending-left-shadow.png",
@@ -104,27 +104,27 @@ return {
       ["main"] = {
         ["filename"] = "graphics/entity/beam-tube/ending-right.png",
         ["height"] = 134,
-        ["shift"] = {-0.0156, -0.7812},
-        ["width"] = 68
+        ["shift"] = {-0.0078, -0.7812},
+        ["width"] = 69
       },
       ["shadow"] = {
         ["filename"] = "graphics/entity/beam-tube/ending-right-shadow.png",
-        ["height"] = 72,
-        ["shift"] = {1.2109, 0.2969},
-        ["width"] = 171
+        ["height"] = 80,
+        ["shift"] = {1.2266, 0.3594},
+        ["width"] = 173
       }
     },
     ["ending_up"] = {
       ["main"] = {
         ["filename"] = "graphics/entity/beam-tube/ending-up.png",
-        ["height"] = 144,
-        ["shift"] = {0.0, -1.0312},
+        ["height"] = 146,
+        ["shift"] = {0.0, -1.0469},
         ["width"] = 60
       },
       ["shadow"] = {
         ["filename"] = "graphics/entity/beam-tube/ending-up-shadow.png",
-        ["height"] = 84,
-        ["shift"] = {0.9766, 0.5},
+        ["height"] = 85,
+        ["shift"] = {0.9766, 0.4922},
         ["width"] = 171
       }
     },
@@ -133,27 +133,27 @@ return {
         ["filename"] = "graphics/entity/beam-tube/straight-horizontal.png",
         ["height"] = 130,
         ["shift"] = {0.0, -0.75},
-        ["width"] = 66
+        ["width"] = 68
       },
       ["shadow"] = {
         ["filename"] = "graphics/entity/beam-tube/straight-horizontal-shadow.png",
         ["height"] = 71,
-        ["shift"] = {1.2109, 0.2891},
-        ["width"] = 171
+        ["shift"] = {1.2266, 0.2891},
+        ["width"] = 173
       }
     },
     ["straight_vertical"] = {
       ["main"] = {
         ["filename"] = "graphics/entity/beam-tube/straight-vertical.png",
-        ["height"] = 144,
-        ["shift"] = {-0.0, -1.0312},
+        ["height"] = 92,
+        ["shift"] = {-0.0, -1.4688},
         ["width"] = 56
       },
       ["shadow"] = {
         ["filename"] = "graphics/entity/beam-tube/straight-vertical-shadow.png",
-        ["height"] = 83,
-        ["shift"] = {0.9531, 0.4922},
-        ["width"] = 168
+        ["height"] = 85,
+        ["shift"] = {0.9375, 0.4922},
+        ["width"] = 170
       }
     },
     ["straight_vertical_single"] = {
@@ -166,64 +166,64 @@ return {
       ["shadow"] = {
         ["filename"] = "graphics/entity/beam-tube/straight-vertical-single-shadow.png",
         ["height"] = 66,
-        ["shift"] = {0.9766, 0.4219},
-        ["width"] = 171
+        ["shift"] = {0.9609, 0.4219},
+        ["width"] = 173
       }
     },
     ["t_down"] = {
       ["main"] = {
         ["filename"] = "graphics/entity/beam-tube/t-down.png",
-        ["height"] = 135,
-        ["shift"] = {0.0, -0.7891},
-        ["width"] = 66
+        ["height"] = 70,
+        ["shift"] = {0.0, -1.2969},
+        ["width"] = 68
       },
       ["shadow"] = {
         ["filename"] = "graphics/entity/beam-tube/t-down-shadow.png",
-        ["height"] = 90,
-        ["shift"] = {1.2188, 0.4375},
-        ["width"] = 172
+        ["height"] = 91,
+        ["shift"] = {1.2266, 0.4453},
+        ["width"] = 173
       }
     },
     ["t_left"] = {
       ["main"] = {
         ["filename"] = "graphics/entity/beam-tube/t-left.png",
-        ["height"] = 155,
-        ["shift"] = {-0.0156, -0.9453},
-        ["width"] = 64
+        ["height"] = 92,
+        ["shift"] = {-0.0234, -1.4688},
+        ["width"] = 65
       },
       ["shadow"] = {
         ["filename"] = "graphics/entity/beam-tube/t-left-shadow.png",
-        ["height"] = 90,
-        ["shift"] = {1.1094, 0.4375},
+        ["height"] = 91,
+        ["shift"] = {1.1094, 0.4453},
         ["width"] = 158
       }
     },
     ["t_right"] = {
       ["main"] = {
         ["filename"] = "graphics/entity/beam-tube/t-right.png",
-        ["height"] = 155,
-        ["shift"] = {0.0156, -0.9453},
-        ["width"] = 64
+        ["height"] = 92,
+        ["shift"] = {0.0234, -1.4688},
+        ["width"] = 65
       },
       ["shadow"] = {
         ["filename"] = "graphics/entity/beam-tube/t-right-shadow.png",
-        ["height"] = 90,
-        ["shift"] = {1.2188, 0.4375},
-        ["width"] = 172
+        ["height"] = 91,
+        ["shift"] = {1.2266, 0.4453},
+        ["width"] = 173
       }
     },
     ["t_up"] = {
       ["main"] = {
         ["filename"] = "graphics/entity/beam-tube/t-up.png",
-        ["height"] = 155,
-        ["shift"] = {-0.0, -0.9453},
-        ["width"] = 66
+        ["height"] = 157,
+        ["shift"] = {-0.0, -0.9609},
+        ["width"] = 68
       },
       ["shadow"] = {
         ["filename"] = "graphics/entity/beam-tube/t-up-shadow.png",
-        ["height"] = 73,
-        ["shift"] = {1.2187, 0.3047},
-        ["width"] = 172
+        ["height"] = 81,
+        ["shift"] = {1.2266, 0.3672},
+        ["width"] = 173
       }
     }
   },
@@ -252,6 +252,15 @@ return {
       ["light_offset"] = {0.0, -1.8075},
       ["main"] = {
         ["filename"] = "graphics/entity/beam-tube/lamp-green.png",
+        ["height"] = 32,
+        ["shift"] = {0.0, -1.7344},
+        ["width"] = 20
+      }
+    },
+    ["lamp_off"] = {
+      ["light_offset"] = {0.0, -1.8075},
+      ["main"] = {
+        ["filename"] = "graphics/entity/beam-tube/lamp-off.png",
         ["height"] = 32,
         ["shift"] = {0.0, -1.7344},
         ["width"] = 20

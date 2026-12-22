@@ -104,11 +104,14 @@ for name, cell in info["cells"].items():
     base = f"graphics/entity/beam-tube/{name.replace('_', '-')}"
     m = cut(info, main, cell["frame"], cell["offset"], os.path.join(mod_root, base + ".png"))
     m["filename"] = base + ".png"
-    g = cut(info, glow, cell["frame"], cell["offset"], os.path.join(mod_root, base + "-glow.png"))
-    g["filename"] = base + "-glow.png"
     lx, lu = cell["light"]
-    data["lamps"][name] = {"main": m, "glow": g,
+    data["lamps"][name] = {"main": m,
                            "light_offset": [round(lx / info["tile"], 4), round(-lu / info["tile"], 4)]}
+    # The off lamp does not glow.
+    if name != "lamp_off":
+        g = cut(info, glow, cell["frame"], cell["offset"], os.path.join(mod_root, base + "-glow.png"))
+        g["filename"] = base + "-glow.png"
+        data["lamps"][name]["glow"] = g
 
 for stem, entity in (("icon-chamber-blue", "vertex-chamber"), ("icon-chamber-yellow", "end-station"),
                      ("icon-tube", "beam-tube")):
