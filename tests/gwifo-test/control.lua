@@ -258,6 +258,10 @@ script.on_event(defines.events.on_tick, function(e)
       pcall(game.take_screenshot, {surface = game.surfaces[1], position = {x = vx + 3, y = vy + 2},
         resolution = {1600, 1000}, zoom = 1.6, path = "gwifo/vertex.png", show_gui = false,
         daytime = 0})
+      -- The same at midnight, for the chamber's lights and the arm lamps.
+      pcall(game.take_screenshot, {surface = game.surfaces[1], position = {x = vx + 3, y = vy + 2},
+        resolution = {1600, 1000}, zoom = 1.6, path = "gwifo/vertex-night.png", show_gui = false,
+        daytime = 0.5})
       -- The end of the east arm.
       pcall(game.take_screenshot, {surface = game.surfaces[1], position = {x = vx + ARM_TUBES - 4, y = vy + 1},
         resolution = {1600, 1000}, zoom = 1.6, path = "gwifo/end-station.png", show_gui = false,

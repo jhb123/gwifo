@@ -1,7 +1,12 @@
--- Items. Placeholder art: tinted base-game icons.
+-- Items. Placeholder art, tinted base-game icons, except where own_icon is used.
 
 local function icon(path, tint)
   return {{icon = "__base__/graphics/icons/" .. path, icon_size = 64, tint = tint}}
+end
+
+-- Rendered in Blender (art/ham-chamber).
+local function own_icon(name)
+  return {{icon = "__gwifo__/graphics/icons/" .. name .. ".png", icon_size = 64}}
 end
 
 data:extend({
@@ -15,7 +20,7 @@ data:extend({
   -- Placeable parts
   {
     type = "item", name = "gw-beam-tube",
-    icons = icon("pipe.png", {0.75, 0.85, 1.0}),
+    icons = own_icon("beam-tube"),
     subgroup = "gw-interferometer", order = "a[beam-tube]",
     place_result = "gw-beam-tube", stack_size = 100
   },
@@ -33,13 +38,13 @@ data:extend({
   },
   {
     type = "item", name = "gw-vertex-chamber",
-    icons = icon("steel-chest.png", {0.6, 1.0, 0.7}),
+    icons = own_icon("vertex-chamber"),
     subgroup = "gw-interferometer", order = "d[vertex-chamber]",
     place_result = "gw-vertex-chamber", stack_size = 10
   },
   {
     type = "item", name = "gw-end-station",
-    icons = icon("steel-chest.png", {1.0, 0.9, 0.5}),
+    icons = own_icon("end-station"),
     subgroup = "gw-interferometer", order = "e[end-station]",
     place_result = "gw-end-station", stack_size = 10
   },

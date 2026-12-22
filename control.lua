@@ -32,6 +32,8 @@ local UPDATE_TICKS = 60
 local DT = UPDATE_TICKS / 60
 
 local MIN_ARM_TUBES = 8
+-- From a chamber's centre to the centre of the first tile outside it: 3 for 5x5.
+local REACH = (prototypes.entity["gw-vertex-chamber"].tile_width + 1) / 2
 local MAX_ARM_TUBES = 2000      -- 40 km at 20 m a tile: Cosmic Explorer
 local ATMOSPHERE = 760          -- Torr
 local LOCK_PRESSURE = 1e-6      -- Torr; above this, residual gas spoils the fringe
@@ -122,7 +124,7 @@ end
 -- look for an end station centred on the axis just past the last tube.
 local function scan_arm(vertex, d)
   local surface = vertex.surface
-  local p = {x = vertex.position.x + 2 * d.x, y = vertex.position.y + 2 * d.y}
+  local p = {x = vertex.position.x + REACH * d.x, y = vertex.position.y + REACH * d.y}
   local n = 0
   while n < MAX_ARM_TUBES and surface.find_entity("gw-beam-tube", p) do
     n = n + 1
@@ -131,14 +133,15 @@ local function scan_arm(vertex, d)
   if n == 0 then return nil end
 
   local arm = {tubes = n}
-  local centre = {x = p.x + d.x, y = p.y + d.y}
-  for _, es in pairs(surface.find_entities_filtered{name = "gw-end-station", area = tile_area(p)}) do
+  -- p is one past the last tube; the end station's centre is REACH past the last tube.
+  local centre = {x = p.x + (REACH - 1) * d.x, y = p.y + (REACH - 1) * d.y}
+  for _, es in pairs(surface.find_entities_filtered{name = "gw-end-station", area = tile_area(centre)}) do
     if math.abs(es.position.x - centre.x) < 0.1 and math.abs(es.position.y - centre.y) < 0.1 then
       arm.end_station = es
     end
   end
-  arm.length = n + 3  -- centre of vertex to centre of end station, in tiles
-  local first = {x = vertex.position.x + 2 * d.x, y = vertex.position.y + 2 * d.y}
+  arm.length = n + 2 * REACH - 1  -- centre of vertex to centre of end station, in tiles
+  local first = {x = vertex.position.x + REACH * d.x, y = vertex.position.y + REACH * d.y}
   local last = {x = p.x - d.x, y = p.y - d.y}
   arm.pump_area = {
     {math.min(first.x, last.x) - 2.5, math.min(first.y, last.y) - 2.5},
@@ -237,8 +240,8 @@ local function evaluate(v)
 
   -- Laser
   local near = {
-    {vertex.position.x - 4.5, vertex.position.y - 4.5},
-    {vertex.position.x + 4.5, vertex.position.y + 4.5},
+    {vertex.position.x - REACH - 2.5, vertex.position.y - REACH - 2.5},
+    {vertex.position.x + REACH + 2.5, vertex.position.y + REACH + 2.5},
   }
   local laser_power = 0
   for _, l in pairs(surface.find_entities_filtered{name = "gw-laser", area = near}) do
@@ -415,17 +418,52 @@ end
 -- Visuals
 ------------------------------------------------------------------------------
 
-local function draw_beams(v, ev)
+-- Status lamps on top of the beam tubes: steady green while the detector is locked,
+-- flashing red while it is not. One every LAMP_SPACING tubes, and on the first and
+-- last tube of each arm.
+local LAMP_SPACING = 10
+local LAMP_OFFSETS = prototypes.mod_data["gw-lamp-offsets"].data
+local LAMP_COLOURS = {green = {0.2, 1, 0.3}, red = {1, 0.15, 0.1}}
+
+local function clear_lamps(v)
+  for _, obj in pairs(v.lamps and v.lamps.objects or {}) do
+    if obj.valid then obj.destroy() end
+  end
+  v.lamps = nil
+end
+
+local function update_lamps(v, ev)
   local vertex = v.entity
-  for _, arm in pairs(ev.arms) do
-    rendering.draw_line{
-      surface = vertex.surface,
-      from = vertex,
-      to = arm.end_station,
-      color = {0.2, 1, 0.3, 0.5},
-      width = 3,
-      time_to_live = UPDATE_TICKS + 2,
-    }
+  local colour = v.locked and "green" or "red"
+  local key = colour
+  for _, arm in pairs(ev.arms) do key = key .. ";" .. arm.dir .. ":" .. arm.tubes end
+  if not (v.lamps and v.lamps.key == key) then
+    clear_lamps(v)
+    local objects = {}
+    for _, arm in pairs(ev.arms) do
+      local d = DIRS[arm.dir]
+      for k = 0, arm.tubes - 1 do
+        if k == 0 or k == arm.tubes - 1 or k % LAMP_SPACING == math.floor(LAMP_SPACING / 2) then
+          local p = {x = vertex.position.x + (REACH + k) * d.x, y = vertex.position.y + (REACH + k) * d.y}
+          local tube = vertex.surface.find_entity("gw-beam-tube", p)
+          if tube then
+            table.insert(objects, rendering.draw_sprite{
+              sprite = "gw-arm-lamp-" .. colour, target = tube, surface = vertex.surface,
+              render_layer = "higher-object-under"})
+            table.insert(objects, rendering.draw_light{
+              sprite = "utility/light_small", target = {entity = tube, offset = LAMP_OFFSETS[colour]},
+              surface = vertex.surface, color = LAMP_COLOURS[colour], intensity = 0.9, scale = 0.7,
+              minimum_darkness = 0.2})
+          end
+        end
+      end
+    end
+    v.lamps = {key = key, objects = objects}
+  end
+  -- Red lamps flash, a second on and a second off.
+  local on = colour == "green" or math.floor(game.tick / UPDATE_TICKS) % 2 == 0
+  for _, obj in pairs(v.lamps.objects) do
+    if obj.valid then obj.visible = on end
   end
 end
 
@@ -594,6 +632,7 @@ local function update()
   local best_range = {}
   for id, v in pairs(storage.vertices) do
     if not v.entity.valid then
+      clear_lamps(v)
       Plot.clear(id)
       Env.remove_vertex(id)
       storage.vertices[id] = nil
@@ -623,13 +662,15 @@ local function update()
           v.relock_until = game.tick + RELOCK_TICKS
           force.print({"gw.pi-lock-loss", gps(v.entity)})
         else
-          draw_beams(v, ev)
           if math.random() < 1 - math.exp(-ev.rate * DT) then detect(v, ev) end
           integrate_pulsar(v, ev)
           best_range[force.index] = math.max(best_range[force.index] or 0, ev.range)
         end
       end
     end
+  end
+  for _, v in pairs(storage.vertices) do
+    if v.entity.valid and v.last then update_lamps(v, v.last) end
   end
   Env.expire_transients()
   for _, force in pairs(game.forces) do
@@ -691,14 +732,15 @@ local function build_demo(surface, origin, force, arm_tubes)
 
   local vertex = make("gw-vertex-chamber", O.x, O.y)
   for i = 1, arm_tubes do
-    make("gw-beam-tube", O.x + 1 + i, O.y)   -- east arm
-    make("gw-beam-tube", O.x, O.y + 1 + i)   -- south arm
+    make("gw-beam-tube", O.x + REACH - 1 + i, O.y)   -- east arm
+    make("gw-beam-tube", O.x, O.y + REACH - 1 + i)   -- south arm
   end
-  local east = make("gw-end-station", O.x + arm_tubes + 3, O.y)
-  local south = make("gw-end-station", O.x, O.y + arm_tubes + 3)
+  local east = make("gw-end-station", O.x + arm_tubes + 2 * REACH - 1, O.y)
+  local south = make("gw-end-station", O.x, O.y + arm_tubes + 2 * REACH - 1)
 
-  make("gw-laser", cx - 2, cy)
-  make("gw-data-recorder", O.x, O.y - 2)
+  make("gw-laser", cx - REACH, cy)
+  -- South-west of the vertex: the chamber's gantry would hide it to the north.
+  make("gw-data-recorder", O.x - REACH, O.y + REACH)
 
   -- Vacuum pumps every 10 tiles, beside each arm.
   for i = 6, arm_tubes, 10 do
@@ -707,8 +749,8 @@ local function build_demo(surface, origin, force, arm_tubes)
   end
 
   -- Power: an infinite source and two chains of substations.
-  make("electric-energy-interface", cx - 4, cy - 3)
-  local hub = make("substation", cx - 2, cy - 3)
+  make("electric-energy-interface", cx - 7, cy + 4)
+  local hub = make("substation", cx - 5, cy + 4)
   local function chain(points)
     local prev = hub
     for _, pt in ipairs(points) do

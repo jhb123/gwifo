@@ -17,6 +17,8 @@ root := justfile_directory()
 build := root / ".build"
 version := `sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' info.json`
 mod_name := `sed -n 's/.*"name": *"\([^"]*\)".*/\1/p' info.json`
+# Blender, for just render-art. Set BLENDER to its executable to use another copy.
+blender := env("BLENDER", `for b in /Applications/Blender.app/Contents/MacOS/Blender "$HOME/Applications/Blender.app/Contents/MacOS/Blender"; do if [ -x "$b" ]; then echo "$b"; exit 0; fi; done; command -v blender || true`)
 # The Lua interpreter winget installs on Windows, if lua is not on the PATH.
 lua := if os() == "windows" { `command -v lua || echo "$LOCALAPPDATA/Programs/Lua/bin/lua.exe"` } else { "lua" }
 
@@ -39,6 +41,7 @@ doctor:
     fi
     if [ -d "{{mods_dir}}" ]; then echo "ok      mods folder: {{mods_dir}}"; else echo "note    no mods folder yet; start the game once, or run just link to create it"; fi
     if [ -x "{{lua}}" ] || command -v "{{lua}}" > /dev/null; then echo "ok      lua, for just calibrate"; else echo "note    lua missing, needed only for just calibrate: brew install lua, or winget install DEVCOM.Lua"; fi
+    if [ -n "{{blender}}" ]; then echo "ok      Blender, for just render-art"; else echo "note    Blender missing, needed only for just render-art: brew install --cask blender"; fi
     if command -v harper-cli > /dev/null; then echo "ok      harper-cli, for just lint-docs"; else echo "note    harper-cli missing, needed only for just lint-docs: cargo install harper-cli"; fi
     exit $status
 
@@ -151,6 +154,25 @@ calibrate-env: _lua
 sprites: check
     @grep -oh "gw-sprite.*" "{{build}}/create.log" "{{build}}/write/factorio-current.log" | sort -u
 
+# Render the beam tube, chamber and icon art in Blender, and rebuild graphics/ and prototypes/sprite_data.lua (several minutes)
+render-art samples="48":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    [ -n "{{blender}}" ] || { echo "Blender not found: brew install --cask blender, or set BLENDER to its executable"; exit 1; }
+    out="{{build}}/sprites"
+    mkdir -p "$out"
+    model="{{root}}/art/ham-chamber/ham_chamber.py"
+    render() { echo "rendering $1"; "{{blender}}" -b -P "$model" -- --view "$2" --out "$out/$1" --samples {{samples}} "${@:3}" > "$out/$1.log" 2>&1 \
+        || { tail -20 "$out/$1.log"; exit 1; }; }
+    render chamber-blue sprite-chamber --paint blue
+    render chamber-yellow sprite-chamber --paint yellow
+    render tubes sprite-tubes
+    render lamps sprite-lamps
+    render icon-chamber-blue icon-chamber --paint blue
+    render icon-chamber-yellow icon-chamber --paint yellow
+    render icon-tube icon-tube
+    python3 -I "{{root}}/art/ham-chamber/make_sprites.py" "$out" "{{root}}"
+
 _lua:
     @[ -x "{{lua}}" ] || command -v "{{lua}}" > /dev/null || { echo "This needs Lua: brew install lua, or winget install DEVCOM.Lua"; exit 1; }
 
@@ -160,7 +182,7 @@ package:
     set -euo pipefail
     stage="{{build}}/package/{{mod_name}}_{{version}}"
     rm -rf "{{build}}/package" && mkdir -p "$stage" "{{root}}/dist"
-    rsync -a --exclude .build --exclude dist --exclude tests --exclude docs --exclude justfile \
+    rsync -a --exclude .build --exclude dist --exclude tests --exclude docs --exclude art --exclude justfile \
         --exclude PLAN.md --exclude harper-dictionary.txt --exclude '.*' "{{root}}/" "$stage/"
     rm -f "{{root}}/dist/{{mod_name}}_{{version}}.zip"
     (cd "{{build}}/package" && zip -qr "{{root}}/dist/{{mod_name}}_{{version}}.zip" "{{mod_name}}_{{version}}")
