@@ -253,7 +253,11 @@ With the Steam copy, Steam quits the first window and relaunches the game, and t
 - `tests/environment_calibration.lua`: the exclusion-distance table behind `just calibrate-env`.
 - `docs/environment.md`: the physics of the factory's noise, with references.
 - `docs/paper/`: Weiss's paper, typeset (`weiss-1972-typeset-P720002-01.pdf`) and as the original 1972 scan (`weiss-1972-original-scan-P720002-00.pdf`).
-- `docs/references/`: the white paper (`LIGO-T2300411-instrument-science-white-paper-2024.pdf`).
+- `docs/references/`: LIGO documents the mod draws on:
+  - the white paper behind the tech tree (`LIGO-T2300411-instrument-science-white-paper-2024.pdf`);
+  - the 1989 proposal to the National Science Foundation that founded LIGO, volume 1, "LIGO Science and Concepts" (`LIGO-M890001-ligo-proposal-1989-volume-1.pdf`);
+  - Aston et al. 2012, "Update on Quadruple Suspension Design for Advanced LIGO" (`LIGO-P1200056-aston-2012-quadruple-suspension-design.pdf`);
+  - the LIGO Scientific Collaboration 2015, "Advanced LIGO", arXiv:1411.4547 (`LIGO-P1400177-advanced-ligo-2015-arXiv-1411.4547.pdf`).
 - `docs/images/`: the screenshots in this README, made by `just screenshots` and `just screenshots-factory`.
 - `PLAN.md`: the project plan.
 
