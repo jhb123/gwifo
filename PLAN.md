@@ -42,9 +42,9 @@ Section 4 gives the layout, and section 5 gives the problems the player solves.
 
 The PoC is the starting point for every phase below.
 
-- **Parts.** `gw-beam-tube`, `gw-vacuum-pump`, `gw-laser`, `gw-vertex-chamber`, `gw-end-station`, and `gw-data-recorder` are placeable. `gw-seismic-isolation-stack`, `gw-beam-splitter`, `gw-test-mass`, and `gw-photodetector` go inside the chambers.
+- **Parts.** `gw-beam-tube`, the pump chambers (`gw-pump-turbo` and others), `gw-laser`, `gw-vertex-chamber`, `gw-end-station`, and `gw-data-recorder` are placeable. `gw-seismic-isolation-stack`, `gw-beam-splitter`, `gw-test-mass`, and `gw-photodetector` go inside the chambers.
 - **Arm detection.** Once a second, `control.lua` walks outward from each vertex chamber, counts beam tubes, and looks for an end station on the axis. It requires two perpendicular arms of at least 8 tubes.
-- **Vacuum.** Each arm starts at 760 Torr and pumps down with a fast roughing regime above 1e-2 Torr. The equilibrium pressure is outgassing divided by pumping speed. The interferometer can lock once both arms are below 1e-6 Torr, and an arm vents if a tube is removed.
+- **Vacuum.** Pump chambers sit in line with the tubes. `scripts/vacuum.lua` follows hydrogen, water and air along the tubes with a diffusion model calibrated against the LIGO proposal, and the residual-gas noise comes from each arm's mean pressures (docs/vacuum.md). The interferometer can lock once each arm and each test-mass chamber is below 1e-6 Torr, and an arm vents if a tube is removed.
 - **Noise curve.** `scripts/noise.lua` computes nine terms from 5 Hz to 5 kHz, which are quantum shot noise, radiation pressure, seismic, Newtonian, suspension thermal, coating thermal, residual gas, laser frequency, and scattered light. The status panel plots them through a camera element that looks at a hidden surface.
 - **Range and detections.** The script computes the binary neutron star (BNS) range from the curve with the inspiral integral. Arrivals are Poisson with a rate proportional to the range cubed. SNR follows `P(>x) ~ x^-3`, as it does for sources spread uniformly in space. Each detection writes `gw-strain-data` into the recorder.
 - **Calibration.** With 1 tile = 20 m, a 200-tile detector built to the Advanced LIGO parameters gives 173 Mpc, and the A+ and Voyager parameters give 347 Mpc and 1035 Mpc. The white paper's design ranges are 325 Mpc and 1100 Mpc.
@@ -67,12 +67,9 @@ The single `gw-beam-tube` becomes a family of parts.
 
 ### Vacuum system
 
-Vacuum becomes a sequence of stages, each of which works only in its own pressure range.
+Done: pump chambers in line with the tubes, each working only in its own pressure range (turbo stations from air, ion, cryo, TSP and getter pumps below), with saturation and regeneration, bakeout, and the pressure followed tile by tile (docs/vacuum.md). Still to do:
 
-- **Roughing pump.** Works from 760 Torr down to 1e-2 Torr.
-- **Turbomolecular pump.** Works below 1e-2 Torr and needs a roughing pump behind it.
-- **Ion pump.** Holds ultrahigh vacuum with low power use but cannot start from high pressure.
-- **Bakeout heater.** Uses power for a fixed time and lowers outgassing permanently for that section.
+- **Bakeout heater.** An entity that uses power for a fixed time, instead of a technology.
 - **Vacuum gauge.** Sends the section's pressure to the circuit network.
 - **Leaks.** Biter damage, nearby explosions, and age cause leaks that a player finds with a gauge and repairs.
 

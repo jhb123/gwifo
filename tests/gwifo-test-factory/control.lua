@@ -49,6 +49,17 @@ script.on_event(defines.events.on_tick, function(e)
     local id = remote.call("gwifo", "build_factory_demo", 1, 100.3, 100.7, ARM_TUBES)
     if not id then return fail("build_factory_demo refused to build") end
     log("GWTEST built factory demo, vertex " .. id)
+  elseif t == 600 then
+    -- The demo's arms are down: swap its turbo stations for silent ion pumps, as LIGO
+    -- turns its turbos off to observe, so that what the detector hears is the factory.
+    local surface = game.surfaces[1]
+    local n = 0
+    for _, e in pairs(surface.find_entities_filtered{name = "gw-pump-turbo"}) do
+      if surface.create_entity{name = "gw-pump-ion", position = e.position, direction = e.direction,
+          force = "player", fast_replace = true, spill = false, raise_built = true} then n = n + 1 end
+    end
+    log("GWTEST swapped " .. n .. " turbo stations for ion pumps")
+    if n == 0 then return fail("no turbo stations to swap") end
   elseif t > 10 and t % 600 == 0 and t < T_ON then
     local _, v = status()
     report("t=" .. t, v)

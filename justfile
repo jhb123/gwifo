@@ -18,7 +18,7 @@ build := root / ".build"
 version := `sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' info.json`
 mod_name := `sed -n 's/.*"name": *"\([^"]*\)".*/\1/p' info.json`
 # Blender, for just render-art. Set BLENDER to its executable to use another copy.
-blender := env("BLENDER", `for b in /Applications/Blender.app/Contents/MacOS/Blender "$HOME/Applications/Blender.app/Contents/MacOS/Blender"; do if [ -x "$b" ]; then echo "$b"; exit 0; fi; done; command -v blender || true`)
+blender := env("BLENDER", `for b in /Applications/Blender.app/Contents/MacOS/Blender "$HOME/Applications/Blender.app/Contents/MacOS/Blender" "/c/Program Files/Blender Foundation"/Blender*/blender.exe; do if [ -x "$b" ]; then echo "$b"; exit 0; fi; done; command -v blender || true`)
 # The Lua interpreter winget installs on Windows, if lua is not on the PATH.
 lua := if os() == "windows" { `command -v lua || echo "$LOCALAPPDATA/Programs/Lua/bin/lua.exe"` } else { "lua" }
 
@@ -90,7 +90,7 @@ check: _factorio _sandbox
 
 # Run the headless game test: build the demo, lock, detect, research upgrades
 test: check
-    @"{{factorio_bin}}" -c "{{build}}/config.ini" --mod-directory "{{build}}/mods" --benchmark "{{build}}/test.zip" --benchmark-ticks 9000 > "{{build}}/bench.log" 2>&1 \
+    @"{{factorio_bin}}" -c "{{build}}/config.ini" --mod-directory "{{build}}/mods" --benchmark "{{build}}/test.zip" --benchmark-ticks 15000 > "{{build}}/bench.log" 2>&1 \
         || { grep -A4 -i "error" "{{build}}/bench.log" "{{build}}/write/factorio-current.log"; exit 1; }
     @grep -oh "GWTEST.*" "{{build}}/bench.log" "{{build}}/write/factorio-current.log" | awk '!seen[$0]++'
     @grep -q "GWTEST PASS" "{{build}}/bench.log" "{{build}}/write/factorio-current.log"
@@ -100,7 +100,7 @@ test-max: _factorio (_sandbox "max")
     @rm -f "{{build}}/max/test.zip"
     @"{{factorio_bin}}" -c "{{build}}/max/config.ini" --mod-directory "{{build}}/max/mods" --create "{{build}}/max/test.zip" > "{{build}}/max/create.log" 2>&1 \
         || { grep -A4 -i "error" "{{build}}/max/create.log"; exit 1; }
-    @"{{factorio_bin}}" -c "{{build}}/max/config.ini" --mod-directory "{{build}}/max/mods" --benchmark "{{build}}/max/test.zip" --benchmark-ticks 9000 > "{{build}}/max/bench.log" 2>&1 \
+    @"{{factorio_bin}}" -c "{{build}}/max/config.ini" --mod-directory "{{build}}/max/mods" --benchmark "{{build}}/max/test.zip" --benchmark-ticks 15000 > "{{build}}/max/bench.log" 2>&1 \
         || { grep -A4 -i "error" "{{build}}/max/bench.log" "{{build}}/max/write/factorio-current.log"; exit 1; }
     @grep -oh "GWTEST.*" "{{build}}/max/bench.log" "{{build}}/max/write/factorio-current.log" | awk '!seen[$0]++'
     @grep -q "GWTEST PASS" "{{build}}/max/bench.log" "{{build}}/max/write/factorio-current.log"
@@ -125,7 +125,7 @@ screenshots: check
     set -euo pipefail
     out="{{build}}/write/script-output/gwifo"
     rm -rf "$out"
-    "{{factorio_bin}}" -c "{{build}}/config.ini" --mod-directory "{{build}}/mods" --benchmark-graphics "{{build}}/test.zip" --benchmark-ticks 13000 > "{{build}}/graphics.log" 2>&1 \
+    "{{factorio_bin}}" -c "{{build}}/config.ini" --mod-directory "{{build}}/mods" --benchmark-graphics "{{build}}/test.zip" --benchmark-ticks 19000 > "{{build}}/graphics.log" 2>&1 \
         || { grep -A4 -i "error" "{{build}}/graphics.log"; exit 1; }
     # Steam quits the first copy and relaunches the game with the same arguments, so wait for it.
     # Stop once no copy has run for 15 seconds, or after 5 minutes.
@@ -145,6 +145,10 @@ screenshots: check
 # Print the inspiral range and limiting noise of each epoch's reference detector (needs lua)
 calibrate: _lua
     @"{{lua}}" "{{root}}/tests/noise_calibration.lua" "{{root}}"
+
+# Print the beam-tube vacuum model's pump-down and pressures against the LIGO proposal (needs lua)
+calibrate-vacuum: _lua
+    @"{{lua}}" "{{root}}/tests/vacuum_calibration.lua" "{{root}}"
 
 # Print how far from the detector each noise source in the factory must be, and blast lock-loss radii (needs lua)
 calibrate-env: _lua
@@ -171,6 +175,22 @@ render-art samples="48":
     render icon-chamber-blue icon-chamber --paint blue
     render icon-chamber-yellow icon-chamber --paint yellow
     render icon-tube icon-tube
+    render pumps sprite-pumps
+    for p in turbo ion cryo tsp neg; do render "icon-pump-$p" icon-pump --pump "$p"; done
+    python3 -I "{{root}}/art/ham-chamber/make_sprites.py" "$out" "{{root}}"
+
+# Render only the pump chambers' sprites and icons (see render-art)
+render-pumps samples="48":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    [ -n "{{blender}}" ] || { echo "Blender not found: set BLENDER to its executable"; exit 1; }
+    out="{{build}}/sprites-pumps"
+    mkdir -p "$out"
+    model="{{root}}/art/ham-chamber/ham_chamber.py"
+    render() { echo "rendering $1"; "{{blender}}" -b -P "$model" -- --view "$2" --out "$out/$1" --samples {{samples}} "${@:3}" > "$out/$1.log" 2>&1 \
+        || { tail -20 "$out/$1.log"; exit 1; }; }
+    render pumps sprite-pumps
+    for p in turbo ion cryo tsp neg; do render "icon-pump-$p" icon-pump --pump "$p"; done
     python3 -I "{{root}}/art/ham-chamber/make_sprites.py" "$out" "{{root}}"
 
 _lua:

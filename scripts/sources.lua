@@ -488,6 +488,24 @@ end
 
 ------------------------------------------------------------------------------
 
+-- Turbo pumping station (scripts/vacuum.lua): a turbomolecular pump backed by a
+-- mechanical roughing pump. The roughing pump's 4-pole motor and its vanes, four a
+-- revolution, give a strong low comb; the turbo's rotor, at about 30,000 rpm for a
+-- 2000 L/s pump (500 Hz; e.g. Pfeiffer HiPace 2300 data), gives a fine line with its
+-- second harmonic, small on magnetic bearings. LIGO runs them only to pump down
+-- (LIGO-M890001: "then the noisy pumps can be turned off"). Amplitudes are a game
+-- choice, at the level of a small motor-driven machine.
+P["turbo-pump"] = function(state)
+  local c = {}
+  comb(c, S.F_MOTOR4, 3e-6, 1.2, 0.003, 12)
+  line(c, 4 * S.F_MOTOR4, 2e-6, 0.005)
+  line(c, S.F_EM, 5e-7, 0.001)
+  line(c, 500, 4e-7, 0.0005)
+  line(c, 1000, 1.5e-7, 0.0005)
+  smooth(c, function(f) return 2e-13 / (1 + (f / 200) ^ 2) end)
+  return c
+end
+
 S.PROFILES = P
 
 -- The component list for a profile, or nil.

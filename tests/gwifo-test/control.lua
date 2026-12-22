@@ -111,6 +111,23 @@ end
 
 local STEP = 600 -- ticks between the environment test's steps
 
+-- Fast-replace every pump chamber named from with one named to (on one arm, if
+-- direction is given). Returns how many were replaced, of how many found.
+local function swap_pumps(from, to, direction)
+  local surface = game.surfaces[1]
+  local found = surface.find_entities_filtered{name = from}
+  local swapped, n = 0, 0
+  for _, e in pairs(found) do
+    if not direction or e.direction == direction then
+      n = n + 1
+      local new = surface.create_entity{name = to, position = e.position, direction = e.direction,
+        force = "player", fast_replace = true, spill = false, raise_built = true}
+      if new then swapped = swapped + 1 end
+    end
+  end
+  return swapped, n
+end
+
 local function start_environment_test()
   local v = vertex_entity()
   storage.env_step, storage.env_tick = 1, game.tick
@@ -127,7 +144,7 @@ local function environment_test(t)
   storage.env_tick = t
   local s, v = status()
   log(string.format("GWTEST env step %d: range %.4g Mpc, env_seismic %.3g env_newtonian %.3g scatter %.3g, v_rms %.3g m/s, loudest %s, locked %s",
-    storage.env_step, v.range, v.env_seismic or 0, v.env_newtonian or 0, v.scatter or 0, v.v_rms or 0,
+    storage.env_step, v.range or 0, v.env_seismic or 0, v.env_newtonian or 0, v.scatter or 0, v.v_rms or 0,
     tostring(v.top), tostring(v.locked)))
 
   if storage.env_step == 1 then
@@ -172,8 +189,40 @@ local function environment_test(t)
     storage.env_tick = t - STEP + 70 -- look again just after the next update
   elseif storage.env_step == 3 then
     if v.locked or not v.relocking then return fail("a 7 kg blast 40 tiles away did not break lock") end
-    log(string.format("GWTEST PASS (range %.3g -> %.4g Mpc; with drills %.4g Mpc, with a train %.4g Mpc; blast broke lock; %d detections)",
-      storage.basic_range, storage.quiet_range, storage.drill_range, storage.train_range, s.detections))
+    log("GWTEST blast broke lock")
+    -- Before venting the east arm, bring its roughing carts back: getters cannot pump air.
+    local swapped = swap_pumps("gw-pump-neg", "gw-pump-turbo", defines.direction.east)
+    log(string.format("GWTEST put %d turbo stations back on the east arm", swapped))
+    -- Vent the east arm: take out a tube halfway along it.
+    local tube = game.surfaces[1].find_entity("gw-beam-tube", {storage.vx + 3 + 50, storage.vy})
+    if not tube then return fail("no tube to vent the arm with") end
+    tube.destroy{raise_destroy = true}
+    storage.env_tick = t - STEP + 70
+  elseif storage.env_step == 4 then
+    if v.locked then return fail("still locked with a tube missing") end
+    game.surfaces[1].create_entity{name = "gw-beam-tube", position = {storage.vx + 3 + 50, storage.vy},
+      force = "player", raise_built = true}
+    storage.env_tick = t - STEP + 70
+  elseif storage.env_step == 5 then
+    local gas = v.gas or {}
+    local total = (gas.h2 or 0) + (gas.h2o or 0) + (gas.n2 or 0)
+    if v.locked or total < 1e-6 then
+      return fail(string.format("rebuilding a tube did not vent the arm: mean %.3g Torr", total))
+    end
+    log(string.format("GWTEST vented: mean %.3g Torr, mostly air %.3g", total, gas.n2 or 0))
+    storage.vent_tries = 0
+  elseif storage.env_step == 6 then
+    -- The turbo stations left in the arms rough it down again, and the getters restart.
+    if not v.locked then
+      storage.vent_tries = storage.vent_tries + 1
+      local gas = v.gas or {}
+      log(string.format("GWTEST   pumping down: H2 %.3g H2O %.3g air %.3g", gas.h2 or 0, gas.h2o or 0, gas.n2 or 0))
+      if storage.vent_tries > 8 then return fail("the arm did not pump down again after venting") end
+      return -- try again next step
+    end
+    log(string.format("GWTEST PASS (range %.3g -> %.4g Mpc; with drills %.4g Mpc, with a train %.4g Mpc; blast broke lock; relocked %d s after a vent; %d detections)",
+      storage.basic_range, storage.quiet_range, storage.drill_range, storage.train_range,
+      storage.vent_tries * STEP / 60 + 10, s.detections))
     storage.done = true
   end
   storage.env_step = storage.env_step + 1
@@ -196,6 +245,8 @@ script.on_event(defines.events.on_tick, function(e)
   elseif t == 10 then
     local id = remote.call("gwifo", "build_demo", 1, 100.3, 100.7, ARM_TUBES)
     log("GWTEST built vertex " .. tostring(id))
+    local vertex = vertex_entity()
+    storage.vx0, storage.vy0 = vertex.position.x, vertex.position.y
     -- The detector part of the test wants a quiet site: no biter nests shaking the ground.
     local n = 0
     for _, e in pairs(game.surfaces[1].find_entities_filtered{force = "enemy"}) do
@@ -231,13 +282,48 @@ script.on_event(defines.events.on_tick, function(e)
       s.env.sources, s.env.active, tostring(v.v_rms), tostring(v.top), tostring(v.env_seismic), tostring(v.env_newtonian)))
   end
 
-  if t == 6000 then
+  if t == 1200 then
+    local _, v, id = status()
+    local vac = remote.call("gwifo", "vacuum", id)
+    if not vac then return fail("no vacuum state") end
+    local pump_min, far_max = math.huge, 0
+    for _, pm in pairs(vac.pumps) do pump_min = math.min(pump_min, pm.pressure) end
+    for i, x in ipairs(vac.profile.x) do
+      if math.abs(x) > 0.1 then far_max = math.max(far_max, vac.profile.total[i]) end
+    end
+    if not (far_max > pump_min) then
+      return fail(string.format("no pressure well round the pumps: %.3g at a pump, %.3g at most", pump_min, far_max))
+    end
+    log(string.format("GWTEST vacuum: %d cells, H2 %.3g H2O %.3g air %.3g Torr; %.3g at a pump, up to %.3g between; chambers %.3g",
+      vac.cells, v.gas.h2, v.gas.h2o, v.gas.n2, pump_min, far_max,
+      vac.chamber.h2 + vac.chamber.h2o + vac.chamber.n2))
+  elseif t == 6000 then
     local s, v = status()
     if not v.locked then return fail("demo not locked after 100 s") end
     if s.detections < 1 then return fail("no detections before research") end
     storage.basic_range = v.range
+    storage.h2_turbo = v.gas.h2
     remote.call("gwifo", "research_all", "player")
     log("GWTEST researched every technology")
+    -- Swap the turbo stations for getter pumps, as LIGO stops its noisy pumps once
+    -- the tubes are down. The pump tees' gate valves keep the vacuum.
+    local swapped, n = swap_pumps("gw-pump-turbo", "gw-pump-neg")
+    log(string.format("GWTEST swapped %d of %d turbo stations for getter pumps", swapped, n))
+    if swapped < n then return fail("could not fast-replace the turbo stations") end
+  elseif t == 6600 then
+    local _, v, id = status()
+    local vac = remote.call("gwifo", "vacuum", id)
+    local neg, running = 0, 0
+    for _, pm in pairs(vac.pumps) do
+      if pm.name == "gw-pump-neg" then
+        neg = neg + 1
+        if pm.running then running = running + 1 end
+      end
+    end
+    log(string.format("GWTEST getters: %d of %d pumping; H2 %.3g -> %.3g Torr, H2O %.3g", running, neg,
+      storage.h2_turbo, v.gas.h2, v.gas.h2o))
+    if neg == 0 or running < neg then return fail("getter pumps are not all pumping") end
+    if not (v.gas.h2 < storage.h2_turbo) then return fail("getter pumps did not lower the hydrogen") end
   elseif t == 7800 then
     local s, v, id = status()
     if not v.locked then return fail("lost lock after research") end

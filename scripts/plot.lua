@@ -144,4 +144,103 @@ function P.draw(unit, curve)
   polyline(curve.total, N.COLORS.total, 3)
 end
 
+------------------------------------------------------------------------------
+-- Pressure profile along the arms
+------------------------------------------------------------------------------
+
+local PROFILE_DY = H + TOP + BOTTOM + 1     -- below the noise plot, in the same slot
+local GAS_COLOURS = {h2 = {0.4, 0.75, 1.0}, h2o = {0.3, 0.9, 0.6}, n2 = {0.9, 0.55, 0.9}, total = {1, 1, 1}}
+P.GAS_COLOURS = GAS_COLOURS
+
+function P.profile_camera_target(unit)
+  local o = slot_origin(unit)
+  return surface().index, {x = o.x + (W + RIGHT - LEFT) / 2, y = o.y + PROFILE_DY + (H + BOTTOM - TOP) / 2}
+end
+
+--[[
+Draw the pressure along the vacuum envelope. profile: {x = {km from the vertex, one
+arm negative}, h2, h2o, n2, total = {Torr per cell}, pumps = {km of each pump},
+limit = Torr, the lock requirement}.
+]]
+function P.draw_profile(unit, profile)
+  storage.profile_objects = storage.profile_objects or {}
+  for _, obj in pairs(storage.profile_objects[unit] or {}) do if obj.valid then obj.destroy() end end
+  local s = surface()
+  local o = slot_origin(unit)
+  o = {x = o.x, y = o.y + PROFILE_DY}
+  local objects = {}
+  storage.profile_objects[unit] = objects
+  local function add(obj) objects[#objects + 1] = obj end
+  local xs = profile.x
+  if #xs < 2 then return end
+
+  local xlo, xhi = xs[1], xs[#xs]
+  if xhi - xlo < 1e-6 then xhi = xlo + 1 end
+  local vmin, vmax = math.huge, 0
+  for _, k in ipairs({"h2", "h2o", "n2", "total"}) do
+    for _, v in ipairs(profile[k]) do
+      if v > 0 then vmin = math.min(vmin, v); vmax = math.max(vmax, v) end
+    end
+  end
+  vmax = math.max(vmax, profile.limit or 0)
+  local yhi = math.ceil(log10(math.max(vmax, 1e-15)))
+  local ylo = math.max(math.floor(log10(math.max(vmin, 1e-15))), yhi - 12)
+  if yhi - ylo < 2 then ylo = yhi - 2 end
+  local span = yhi - ylo
+  local function px(x) return o.x + W * (x - xlo) / (xhi - xlo) end
+  local function py(v) return o.y + H * (yhi - log10(math.max(v, 10 ^ ylo))) / span end
+
+  add(rendering.draw_rectangle{surface = s, filled = true, color = {0.07, 0.07, 0.09},
+    left_top = {o.x - LEFT, o.y - TOP}, right_bottom = {o.x + W + RIGHT, o.y + H + BOTTOM}})
+  local grid = {0.25, 0.25, 0.28}
+  local step = math.max(1, math.ceil(span / 6))
+  for d = ylo, yhi, step do
+    local y = py(10 ^ d)
+    add(rendering.draw_line{surface = s, color = grid, width = 1, from = {o.x, y}, to = {o.x + W, y}})
+    add(rendering.draw_text{surface = s, color = {0.7, 0.7, 0.7}, scale = 0.8, alignment = "right",
+      text = "1e" .. d, target = {o.x - 0.1, y - 0.3}})
+  end
+  for _, x in ipairs({xlo, 0, xhi}) do
+    if x >= xlo and x <= xhi then
+      add(rendering.draw_line{surface = s, color = grid, width = 1, from = {px(x), o.y}, to = {px(x), o.y + H}})
+      add(rendering.draw_text{surface = s, color = {0.7, 0.7, 0.7}, scale = 0.8, alignment = "center",
+        text = string.format("%.3g", math.abs(x)), target = {px(x), o.y + H + 0.1}})
+    end
+  end
+  -- Pump chambers, as ticks along the bottom.
+  for _, x in ipairs(profile.pumps or {}) do
+    add(rendering.draw_line{surface = s, color = {0.55, 0.55, 0.6}, width = 2,
+      from = {px(x), o.y + H - 0.25}, to = {px(x), o.y + H}})
+  end
+  if profile.limit then
+    local y = py(profile.limit)
+    add(rendering.draw_line{surface = s, color = {1, 0.35, 0.3}, width = 1, dash_length = 0.2, gap_length = 0.15,
+      from = {o.x, y}, to = {o.x + W, y}})
+  end
+  add(rendering.draw_rectangle{surface = s, color = {0.5, 0.5, 0.55}, width = 1, filled = false,
+    left_top = {o.x, o.y}, right_bottom = {o.x + W, o.y + H}})
+  local label = {0.85, 0.85, 0.85}
+  add(rendering.draw_text{surface = s, color = label, scale = 0.9, alignment = "center",
+    text = "Pressure along the arms", target = {o.x + W / 2, o.y - 0.7}})
+  add(rendering.draw_text{surface = s, color = label, scale = 0.85, alignment = "center",
+    text = "Distance from the vertex [km]", target = {o.x + W / 2, o.y + H + 0.75}})
+  add(rendering.draw_text{surface = s, color = label, scale = 0.85, alignment = "center", orientation = 0.75,
+    text = "Pressure [Torr]", target = {o.x - LEFT + 0.15, o.y + H / 2}})
+  for _, k in ipairs({"h2", "h2o", "n2", "total"}) do
+    local v = profile[k]
+    for i = 1, #xs - 1 do
+      if v[i] > 0 or v[i + 1] > 0 then
+        add(rendering.draw_line{surface = s, color = GAS_COLOURS[k], width = k == "total" and 3 or 2,
+          from = {px(xs[i]), py(v[i])}, to = {px(xs[i + 1]), py(v[i + 1])}})
+      end
+    end
+  end
+end
+
+function P.clear_profile(unit)
+  local objects = storage.profile_objects and storage.profile_objects[unit]
+  for _, obj in pairs(objects or {}) do if obj.valid then obj.destroy() end end
+  if storage.profile_objects then storage.profile_objects[unit] = nil end
+end
+
 return P

@@ -35,7 +35,9 @@ M.defaults = {
   nn = 1,                -- Newtonian noise remaining after subtraction
   freq = 1,              -- laser frequency noise coupling
   scatter = 1,           -- scattered light factor
-  uhv = false,           -- ultra-high vacuum pumps and bakeout
+  uhv = false,           -- bakeout: 24 h at 200 C removes the walls' water (M890001 IV.D)
+  h2_outgassing = 1.5e-10, -- Torr L/s/cm^2 of hydrogen after 1 h: standard 304L steel
+  neg_coating = false,   -- NEG-coated tube walls pump hydrogen and water everywhere
   tcs = false,           -- thermal compensation: allows high power on the beam splitter
   pi_damping = false,    -- parametric instability dampers: allows high arm power
   pulsar = false,        -- continuous-wave search for the Crab pulsar
@@ -46,7 +48,7 @@ M.BETTER = {
   passes = "max", finesse = "max", recycling = "max", laser_watts = "max",
   readout_eff = "max", squeeze_db = "max", max_stages = "max", mass = "max",
   wavelength = "max", ground = "min", susp = "min", coating = "min", temperature = "min",
-  nn = "min", freq = "min", scatter = "min",
+  nn = "min", freq = "min", scatter = "min", h2_outgassing = "min",
 }
 
 M.epochs = {
@@ -80,8 +82,12 @@ M.techs = {
    count = 100, detector = {max_stages = 3}, source = "weiss-5-5",
    rewards = {reward("mining-drill-productivity-bonus", 0.1)}},
   {name = "gw-ultra-high-vacuum", epoch = 1, icon = "fluid-handling", prerequisites = {"gw-interferometry"},
-   count = 60, detector = {uhv = true}, source = "weiss-5-6",
+   count = 60, detector = {uhv = true}, source = "m890001-iv-d",
    rewards = {reward("laboratory-productivity", 0.05)}},
+  -- Pumps. Each unlocks a pump chamber (scripts/vacuum.lua V.PUMPS).
+  {name = "gw-ion-pumps", epoch = 1, icon = "electric-energy-distribution-1", prerequisites = {"gw-interferometry"},
+   count = 50, detector = {}, recipes = {"gw-pump-ion"}, source = "m890001-iv-c",
+   rewards = {reward("character-running-speed", 0.1)}},
   {name = "gw-high-power-laser", epoch = 1, icon = "laser-turret", prerequisites = {"gw-delay-lines-1"},
    count = 60, detector = {laser_watts = 2}, source = "weiss-5-1",
    rewards = {reward("character-mining-speed", 0.5)}},
@@ -113,6 +119,14 @@ M.techs = {
    prerequisites = {"gw-fabry-perot-cavities"},
    count = 150, detector = {readout_eff = 0.9}, source = "ins-1-4",
    rewards = {reward("inserter-stack-size-bonus", 1)}},
+  {name = "gw-cryopumps", epoch = 2, icon = "fluid-wagon",
+   prerequisites = {"gw-ion-pumps", "gw-milestone-first-detection", "chemical-science-pack"},
+   count = 150, detector = {}, recipes = {"gw-pump-cryo"}, source = "c960963",
+   rewards = {reward("laboratory-speed", 0.1)}},
+  {name = "gw-low-hydrogen-steel", epoch = 2, icon = "steel-processing",
+   prerequisites = {"gw-ultra-high-vacuum", "gw-milestone-first-detection", "chemical-science-pack"},
+   count = 150, detector = {h2_outgassing = 1e-12}, source = "m890001-iv-d",
+   rewards = {reward("mining-drill-productivity-bonus", 0.05)}},
   {name = "gw-active-seismic-isolation", epoch = 2, icon = "advanced-material-processing-2",
    prerequisites = {"gw-seismic-isolation-2", "gw-milestone-first-detection", "chemical-science-pack"},
    count = 200, detector = {ground = 0.01}, source = "ins-4-1",
@@ -137,6 +151,10 @@ M.techs = {
    prerequisites = {"gw-milestone-aligo"},
    count = 400, detector = {coating = 0.71}, source = "ins-3-1",
    rewards = {reward("mining-drill-productivity-bonus", 0.1)}},
+  {name = "gw-titanium-sublimation-pumps", epoch = 3, icon = "battery",
+   prerequisites = {"gw-cryopumps", "gw-milestone-aligo"},
+   count = 300, detector = {}, recipes = {"gw-pump-tsp"}, source = "virgo-2015",
+   rewards = {reward("worker-robot-battery", 0.2)}},
   {name = "gw-scattered-light-baffles", epoch = 3, icon = "stone-wall",
    prerequisites = {"gw-milestone-aligo"},
    count = 300, detector = {scatter = 0.1}, source = "ins-2-2",
@@ -145,6 +163,10 @@ M.techs = {
   ---------------------------------------------------------------------------
   -- Epoch 3: A# (white paper INS-1.2)
   ---------------------------------------------------------------------------
+  {name = "gw-neg-pumps", epoch = 4, icon = "battery-equipment",
+   prerequisites = {"gw-titanium-sublimation-pumps", "gw-milestone-aplus", "production-science-pack"},
+   count = 500, detector = {}, recipes = {"gw-pump-neg"}, source = "zucker-2019",
+   rewards = {reward("laboratory-productivity", 0.1)}},
   {name = "gw-heavy-test-masses", epoch = 4, icon = "steel-processing",
    prerequisites = {"gw-milestone-aplus", "production-science-pack"},
    count = 600, detector = {mass = 100, susp = 0.07}, source = "ins-4-3",
@@ -199,7 +221,7 @@ M.techs = {
    rewards = {reward("laboratory-speed", 0.5)}},
   {name = "gw-cosmic-explorer-vacuum", epoch = 6, icon = "fluid-handling",
    prerequisites = {"gw-milestone-voyager"},
-   count = 2000, detector = {scatter = 0.03}, source = "ins-1-3",
+   count = 2000, detector = {scatter = 0.03, neg_coating = true}, source = "ins-1-3",
    rewards = {reward("laboratory-productivity", 0.2)}},
 }
 
@@ -211,15 +233,16 @@ M.milestones = {
    prerequisites = {"gw-interferometry"}, first_detection = true,
    rewards = {reward("laboratory-speed", 0.1)}},
   {name = "gw-milestone-aligo", epoch = 2, icon = "laser", range = 173,
-   prerequisites = {"gw-thermal-compensation", "gw-quadruple-suspensions", "gw-output-mode-cleaner"},
+   prerequisites = {"gw-thermal-compensation", "gw-quadruple-suspensions", "gw-output-mode-cleaner",
+                    "gw-cryopumps", "gw-low-hydrogen-steel"},
    rewards = {reward("laboratory-productivity", 0.1), reward("mining-drill-productivity-bonus", 0.1)}},
   {name = "gw-milestone-aplus", epoch = 3, icon = "kovarex-enrichment-process", range = 325,
    prerequisites = {"gw-frequency-dependent-squeezing", "gw-balanced-homodyne-readout",
-                    "gw-low-loss-coatings", "gw-scattered-light-baffles"},
+                    "gw-low-loss-coatings", "gw-scattered-light-baffles", "gw-titanium-sublimation-pumps"},
    rewards = {reward("laboratory-productivity", 0.15), reward("mining-drill-productivity-bonus", 0.15)}},
   {name = "gw-milestone-asharp", epoch = 4, icon = "productivity-module-3", range = 600,
    prerequisites = {"gw-heavy-test-masses", "gw-newtonian-noise-subtraction", "gw-megawatt-arms",
-                    "gw-10db-squeezing", "gw-crystalline-coatings"},
+                    "gw-10db-squeezing", "gw-crystalline-coatings", "gw-neg-pumps"},
    rewards = {reward("laboratory-productivity", 0.2), reward("mining-drill-productivity-bonus", 0.2)}},
   {name = "gw-milestone-voyager", epoch = 5, icon = "rocket-silo", range = 1100,
    prerequisites = {"gw-amorphous-silicon-coatings", "gw-newtonian-noise-subtraction-2"},

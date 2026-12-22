@@ -44,6 +44,9 @@ E.TYPES = {
 }
 local IS_TYPE = {}
 for _, t in ipairs(E.TYPES) do IS_TYPE[t] = true end
+-- Sources of other types, by name: the mod's own turbo pumping stations, which LIGO
+-- runs only to pump down because they shake the ground.
+E.NAMED = {["gw-pump-turbo"] = "turbo-pump"}
 
 -- Rocket launch sequence: how hard the engines push the ground in each phase.
 local LAUNCH_LEVEL
@@ -80,6 +83,7 @@ end
 
 function E.kind_of(entity)
   local t, name, proto = entity.type, entity.name, entity.prototype
+  if E.NAMED[name] then return E.NAMED[name] end
   if t == "assembling-machine" then
     if name:find("^assembling%-machine") then return "assembler" end
     if name == "chemical-plant" or name == "oil-refinery" then return name end
@@ -143,6 +147,10 @@ local function sample(rec)
       act = act * surface.count_entities_filtered{type = "unit-spawner", position = e.position,
                                                   radius = E.CHORUS_RADIUS}
     end
+  elseif kind == "turbo-pump" then
+    -- Spinning whenever it has power.
+    local cap = e.electric_buffer_size
+    act = (cap and cap > 0 and e.energy / cap > 0.5) and 1 or 0
   elseif rec.type == "generator" then
     -- A generator disabled by script or circuit keeps its last tick's output.
     local max = rec.max_power or 0
@@ -225,7 +233,7 @@ end
 ------------------------------------------------------------------------------
 
 function E.register(entity)
-  if not (entity and entity.valid and IS_TYPE[entity.type]) then return end
+  if not (entity and entity.valid and (IS_TYPE[entity.type] or E.NAMED[entity.name])) then return end
   local unit = entity.unit_number
   if not unit or storage.env.sources[unit] then return end
   local kind = E.kind_of(entity)
@@ -258,6 +266,9 @@ end
 function E.scan_all()
   for _, surface in pairs(game.surfaces) do
     for _, e in pairs(surface.find_entities_filtered{type = E.TYPES}) do E.register(e) end
+    for name in pairs(E.NAMED) do
+      for _, e in pairs(surface.find_entities_filtered{name = name}) do E.register(e) end
+    end
   end
 end
 
