@@ -38,6 +38,23 @@ D.classes = {
     chamber_volume = 30000,
     chamber_area = 6e5 * 3,
   },
+  -- Laboratory prototypes: hand-built, 1x1 parts. The real ones had arms of 1.5 m (MIT)
+  -- to 40 m (Caltech), so a tile is 1 m, the factory's own scale. The tube's width, and
+  -- the chamber's volume and gas-emitting surface, are game choices.
+  prototype = {
+    vertex = "gw-prototype-vertex-chamber", end_station = "gw-prototype-end-chamber",
+    tube = "gw-prototype-beam-tube", laser = "gw-prototype-laser",
+    recorder = "gw-prototype-data-box",
+    metres_per_tile = 1,
+    min_arm = 3,
+    max_arm = 2000,          -- the vacuum gives out long before this
+    default_arm = 10,
+    tube_diameter = 0.1,
+    leak_per_tile = 0,
+    pump_tee = 1,
+    chamber_volume = 300,
+    chamber_area = 3e4,
+  },
 }
 
 -- Class keys by entity name.

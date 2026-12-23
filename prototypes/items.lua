@@ -17,6 +17,13 @@ data:extend({
     order = "z[gw]"
   },
 
+  {
+    type = "item-subgroup",
+    name = "gw-prototype",
+    group = "production",
+    order = "y[gw-prototype]"
+  },
+
   -- Placeable parts
   {
     type = "item", name = "gw-beam-tube",
@@ -75,6 +82,29 @@ data:extend({
     stack_size = 10
   },
 })
+
+-- Prototype detector: hand-built, 1x1 parts (shared/detectors.lua).
+do
+  local parts = {
+    {"beam-tube", "pipe.png", {0.85, 0.9, 1.0}, 100},
+    {"turbo-pump", "pump.png", {0.45, 0.6, 1.0}, 20},
+    {"ion-pump", "accumulator.png", {0.95, 0.5, 0.25}, 20},
+    {"laser", "small-lamp.png", {0.4, 1.0, 0.5}, 10},
+    {"vertex-chamber", "steel-chest.png", {0.6, 0.75, 1.0}, 10},
+    {"end-chamber", "steel-chest.png", {1.0, 0.85, 0.5}, 10},
+    {"data-box", "iron-chest.png", {0.6, 1.0, 0.8}, 10},
+  }
+  local items = {}
+  for i, part in ipairs(parts) do
+    local name = "gw-prototype-" .. part[1]
+    items[i] = {
+      type = "item", name = name, icons = icon(part[2], part[3]),
+      subgroup = "gw-prototype", order = "a[" .. i .. "]",
+      place_result = name, stack_size = part[4],
+    }
+  end
+  data:extend(items)
+end
 
 -- Pump chambers, one per type (scripts/vacuum.lua), with icons rendered in Blender
 -- (just render-pumps), or tinted placeholders until they are.

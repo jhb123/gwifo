@@ -40,7 +40,10 @@ end
 local unlocks = {{type = "nothing", effect_description = {"gw-effect.design"}}}
 for _, r in ipairs({"gw-beam-tube", "gw-pump-turbo", "gw-laser", "gw-vertex-chamber",
                     "gw-end-station", "gw-data-recorder", "gw-seismic-isolation-stack",
-                    "gw-beam-splitter", "gw-test-mass", "gw-photodetector"}) do
+                    "gw-beam-splitter", "gw-test-mass", "gw-photodetector",
+                    "gw-prototype-beam-tube", "gw-prototype-turbo-pump", "gw-prototype-laser",
+                    "gw-prototype-vertex-chamber", "gw-prototype-end-chamber",
+                    "gw-prototype-data-box"}) do
   unlocks[#unlocks + 1] = {type = "unlock-recipe", recipe = r}
 end
 

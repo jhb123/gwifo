@@ -212,6 +212,48 @@ local vertex = chamber("gw-vertex-chamber", nil, 6, 5, sprite_data["vertex-chamb
 local end_station = chamber("gw-end-station", nil, 6, 5, sprite_data["end-station"])
 local recorder = chamber("gw-data-recorder", {0.8, 0.6, 1.0}, 16, 1)
 
+------------------------------------------------------------------------------
+-- Prototype detector: 1x1 parts, a bench-top version of the above.
+------------------------------------------------------------------------------
+local bench = {}
+do
+  local t = copy_of("pipe", "pipe")
+  t.name = "gw-prototype-beam-tube"
+  t.icons = data.raw.item[t.name].icons
+  t.icon = nil
+  t.minable = {mining_time = 0.1, result = t.name}
+  t.flags = t.flags or {}
+  table.insert(t.flags, "get-by-unit-number")
+  t.fluid_box.max_pipeline_extent = 100000
+  for _, c in pairs(t.fluid_box.pipe_connections) do c.connection_category = t.name end
+  t.fluid_box.pipe_covers = nil
+  restyle(t.pictures, {0.85, 0.9, 1.0})
+  bench[#bench + 1] = t
+
+  bench[#bench + 1] = chamber("gw-prototype-vertex-chamber", {0.6, 0.75, 1.0}, 6, 1)
+  bench[#bench + 1] = chamber("gw-prototype-end-chamber", {1.0, 0.85, 0.5}, 6, 1)
+  bench[#bench + 1] = chamber("gw-prototype-data-box", {0.6, 1.0, 0.8}, 8, 1)
+
+  -- Electric parts, 1x1: the 2x2 placeholder at half size. An argon-ion laser turns a
+  -- fraction of a percent of its input into light, so 0.5 W needs kilowatts.
+  local function small(name, tint, usage)
+    local e = consumer(name, tint, usage)
+    e.collision_box = {{-0.35, -0.35}, {0.35, 0.35}}
+    e.selection_box = {{-0.5, -0.5}, {0.5, 0.5}}
+    e.max_health = 100
+    table.insert(e.flags, "get-by-unit-number")
+    restyle(e.picture, nil, 0.5)
+    restyle(e.pictures, nil, 0.5)
+    restyle(e.animation, nil, 0.5)
+    restyle(e.animations, nil, 0.5)
+    bench[#bench + 1] = e
+    return e
+  end
+  small("gw-prototype-laser", {0.4, 1.0, 0.5}, "10kW").light = {intensity = 0.4, size = 3, color = {0.3, 1, 0.4}}
+  small("gw-prototype-turbo-pump", {0.45, 0.6, 1.0}, "2kW")
+  small("gw-prototype-ion-pump", {0.95, 0.5, 0.25}, "1kW")
+end
+
 -- Arm status lamps, drawn by script on top of the beam tubes. Shifts put them on the
 -- tube's top; the light offsets put the glow on the glass.
 local lamps = {}
@@ -231,4 +273,5 @@ table.insert(lamps, {type = "mod-data", name = "gw-lamp-offsets", data = lamp_of
 
 data:extend({tube, laser, vertex, end_station, recorder})
 data:extend(pumps)
+data:extend(bench)
 data:extend(lamps)
