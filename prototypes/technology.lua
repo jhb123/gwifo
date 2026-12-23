@@ -45,6 +45,9 @@ for i, t in ipairs(T.techs) do
   for _, term in ipairs(t.reveals or {}) do
     effects[#effects + 1] = {type = "nothing", effect_description = {"gw-effect.reveals", {"gw.term-" .. term}}}
   end
+  if t.name == T.GATE then
+    effects[#effects + 1] = {type = "nothing", effect_description = {"gw-effect.reveal-tree"}}
+  end
   for _, r in ipairs(t.rewards) do effects[#effects + 1] = r end
   prototypes[#prototypes + 1] = {
     type = "technology",
@@ -55,6 +58,8 @@ for i, t in ipairs(T.techs) do
     effects = effects,
     unit = {count = t.count, ingredients = ingredients(t, t.epoch >= 4 and 2 or 1), time = t.data == false and 15 or 30},
     upgrade = t.name:match("%-%d+$") ~= nil,
+    enabled = not T.is_gated(t),
+    visible_when_disabled = false,
     order = string.format("g-gw-%d-%03d", t.epoch, i),
   }
 end
@@ -77,6 +82,8 @@ for i, m in ipairs(T.milestones) do
     prerequisites = m.prerequisites,
     effects = effects,
     research_trigger = {type = "scripted", trigger_description = trigger},
+    enabled = not T.is_gated(m),
+    visible_when_disabled = false,
     order = string.format("g-gw-%d-999-%d", m.epoch, i),
   }
 end

@@ -397,9 +397,14 @@ script.on_event(defines.events.on_tick, function(e)
       return fail(string.format("before research: %s basic, %s intermediate strain data", tostring(v.basic), tostring(v.intermediate)))
     end
     storage.basic_range = v.range
+    -- The tree beyond the prototypes is out of sight until the proposals are researched.
+    local function shown(name) return force.technologies[name].enabled end
+    if not shown("gw-observatory-proposals") then return fail("the prototype era is hidden") end
+    if shown("gw-cryopumps") or shown("gw-milestone-aligo") then return fail("the later tree is not hidden") end
     storage.h2_turbo = v.gas.h2
     remote.call("gwifo", "research_all", "player")
-    log("GWTEST researched every technology")
+    if not (shown("gw-cryopumps") and shown("gw-milestone-aligo")) then return fail("the proposals did not reveal the later tree") end
+    log("GWTEST researched every technology, which revealed the later tree")
     -- Swap the turbo stations for getter pumps, as LIGO stops its noisy pumps once
     -- the tubes are down. The pump tees' gate valves keep the vacuum.
     local swapped, n = swap_pumps("gw-pump-turbo", "gw-pump-neg")

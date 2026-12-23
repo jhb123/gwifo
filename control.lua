@@ -1625,14 +1625,40 @@ script.on_event(defines.events.on_tick, function(event)
   Factory.on_tick()
 end)
 
+-- Show a force the tree beyond the prototypes once it has researched the gate. Whether a
+-- technology is enabled is saved with the game, so this also runs when the mod changes.
+local function sync_reveal(force)
+  local techs = force.technologies
+  local open = techs[T.GATE].researched
+  for _, list in ipairs({T.techs, T.milestones}) do
+    for _, t in ipairs(list) do
+      if T.is_gated(t) then techs[t.name].enabled = open or techs[t.name].researched end
+    end
+  end
+end
+
+local function sync_all_reveals()
+  for _, force in pairs(game.forces) do sync_reveal(force) end
+end
+
+local function on_gate_changed(event)
+  if event.research.name == T.GATE then sync_reveal(event.research.force) end
+end
+script.on_event(defines.events.on_research_finished, on_gate_changed)
+script.on_event(defines.events.on_research_reversed, on_gate_changed)
+script.on_event(defines.events.on_force_reset, function(event) sync_reveal(event.force) end)
+script.on_event(defines.events.on_forces_merged, function(event) sync_reveal(event.destination) end)
+
 script.on_init(function()
   init_storage()
+  sync_all_reveals()
   scan_all_vertices()
   Env.scan_all()
 end)
 
 script.on_configuration_changed(function()
   init_storage()
+  sync_all_reveals()
   -- Vertices saved by 0.1.0 before the noise curve lack these fields.
   for id, v in pairs(storage.vertices) do
     v.unit = v.unit or id

@@ -347,6 +347,11 @@ function M.detector_params(is_researched)
   return p
 end
 
+-- Everything after the first epoch stays out of sight until this is researched
+-- (prototypes/technology.lua, and sync_reveal in control.lua).
+M.GATE = "gw-observatory-proposals"
+function M.is_gated(t) return t.epoch > 1 end
+
 -- The noise terms a force has not worked out yet, as a set, or nil if there are none.
 function M.hidden_terms(is_researched)
   local hidden
