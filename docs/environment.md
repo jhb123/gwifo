@@ -76,6 +76,7 @@ Sprite cycles come from the game's animations, measured at the data stage (`just
 | Oil refinery | 1.13 |
 | Chemical plant | 2.5 |
 | Biter spawner | 1.54 |
+| Lab | 0.61, with about 6 flashes of the dome a cycle |
 
 Most of these cycles lie below the 5 Hz band.
 They still reach it in three ways:
@@ -99,7 +100,31 @@ Electric machines run on 60 Hz mains, so their 4-pole motors turn at 29.5 Hz wit
 | Assembling machines 2 and 3 | Machine 1 plus extra components 6 to 12 dB down. Machine 2 adds a second gear stage and a slightly detuned second motor, which beats with the first. Machine 3 also adds a PWM inverter carrier comb at 2–4 kHz and a servo line. The extras are seeded from the machine's name, so they are the same in every save and on every multiplayer peer |
 | Electric mining drill | Motor and hum; 8-pick tooth-pass line at 38 Hz and its 2× harmonic; crushing-roller lobes; rock breaking as shot noise, scaled by the ore's mining time |
 | Burner mining drill | Single-cylinder four-stroke engine at 1200 rpm, with half orders (0.5×, 1.5×, 2.5×) from cycle-to-cycle variation, lines 3 % wide, and a combustion floor; a percussive blow comb at the sprite rate, rich in harmonics |
+| Lab | A storm of electric arcs, described below; no motor |
 | Others | Electric machines get a motor line, hum, and sprite comb, scaled by √(power). Burners get combustion roar and flame flicker |
+
+### Labs (fictional)
+
+What a lab does to a science pack is fiction, so its spectrum is too.
+The sprite shows arcs flashing under a dome, so a working lab is modelled as a thunderstorm under glass.
+It has no motor, so it is the one electric machine with no 29.5 Hz line.
+
+- **Flashes.** The dome lights up about 6 times a sprite cycle, so 3.6 flashes a second at random moments, as shot noise.
+- **Strokes.** A lightning flash is typically 3 to 5 return strokes about 60 ms apart (Rakov and Uman, *Lightning: Physics and Effects*, 2003).
+  A lab's flash has 4, and the gaps vary by 20 % (game choice).
+  The strokes in a flash are correlated, which raises the noise below about 3 Hz and puts broad humps at 17 Hz and 33 Hz.
+- **Thunder.** Each stroke's shock wave kicks the floor, with a corner at `0.63 c sqrt(P0 / E)` for an energy E per metre of arc (Few, *J. Geophys. Res.* 74, 6926, 1969).
+  60 kW shared over 14 strokes a second, each 2 m long, gives 1.5 kHz: a crack, where natural lightning rumbles.
+- **Schumann resonances.** Lightning rings the cavity between a planet and its ionosphere.
+  On Earth the modes are at 7.8, 14.3, 20.8, 27.3, and 33.8 Hz, with Q of about 5.
+  They matter to LIGO as magnetic noise shared by distant detectors (Thrane, Christensen and Schofield, *Phys. Rev. D* 87, 123009, 2013).
+  Here they arrive as ground motion, which is fiction.
+- **Supply.** The high-voltage transformer and rectifier hum at 120 Hz and its harmonics.
+- **Speed** makes flashes more frequent, so faster research raises the storm's level and leaves its frequencies alone.
+  Lab speed and productivity research count, so labs get louder as you research.
+  **Productivity** makes each stroke stronger, and **power draw** scales the supply's hum.
+- Amplitudes are a game choice: one lab is a little louder than an assembling machine 3, and quieter than a chemical plant.
+  Labs from other mods use the same spectrum, scaled by √(power).
 
 ### Speed, productivity, and power draw
 

@@ -101,7 +101,9 @@ function E.kind_of(entity)
   elseif t == "turret" then
     if entity.force.name == "enemy" then return "worm" end
     return nil
-  elseif t == "rocket-silo" or t == "lab" or t == "reactor" or t == "pump" or t == "offshore-pump" then
+  elseif t == "lab" then
+    return "lab"
+  elseif t == "rocket-silo" or t == "reactor" or t == "pump" or t == "offshore-pump" then
     return "generic-electric"
   elseif t == "furnace" or t == "boiler" then
     return energy_kind(proto)

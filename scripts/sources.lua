@@ -316,7 +316,7 @@ P["burner-drill"] = function(state)
   return c
 end
 
--- Anything else with an electric motor: labs, electric furnaces, centrifuges, pumps,
+-- Anything else with an electric motor: electric furnaces, centrifuges, pumps,
 -- silos while building, modded machines. A motor line and stator hum scaled with
 -- power, and the sprite's mechanism comb.
 local function power_scale(state)
@@ -330,6 +330,63 @@ P["generic-electric"] = function(state)
   line(c, S.F_MOTOR4, 1e-6 * a, 0.002)
   line(c, S.F_EM, 3e-7 * a, 0.001)
   if state.sprite then comb(c, state.sprite * st(state, "speed", 1), 1e-6 * a * prod, 1, 0.01, 40) end
+  return c
+end
+
+-- Lab: a thunderstorm under glass. What a lab does is fiction: here, it discharges a
+-- high-voltage supply through the science packs and reads the result in the arcs. It
+-- has no motor and no gears, so it is the one electric machine with no 29.5 Hz line.
+--   Flashes. The sprite's dome lights up about 6 times a cycle, 3.6 times a second,
+--     at random moments like the flashes of a storm.
+--   Strokes. A lightning flash is not one stroke but typically 3 to 5, about 60 ms
+--     apart, down the same channel (Rakov and Uman, Lightning: Physics and Effects,
+--     2003, ch. 4). Strokes in one flash are correlated, so they add in amplitude
+--     below about 3 Hz, and give a broad hump at 1 / 60 ms = 17 Hz and its double.
+--     For n strokes with independent gamma-distributed gaps, whose characteristic
+--     function is phi, a flash has n + 2 Re sum_m (n - m) phi^m times one stroke's
+--     energy. The supply recharges at a steady rate, so the gaps vary by only 20%
+--     (game choice; nature's vary more).
+--   Thunder. Each stroke's shock wave kicks the floor. Its corner is at
+--     0.63 c sqrt(P0 / E) for E joules a metre of channel (Few, J. Geophys. Res. 74,
+--     6926, 1969): 60 kW over 14 strokes a second and 2 m of arc is 2 kJ/m, so
+--     1.5 kHz, a crack where natural lightning rumbles.
+--   Schumann resonances. Lightning rings the cavity between a planet's surface and
+--     its ionosphere, at 7.8, 14.3, 20.8, 27.3, and 33.8 Hz on Earth with Q of about 5.
+--     LIGO worries about them as magnetic noise shared by distant detectors (Thrane,
+--     Christensen, and Schofield, Phys. Rev. D 87, 123009, 2013). That a lab rings
+--     Nauvis's cavity, and shakes the ground with it, is fiction.
+--   Supply. A transformer and rectifier hum at 120 Hz and its harmonics.
+-- Research speed makes flashes more frequent, so it raises the storm's level and
+-- moves nothing in frequency, unlike a mechanism. Productivity makes each stroke
+-- stronger, and power draw scales the supply. Amplitudes are a game choice.
+S.LAB_FLASHES_PER_CYCLE = 6
+S.LAB_STROKES, S.LAB_STROKE_GAP, S.LAB_GAP_SHAPE = 4, 0.06, 25 -- shape k: spread 1/sqrt(k)
+S.LAB_CORNER = 1500
+S.SCHUMANN = {{7.83, 1}, {14.3, 0.8}, {20.8, 0.65}, {27.3, 0.5}, {33.8, 0.4}}
+
+-- Energy spectrum of a flash over that of one stroke: n^2 at low f, n at high f.
+local function flash_factor(f)
+  local n, k = S.LAB_STROKES, S.LAB_GAP_SHAPE
+  local x = 2 * math.pi * f * S.LAB_STROKE_GAP / k
+  local sum = n
+  for m = 1, n - 1 do
+    sum = sum + 2 * (n - m) * (1 + x * x) ^ (-k * m / 2) * math.cos(k * m * math.atan(x))
+  end
+  return sum
+end
+
+P.lab = function(state)
+  local c = {}
+  local size = math.sqrt(math.max(st(state, "kw", 60), 1) / 60)
+  local speed, prod = st(state, "speed", 1), 1 + st(state, "prod", 0)
+  local rate = S.LAB_FLASHES_PER_CYCLE * st(state, "sprite", 0.606) * speed
+  local J = 6e-8 * size * prod
+  local level = 2 * rate * J * J -- Campbell's theorem, as in shot()
+  smooth(c, function(f) return level * flash_factor(f) / (1 + (f / S.LAB_CORNER) ^ 2) end)
+  for _, mode in ipairs(S.SCHUMANN) do
+    line(c, mode[1], 1.2e-6 * mode[2] * size * prod * math.sqrt(speed), 0.1) -- half-width f / 2Q
+  end
+  comb(c, S.F_EM, 6e-7 * size * math.sqrt(st(state, "power", 1)), 1, 0.001, 8)
   return c
 end
 

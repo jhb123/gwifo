@@ -152,6 +152,7 @@ Detecting the Crab pulsar gives 50.
 
 Every running machine, moving train, explosion, rocket launch, and biter nest shakes the ground.
 Each source has a frequency spectrum built from its real mechanism: motor lines at 29.5 Hz and stator hum at 120 Hz on 60 Hz mains, gear meshes with sidebands, a turbine's 60 Hz rotor and blade-pass lines, a burner drill's four-stroke half orders, a train's sleeper-passing line that sweeps with speed.
+A working lab is a thunderstorm under glass: flashes of arcs, thunder, and the planet's Schumann resonances at 7.8 Hz and up.
 Mechanism rates come from each machine's own animation.
 Speed modules raise mechanism frequencies, productivity raises their amplitude, and efficiency modules quieten motors.
 The ground carries the noise to the vertex and end stations as Rayleigh waves, which spread and are damped faster at high frequency, so a 60 Hz turbine is a local problem and a train is heard from much further away.
@@ -225,6 +226,7 @@ The Cosmic Explorer milestone must not complete.
 The noise plot must draw.
 Then it tests the factory's noise.
 Four electric drills 30 tiles from the vertex must raise the factory terms and cost range.
+Four working labs in the same place must be the loudest source and cost range.
 A train passing the east end station must be the loudest source and cost more than 10% of the range.
 A 7 kg blast 40 tiles away must break lock.
 

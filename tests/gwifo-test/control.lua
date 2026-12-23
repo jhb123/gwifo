@@ -3,7 +3,7 @@
 -- pumps down, locks, and detects, then researches every technology and checks
 -- that the range rises, the right milestones complete themselves, and the noise
 -- plot draws. Then it tests the factory's noise: mining drills raise the factory
--- terms and cost range, a blast nearby breaks lock, and a train passing an end
+-- terms and cost range, working labs are heard, a blast nearby breaks lock, and a train passing an end
 -- station is heard. Logs "GWTEST PASS" or "GWTEST FAIL: <reason>".
 
 local T = require("__gwifo__/shared/techtree")
@@ -78,6 +78,30 @@ local function place_drills(vx, vy)
                                         direction = defines.direction.south, raise_built = true}
     if drill then
       surface.create_entity{name = "iron-chest", position = drill.drop_position, force = "player"}
+      placed = placed + 1
+    end
+  end
+  return placed
+end
+
+-- Four labs where the drills were, researching a technology long enough to outlast
+-- the step. Returns how many were placed.
+local function place_labs(vx, vy)
+  local force = game.forces.player
+  local function unlock(tech)
+    for _, p in pairs(tech.prerequisites) do
+      if not p.researched then unlock(p); p.researched = true end
+    end
+  end
+  local tech = force.technologies["heavy-armor"]
+  unlock(tech)
+  force.add_research(tech)
+  local placed = 0
+  for i = 0, 3 do
+    local lab = game.surfaces[1].create_entity{name = "lab", position = {vx + 28 + 4 * i, vy + 7},
+                                               force = "player", raise_built = true}
+    if lab then
+      lab.insert{name = "automation-science-pack", count = 100}
       placed = placed + 1
     end
   end
@@ -161,11 +185,27 @@ local function environment_test(t)
     for _, d in pairs(game.surfaces[1].find_entities_filtered{name = "electric-mining-drill"}) do
       d.destroy{raise_destroy = true}
     end
+    local n = place_labs(storage.vx, storage.vy)
+    if n < 4 then return fail("placed only " .. n .. " labs") end
+    log("GWTEST placed 4 labs 30 tiles from the vertex")
+  elseif storage.env_step == 2 then
+    -- The labs are researching: they must be heard, with their own spectrum.
+    local labs = game.surfaces[1].find_entities_filtered{name = "lab"}
+    for _, lab in pairs(labs) do
+      if lab.status ~= defines.entity_status.working then return fail("a lab is not working, status " .. tostring(lab.status)) end
+    end
+    log(string.format("GWTEST labs working, speed bonus %.2f, productivity bonus %.2f", labs[1].speed_bonus, labs[1].productivity_bonus))
+    if v.top ~= "lab|lab" then return fail("loudest source is not the labs: " .. tostring(v.top)) end
+    if not (v.range < storage.quiet_range * 0.999) then
+      return fail(string.format("labs did not cost range: %.4g -> %.4g Mpc", storage.quiet_range, v.range))
+    end
+    storage.lab_range = v.range
+    for _, lab in pairs(labs) do lab.destroy{raise_destroy = true} end
     storage.train = place_train(storage.vx, storage.vy)
     if not storage.train then return fail("could not place the train") end
     log("GWTEST train placed on a track 8 tiles north of the east arm, heading for the end station")
     storage.env_tick = t - STEP + 240 -- 4 s at 24 m/s brings it level with the end station
-  elseif storage.env_step == 2 then
+  elseif storage.env_step == 3 then
     if not v.top or not v.top:find("train") then return fail("the train is not the loudest source: " .. tostring(v.top)) end
     if not (v.range < storage.quiet_range * 0.9) then
       return fail(string.format("a train beside an end station cost under 10%% of range: %.4g Mpc", v.range))
@@ -187,7 +227,7 @@ local function environment_test(t)
     -- A blast 40 tiles from the vertex: an artillery shell's worth.
     remote.call("gwifo", "blast", 1, storage.vx + 30, storage.vy - 25, 7)
     storage.env_tick = t - STEP + 70 -- look again just after the next update
-  elseif storage.env_step == 3 then
+  elseif storage.env_step == 4 then
     if v.locked or not v.relocking then return fail("a 7 kg blast 40 tiles away did not break lock") end
     log("GWTEST blast broke lock")
     -- Before venting the east arm, bring its roughing carts back: getters cannot pump air.
@@ -198,12 +238,12 @@ local function environment_test(t)
     if not tube then return fail("no tube to vent the arm with") end
     tube.destroy{raise_destroy = true}
     storage.env_tick = t - STEP + 70
-  elseif storage.env_step == 4 then
+  elseif storage.env_step == 5 then
     if v.locked then return fail("still locked with a tube missing") end
     game.surfaces[1].create_entity{name = "gw-beam-tube", position = {storage.vx + 3 + 50, storage.vy},
       force = "player", raise_built = true}
     storage.env_tick = t - STEP + 70
-  elseif storage.env_step == 5 then
+  elseif storage.env_step == 6 then
     local gas = v.gas or {}
     local total = (gas.h2 or 0) + (gas.h2o or 0) + (gas.n2 or 0)
     if v.locked or total < 1e-6 then
@@ -211,7 +251,7 @@ local function environment_test(t)
     end
     log(string.format("GWTEST vented: mean %.3g Torr, mostly air %.3g", total, gas.n2 or 0))
     storage.vent_tries = 0
-  elseif storage.env_step == 6 then
+  elseif storage.env_step == 7 then
     -- The turbo stations left in the arms rough it down again, and the getters restart.
     if not v.locked then
       storage.vent_tries = storage.vent_tries + 1
@@ -220,8 +260,8 @@ local function environment_test(t)
       if storage.vent_tries > 8 then return fail("the arm did not pump down again after venting") end
       return -- try again next step
     end
-    log(string.format("GWTEST PASS (range %.3g -> %.4g Mpc; with drills %.4g Mpc, with a train %.4g Mpc; blast broke lock; relocked %d s after a vent; %d detections)",
-      storage.basic_range, storage.quiet_range, storage.drill_range, storage.train_range,
+    log(string.format("GWTEST PASS (range %.3g -> %.4g Mpc; with drills %.4g Mpc, with labs %.4g Mpc, with a train %.4g Mpc; blast broke lock; relocked %d s after a vent; %d detections)",
+      storage.basic_range, storage.quiet_range, storage.drill_range, storage.lab_range, storage.train_range,
       storage.vent_tries * STEP / 60 + 10, s.detections))
     storage.done = true
   end
