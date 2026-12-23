@@ -13,8 +13,9 @@ The script:
      the pressure of each gas along the tube (scripts/vacuum.lua),
   3. checks the laser, the chamber contents, and the data recorder,
   4. if all is well, locks the interferometer, computes its noise curve
-     (scripts/noise.lua) and inspiral range, and rolls for detections. Each
-     detection writes strain data (a science pack) into the data recorder,
+     (scripts/noise.lua) and inspiral range, and writes strain data (a science pack)
+     into the data recorder: steadily from an insensitive detector, and with each
+     detection from one that can detect (shared/strain_data.lua),
   5. completes milestone technologies when the detector reaches their range.
 
 The factory itself is a noise source: machines, trains, explosions, rocket launches,
@@ -30,6 +31,7 @@ local Env = require("scripts.environment")
 local Factory = require("scripts.demo_factory")
 local Vac = require("scripts.vacuum")
 local Detectors = require("shared.detectors")
+local Strain = require("shared.strain_data")
 
 local UPDATE_TICKS = 60
 local DT = UPDATE_TICKS / 60
@@ -67,13 +69,6 @@ local SOURCES = {
   {weight = 8,  name = {"gw.source-burst"}},
 }
 
--- Detection rate goes as range cubed (volume of space surveyed), referred to the
--- unupgraded 24-tube demo at about 4 detections a minute.
-local RATE_REF = 1 / 15
-local RATE_CAP = 1.0
-local RANGE_REF = N.range(N.curve(T.defaults,
-  {length = 27, stages = 1, pressure = 1e-8, mismatch = 0, laser_fraction = 1}))
-
 -- Crab pulsar (NP 0532) at 60.4 Hz: integrate 1/h^2 until the threshold. A fully
 -- upgraded 1972-style detector with 24-tube arms takes about 10 minutes.
 local CRAB_FREQ = N.CRAB_FREQ
@@ -91,6 +86,7 @@ local function init_storage()
   storage.vertices = storage.vertices or {}
   storage.detections = storage.detections or 0
   storage.detections_by_force = storage.detections_by_force or {}
+  storage.basic_by_force = storage.basic_by_force or {}   -- basic strain data recorded
   storage.first_detection_done = storage.first_detection_done or false
   Env.init()
 end
@@ -588,7 +584,8 @@ local function evaluate(v)
     ev.curve = N.curve(p, ev.config)
     ev.range = N.range(ev.curve)
     ev.limit, ev.limit_freq = N.limiting_term(ev.curve)
-    ev.rate = class.detects and math.min(RATE_CAP, RATE_REF * (ev.range / RANGE_REF) ^ 3) or 0
+    ev.rate = Strain.detection_rate(ev.range)
+    ev.basic_rate = Strain.basic_rate(ev.range)
   else
     Env.remove_vertex(v.unit)
   end
@@ -618,18 +615,31 @@ local function gps(entity)
   return string.format("[gps=%d,%d,%s]", entity.position.x, entity.position.y, entity.surface.name)
 end
 
-local function record(ev, amount)
+local function record(ev, name, amount)
   if ev.recorder and ev.recorder.valid then
-    return ev.recorder.insert{name = "gw-strain-data", count = amount}
+    return ev.recorder.insert{name = name, count = amount}
   end
   return 0
+end
+
+-- The steady output of a detector too insensitive to detect anything.
+local function record_basic(v, ev)
+  v.basic = (v.basic or 0) + ev.basic_rate * DT
+  local whole = math.floor(v.basic)
+  if whole < 1 then return end
+  v.basic = v.basic - whole
+  local room = Strain.BASIC_CAP - (ev.recorder.valid and ev.recorder.get_item_count(Strain.BASIC) or 0)
+  if room < 1 then return end
+  local index = v.entity.force.index
+  storage.basic_by_force[index] = (storage.basic_by_force[index] or 0)
+    + record(ev, Strain.BASIC, math.min(whole, room))
 end
 
 local function detect(v, ev)
   -- Sources uniform in volume: P(SNR > x) ~ (8/x)^3 above an SNR-8 threshold.
   local snr = 8 / (math.max(1e-6, math.random())) ^ (1 / 3)
   local data = 1 + math.floor(snr / 16)
-  local got = record(ev, data)
+  local got = record(ev, Strain.INTERMEDIATE, data)
   local vertex = v.entity
   local force = vertex.force
   storage.detections = storage.detections + 1
@@ -660,14 +670,14 @@ local function detect(v, ev)
 end
 
 local function integrate_pulsar(v, ev)
-  if v.crab_detected or not ev.p.pulsar then return end
+  if v.crab_detected or not ev.p.pulsar or ev.rate == 0 then return end
   -- A narrow-band search: the noise at exactly the pulsar's frequency, so a spectral
   -- line from the factory counts only as far as its tail reaches 60.4 Hz.
   local h = N.total_at(CRAB_FREQ, ev.p, ev.config, ev.curve.optics)
   v.cw_integration = v.cw_integration + DT / (h * h)
   if v.cw_integration >= CRAB_THRESHOLD then
     v.crab_detected = true
-    record(ev, 50)
+    record(ev, Strain.INTERMEDIATE, 50)
     v.entity.force.print({"gw.crab-detected", gps(v.entity)})
   end
 end
@@ -942,7 +952,12 @@ local function build_panel(player, frame, v)
     line(frame, {"gw.range-line", fmt_range(ev.range)}, "default-bold")
     line(frame, {"gw.limit-line", {"gw.term-" .. ev.limit}, string.format("%.0f", ev.limit_freq)})
     if #ev.problems == 0 then
-      line(frame, {"gw.rate-line", string.format("%.1f", ev.rate * 60)})
+      if ev.rate > 0 then
+        line(frame, {"gw.rate-line", string.format("%.1f", ev.rate * 60)})
+      else
+        line(frame, {"gw.basic-line", string.format("%.1f", (ev.basic_rate or 0) * 60),
+                     tostring(Strain.DETECTION_RANGE)})
+      end
     end
     local o = ev.curve.optics
     line(frame, {"gw.optics-line", string.format("%.3g", o.arm_power), string.format("%.3g", o.gain),
@@ -1268,6 +1283,7 @@ local function update()
           force.print({"gw.pi-lock-loss", gps(v.entity)})
         else
           if math.random() < 1 - math.exp(-ev.rate * DT) then detect(v, ev) end
+          record_basic(v, ev)
           integrate_pulsar(v, ev)
           best_range[force.index] = math.max(best_range[force.index] or 0, ev.range)
         end
@@ -1846,6 +1862,9 @@ remote.add_interface("gwifo", {
         pressure = ev.pressure,
         range = ev.range,
         rate = ev.rate,
+        basic_rate = ev.basic_rate,
+        basic = ev.recorder and ev.recorder.valid and ev.recorder.get_item_count(Strain.BASIC),
+        intermediate = ev.recorder and ev.recorder.valid and ev.recorder.get_item_count(Strain.INTERMEDIATE),
         limit = ev.limit,
         stages = ev.stages,
         arm_power = ev.curve and ev.curve.optics.arm_power,

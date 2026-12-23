@@ -1,7 +1,7 @@
 -- Headless test for gwifo. Used by `just test`; never install it in a real game.
 -- Builds a demo interferometer with 220-tube arms (just over 4 km), checks that it
--- pumps down, locks, and detects, then researches every technology and checks
--- that the range rises, the right milestones complete themselves, and the noise
+-- pumps down, locks, and writes basic strain data, then researches every technology and checks
+-- that the range rises, it detects, the right milestones complete themselves, and the noise
 -- plot draws. Then it tests the factory's noise: mining drills raise the factory
 -- terms and cost range, working labs are heard, a blast nearby breaks lock, and a train passing an end
 -- station is heard. Logs "GWTEST PASS" or "GWTEST FAIL: <reason>".
@@ -392,7 +392,10 @@ script.on_event(defines.events.on_tick, function(e)
   elseif t == 6000 then
     local s, v = status()
     if not v.locked then return fail("demo not locked after 100 s") end
-    if s.detections < 1 then return fail("no detections before research") end
+    if s.detections > 0 then return fail("a detector below 10 Mpc detected something") end
+    if (v.basic or 0) < 1 or (v.intermediate or 0) > 0 then
+      return fail(string.format("before research: %s basic, %s intermediate strain data", tostring(v.basic), tostring(v.intermediate)))
+    end
     storage.basic_range = v.range
     storage.h2_turbo = v.gas.h2
     remote.call("gwifo", "research_all", "player")
@@ -419,6 +422,9 @@ script.on_event(defines.events.on_tick, function(e)
   elseif t == 7800 then
     local s, v, id = status()
     if not v.locked then return fail("lost lock after research") end
+    if (v.intermediate or 0) < 1 then return fail("detections wrote no intermediate strain data") end
+    if v.basic_rate > 0 then return fail("a sensitive detector still writes basic strain data") end
+    log(string.format("GWTEST strain data: %d basic before research, %d intermediate after", v.basic, v.intermediate))
     if not (v.range > storage.basic_range * 1000) then
       return fail(string.format("range did not rise enough: %.3g -> %.3g Mpc", storage.basic_range, v.range))
     end

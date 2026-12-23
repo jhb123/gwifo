@@ -1,12 +1,13 @@
 -- Technology prototypes, built from shared/techtree.lua.
 --
 -- The first technology is paid in ordinary science and unlocks the parts. Every
--- later one also needs strain data, which only detections produce. Each one sets
+-- later one also needs strain data, which only detectors produce. Each one sets
 -- detector parameters (shown as "nothing" effects, read by control.lua) and gives
 -- a factory-wide reward. Milestones are scripted: control.lua completes them when
 -- the detector reaches the milestone's sensitivity.
 
 local T = require("shared.techtree")
+local Strain = require("shared.strain_data")
 
 local function icon(name)
   return "__base__/graphics/technology/" .. name .. ".png"
@@ -32,7 +33,7 @@ end
 local function ingredients(epoch, data)
   local list = {}
   for _, name in ipairs(T.epochs[epoch].ingredients) do list[#list + 1] = {name, 1} end
-  list[#list + 1] = {"gw-strain-data", data}
+  list[#list + 1] = {epoch <= 2 and Strain.BASIC or Strain.INTERMEDIATE, data}
   return list
 end
 

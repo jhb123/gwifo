@@ -78,6 +78,9 @@ local TESTS = {
     if not v.locked then return fail("a 10 m prototype had not locked after 250 s") end
     if not (v.range > 1e-7 and v.range < 1e-3) then return fail("unexpected range " .. tostring(v.range)) end
     storage.turbo_range = v.range
+    if (v.basic or 0) < 1 or (v.intermediate or 0) > 0 then
+      return fail(string.format("%s basic, %s intermediate strain data", tostring(v.basic), tostring(v.intermediate)))
+    end
     -- Swap to ion pumps, which are silent: add them, then take the turbo pumps away.
     local s = game.surfaces[1]
     for _, pos in ipairs({{-0.5, 1.5}, {12.5, 1.5}, {1.5, 12.5}}) do
@@ -116,7 +119,7 @@ local TESTS = {
     local v = status("long")
     log(string.format("GWTEST 150 m after 12 min: locked=%s %.3g Torr", tostring(v.locked), v.pressure))
     if v.locked then return fail("a 150 m prototype locked") end
-    log("GWTEST PASS (10 m prototype pumped down from air and locked; range " .. storage.turbo_range .. " Mpc)")
+    log("GWTEST PASS (10 m prototype pumped down from air, locked and wrote basic strain data; range " .. storage.turbo_range .. " Mpc)")
     storage.done = true
   end,
 }

@@ -128,18 +128,22 @@ do
   data:extend(items)
 end
 
--- Strain data: the science pack that detections produce. Copy red science so it
--- picks up the right prototype type (tool or item) for this game version.
+-- Strain data: the science packs that detectors produce (shared/strain_data.lua). Copy
+-- red science so they pick up the right prototype type (tool or item) for this game version.
 local red = data.raw.tool and data.raw.tool["automation-science-pack"]
   or data.raw.item["automation-science-pack"]
-local strain = table.deepcopy(red)
-strain.name = "gw-strain-data"
-strain.localised_name = nil
-strain.localised_description = nil
-strain.icon = nil
-strain.icons = {{icon = "__base__/graphics/icons/automation-science-pack.png", icon_size = 64, tint = {0.3, 1.0, 0.6}}}
-strain.subgroup = "science-pack"
-strain.order = "z[gw-strain-data]"
-strain.color_hint = {text = "G"}
-strain.random_tint_color = nil
-data:extend({strain})
+local Strain = require("shared.strain_data")
+for _, d in ipairs({{Strain.BASIC, "z[gw-strain-data]-a", {0.55, 0.8, 1.0}, "B"},
+                    {Strain.INTERMEDIATE, "z[gw-strain-data]-b", {0.3, 1.0, 0.6}, "G"}}) do
+  local strain = table.deepcopy(red)
+  strain.name = d[1]
+  strain.localised_name = nil
+  strain.localised_description = nil
+  strain.icon = nil
+  strain.icons = {{icon = "__base__/graphics/icons/automation-science-pack.png", icon_size = 64, tint = d[3]}}
+  strain.subgroup = "science-pack"
+  strain.order = d[2]
+  strain.color_hint = {text = d[4]}
+  strain.random_tint_color = nil
+  data:extend({strain})
+end

@@ -16,7 +16,6 @@ Pure data, shared by the control stage and the calibration scripts.
   limits            the best value of a technology parameter that the class's parts can
                     use (shared/techtree.lua limit_params), or nil
   free_stages       isolation stages the bare suspension gives, before any stack
-  detects           whether it can detect gravitational waves
   lamps             whether status lamps are drawn along the arms
   unit              what the pressure profile measures distance in, "km" or "m"
   text              suffix of the messages worded for this class, or ""
@@ -38,7 +37,7 @@ D.classes = {
     vertex = "gw-vertex-chamber", end_station = "gw-end-station", tube = "gw-beam-tube",
     laser = "gw-laser", recorder = "gw-data-recorder",
     metres_per_tile = 20, unit = "km", text = "",
-    free_stages = 0, detects = true, lamps = true,
+    free_stages = 0, lamps = true,
     min_arm = 8,
     max_arm = 2000,          -- 40 km: Cosmic Explorer
     default_arm = 24,
@@ -68,7 +67,7 @@ D.classes = {
     recorder = "gw-prototype-data-box",
     metres_per_tile = 1, unit = "m", text = "-prototype",
     free_stages = 1,         -- the pendulum
-    detects = false, lamps = false,
+    lamps = false,
     min_arm = 3,
     max_arm = 2000,          -- the vacuum gives out long before this
     default_arm = 10,
