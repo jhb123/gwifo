@@ -63,7 +63,8 @@ Five technologies unlock a complete prototype for red and green science alone: "
 - **Arms.** Two straight, perpendicular lines of at least 3 prototype beam tubes, each from a side of the main chamber to an end chamber. Each tile stands for 1 m. The two kinds of beam tube do not join.
 - **End chambers.** Put a test mass in each.
 - **Pumps.** Every chamber needs a powered prototype turbo pump touching it. Ion pumps are quieter, but only start once turbo pumps have brought the pressure below 1e-5 Torr.
-- **Bench laser and data box.** Both within 3 tiles of the main chamber.
+- **Bench laser.** Touching the main chamber on the side opposite an arm, powered, so that it shines through the beam splitter and straight down that arm.
+- **Data box.** Within 3 tiles of the main chamber.
 
 A longer arm is more sensitive but slower to pump down, because the rubber seals let water in along the whole tube and the pumps reach it only from the ends.
 `just calibrate-prototype` prints this:
@@ -106,7 +107,7 @@ The script checks the layout once a second.
   ![The end station at the far end of the east arm, with the beam reaching it](docs/images/end-station.jpg)
 
 - **Pump chambers.** Build them into the arm, in line with the tubes: each is 2 tiles along the beam and 3 across, and must be turned so the tube runs through its middle. Each pumps the tube on both sides, and the pressure rises with distance from it. Start with turbo pumping stations, the only pump that starts from air, then research ion pumps, cryopumps, titanium sublimation pumps and getter pumps, and upgrade the chambers in place. Click a pump chamber or a beam tube to see the vacuum there: the pressure of each gas against the arm's mean, the pump's speed, saturation and power, the nearest pumps either side, and where it sits on the pressure profile. See [docs/vacuum.md](docs/vacuum.md).
-- **Laser.** Within 3 tiles of the vertex chamber, powered.
+- **Laser.** Touching the vertex chamber in the middle of the side opposite an arm, powered, so that it shines through the beam splitter and straight down that arm.
 - **Data recorder.** Within 3 tiles of the vertex chamber. Strain data arrives here.
 
 The interferometer locks when every part is present, each arm's mean pressure along its tube is below 1e-6 Torr, and so is each test-mass chamber's.

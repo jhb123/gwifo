@@ -11,6 +11,7 @@ Date: 2026-12-22
     - Bakeout and low-hydrogen stainless steel research.
     - Labs have a noise profile of their own while researching: a storm of electric arcs, with thunder and Schumann resonances.
   Changes:
+    - The laser must touch the vertex chamber opposite an arm and in line with it, instead of standing within 3 tiles of it. Move any laser that does not.
     - Strain data is now two items. A locked detector with a range below 10 Mpc records basic strain data steadily and detects nothing; one with a longer range gives intermediate strain data with each detection. Strain data you already have becomes intermediate.
     - Fabry-Perot arm cavities and power recycling are prototype technologies with smaller effects, and Advanced LIGO's own cavities are a new technology. The high-power laser is now the Nd:YAG ring laser. Research that you have done keeps its effect.
     - The thermal and radiation-pressure lines of the noise curve appear once you research the theory behind them.

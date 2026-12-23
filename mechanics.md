@@ -109,6 +109,7 @@ Each part sets one or more terms of the noise curve, so that upgrading a part sh
 
 - **Prototype arms.** A prototype arm can be any length from 3 tiles. A longer arm is more sensitive but slower to pump down: 10 m locks in two minutes, 40 m in eleven, 100 m in hours, and 150 m never. The limit comes from the vacuum model rather than from a rule, because water enters through the rubber seals along the whole tube and the pumps sit only at its ends. Kilometre beam tubes, welded and pumped along their length, remove it.
 - **What holds a prototype back.** A prototype shares its upgrades with the kilometre detector, but its parts limit what they can do: small mirrors, a tube that cannot be baked, three isolation stages, and a table-top laser. Its range stays below 6 Mpc whatever the player researches.
+- **Laser.** The laser must touch the main or vertex chamber on the side opposite an arm, in line with the beam, because its light goes through the beam splitter and straight down that arm. The data box can stand up to 3 tiles away.
 - **Detector types.** A detector built at the surface at room temperature follows the LIGO line. A detector built in tunnels with cryostats and Type-A towers is KAGRA-type. Both count towards the network.
 - **Upgrades in place.** From era 2, new hardware goes into existing facilities. For example, a filter cavity is a second, shorter beam tube of 15 tiles beside the vertex.
 - **Data box.** Each era has its own data box. The era 1 box resembles a laboratory signal analyser.

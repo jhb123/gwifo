@@ -36,6 +36,9 @@ local TESTS = {
     for _, e in pairs(game.surfaces[1].find_entities_filtered{force = "enemy"}) do e.destroy() end
     storage.units.air = remote.call("gwifo", "build_prototype_demo", 1, 0, 0, 10, true)
     storage.units.ready = remote.call("gwifo", "build_prototype_demo", 1, 300, 0, 10)
+    storage.units.laser = remote.call("gwifo", "build_prototype_demo", 1, 900, 0, 10)
+    -- A kilometre detector too: its chamber is wide enough for a laser to touch out of line.
+    storage.units.km = remote.call("gwifo", "build_demo", 1, 1200, 0, 10)
     storage.units.long = remote.call("gwifo", "build_prototype_demo", 1, 600, 0, 150, true)
 
     -- Bent tubes are refused.
@@ -60,7 +63,7 @@ local TESTS = {
     storage.units.line = make("vertex-chamber", 10, 10).unit_number
     for i = 1, 5 do make("beam-tube", 10 + i, 10) make("beam-tube", 10 - i, 10) end
     make("end-chamber", 16, 10) make("end-chamber", 4, 10)
-    log("GWTEST built three prototypes and two wrong shapes")
+    log("GWTEST built four prototypes, a kilometre detector and two wrong shapes")
   end,
   [200] = function()
     local v = status("ready")
@@ -120,6 +123,33 @@ local TESTS = {
   [18000] = function()
     if status("air").locked then return fail("still locked without pumps") end
     if remote.call("gwifo", "status").detections > 0 then return fail("a prototype detected something") end
+  end,
+  -- The laser must touch the main chamber opposite an arm and in line with it: not at a
+  -- corner, a tile away, out of line, or beside an arm. Opposite either arm will do.
+  [300] = function()
+    if not status("laser").locked then return fail("no lock with the laser touching") end
+    storage.laser = game.surfaces[1].find_entities_filtered{name = "gw-prototype-laser", area = {{890, -10}, {910, 10}}}[1]
+    storage.laser.teleport({899.5, 1.5})
+    if not status("km").locked then return fail("no lock with the kilometre laser in line") end
+    storage.km_laser = game.surfaces[1].find_entities_filtered{name = "gw-laser", area = {{1190, -10}, {1210, 10}}}[1]
+    if not storage.km_laser.teleport({1197, -1}) then return fail("could not move the laser") end
+  end,
+  [420] = function()
+    if status("laser").locked then return fail("locked with the laser at a corner") end
+    storage.laser.teleport({898.5, 0.5})
+    if status("km").locked then return fail("locked with the laser out of line") end
+    if not storage.km_laser.teleport({1204, -1}) then return fail("could not move the laser") end
+  end,
+  [540] = function()
+    if status("laser").locked then return fail("locked with the laser a tile away") end
+    storage.laser.teleport({899.5, 0.5})
+    if status("km").locked then return fail("locked with the laser beside an arm") end
+    if not storage.km_laser.teleport({1200, -3}) then return fail("could not move the laser") end
+  end,
+  [5000] = function()
+    if not status("laser").locked then return fail("no lock with the laser put back") end
+    if not status("km").locked then return fail("no lock with the laser opposite the south arm") end
+    log("GWTEST the laser works only opposite an arm and in line with it")
   end,
   -- With graphics (just screenshots-prototype), a picture of the locked one and its plot.
   [1200] = function()

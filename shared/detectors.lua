@@ -91,4 +91,14 @@ for key, class in pairs(D.classes) do
   D.by_tube[class.tube] = key
 end
 
+-- Whether a square laser shines straight down an arm: it touches the side of the square
+-- chamber opposite the arm, and the arm's axis runs through it. Given their centres and
+-- half widths, and the arm's direction as a unit vector.
+function D.shines_down(chamber, chamber_half, laser, laser_half, dir)
+  local dx, dy = laser.x - chamber.x, laser.y - chamber.y
+  local along = dx * dir.x + dy * dir.y
+  local across = math.abs(dx * dir.y - dy * dir.x)
+  return math.abs(along + chamber_half + laser_half) < 0.1 and across < laser_half - 0.1
+end
+
 return D

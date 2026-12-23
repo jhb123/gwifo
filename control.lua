@@ -519,19 +519,32 @@ local function evaluate(v)
       station and gps_of(station) or ""})
   end
 
-  -- Laser
+  -- Laser: it must touch the chamber opposite an arm, because it shines through the beam
+  -- splitter and straight on down that arm. With no arm yet, any side will do.
   local beside = class.reach + 2.5
   local near = {
     {vertex.position.x - beside, vertex.position.y - beside},
     {vertex.position.x + beside, vertex.position.y + beside},
   }
-  local laser_power = 0
+  local laser_dirs = {}
+  for _, arm in ipairs(arms) do laser_dirs[#laser_dirs + 1] = DIRS[arm.dir] end
+  if #arms == 0 then laser_dirs = DIRS end
+  local function in_line(l)
+    for _, d in ipairs(laser_dirs) do
+      if Detectors.shines_down(vertex.position, class.reach - 0.5, l.position, l.tile_width / 2, d) then return true end
+    end
+    return false
+  end
+  local laser_power, laser_found = 0, false
   for _, l in pairs(surface.find_entities_filtered{name = class.laser, area = near}) do
-    laser_power = math.max(laser_power, power_fraction(l))
+    if in_line(l) then
+      laser_found = true
+      laser_power = math.max(laser_power, power_fraction(l))
+    end
   end
   ev.laser_fraction = laser_power
   if laser_power <= 0.5 then
-    table.insert(ev.problems, {"gw.problem-laser"})
+    table.insert(ev.problems, {laser_found and "gw.problem-laser-power" or "gw.problem-laser"})
   end
 
   -- Chamber contents. Effective isolation is set by the worst-isolated chamber.
@@ -1388,6 +1401,7 @@ local function build_demo(surface, origin, force, arm_tubes)
   local east = make(KM.end_station, O.x + arm_tubes + 2 * REACH - 1, O.y)
   local south = make(KM.end_station, O.x, O.y + arm_tubes + 2 * REACH - 1)
 
+  -- Touching the west side of the vertex chamber, firing down the east arm.
   make(KM.laser, cx - REACH, cy)
   -- South-west of the vertex: the chamber's gantry would hide it to the north.
   make(KM.recorder, O.x - REACH, O.y + REACH)
@@ -1428,8 +1442,9 @@ local function build_demo(surface, origin, force, arm_tubes)
 end
 
 ------------------------------------------------------------------------------
--- Demo builder for the prototype: a turbo pump at each chamber, the laser west of the
--- main chamber and the data box north of it. from_air: let it pump down from air, as a
+-- Demo builder for the prototype: a turbo pump at each chamber, the laser touching
+-- the west side of the main chamber, in line with the east arm, the main chamber's pump
+-- to the north, and the data box in the corner between them. from_air: let it pump down from air, as a
 -- player's own does, instead of starting under vacuum.
 ------------------------------------------------------------------------------
 
@@ -1467,11 +1482,11 @@ local function build_prototype_demo(surface, origin, force, arm_tubes, from_air)
   end
   local ends = {make(BENCH.end_station, x0 + n + 1, y0), make(BENCH.end_station, x0, y0 + n + 1)}
   local turbo = BENCH.chamber_pumps[1]
-  make(turbo, x0 - 1, y0)
+  make(turbo, x0, y0 - 1)
   make(turbo, x0 + n + 2, y0)
   make(turbo, x0, y0 + n + 2)
-  make(BENCH.laser, x0 - 2, y0 - 1)
-  make(BENCH.recorder, x0, y0 - 1)
+  make(BENCH.laser, x0 - 1, y0)
+  make(BENCH.recorder, x0 - 1, y0 - 1)
   make("electric-energy-interface", cx - 4, cy + 4)
   local function connect(a, b)
     a.get_wire_connector(defines.wire_connector_id.pole_copper, true)
