@@ -36,6 +36,7 @@ local Vac = require("scripts.vacuum")
 local Detectors = require("shared.detectors")
 local Strain = require("shared.strain_data")
 local Network = require("shared.network")
+local Gallery = require("scripts.gallery")
 
 local UPDATE_TICKS = 60
 local DT = UPDATE_TICKS / 60
@@ -98,6 +99,8 @@ end
 
 local function register_vertex(entity)
   if not is_vertex(entity) then return end
+  -- The /gw-gallery chamber is only there to be looked at.
+  if Gallery.is_gallery(entity) then return end
   storage.vertices[entity.unit_number] = storage.vertices[entity.unit_number] or {
     entity = entity,
     unit = entity.unit_number,
@@ -1963,6 +1966,26 @@ commands.add_command("gw-kit", {"gw.command-kit"}, function(cmd)
   if spilled then player.print({"gw.kit-spilled"}) end
 end)
 
+commands.add_command("gw-gallery", {"gw.command-gallery"}, function(cmd)
+  local player = game.get_player(cmd.player_index)
+  if not player then return end
+  local arg = cmd.parameter and cmd.parameter:lower() or ""
+  if arg == "clear" then
+    player.print({"gw.gallery-cleared", Gallery.clear()})
+  elseif arg == "night" or arg == "day" then
+    Gallery.set_night(player.surface, arg == "night")
+    player.print({"gw.gallery-" .. arg})
+  else
+    local origin = {x = player.position.x + 8, y = player.position.y - 4}
+    local g, blocker = Gallery.build(player.surface, origin, player.force)
+    if g then
+      player.print({"gw.gallery-built", gps_pos(player.surface, origin)})
+    else
+      player.print({"gw.demo-blocked", gps(blocker)})
+    end
+  end
+end)
+
 commands.add_command("gw-env", {"gw.command-env"}, function(cmd)
   local player = game.get_player(cmd.player_index)
   if not player then return end
@@ -1978,6 +2001,14 @@ local function term_max(curve, k)
 end
 
 remote.add_interface("gwifo", {
+  -- Build the art gallery with its corner at (x, y); returns how many entities and
+  -- render objects it made, and which placements failed.
+  gallery_build = function(surface_index, x, y)
+    local g, blocker = Gallery.build(game.surfaces[surface_index], {x = x, y = y}, game.forces.player)
+    if not g then return {blocked = blocker.name} end
+    return {entities = #g.entities, renders = #g.renders, failed = g.failed}
+  end,
+  gallery_clear = function() return Gallery.clear() end,
   kit_contents = function(arm_tubes) return kit_contents(arm_tubes) end,
   research_all = function(force_name) research_all(game.forces[force_name or "player"]) end,
   build_demo = function(surface_index, x, y, arm_tubes)

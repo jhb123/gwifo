@@ -251,6 +251,22 @@ render-bench samples="48":
     for pid in "${pids[@]}"; do wait "$pid"; done
     python3 -I "{{root}}/art/ham-chamber/make_sprites.py" "$out" "{{root}}"
 
+# Render the kilometre detector's laser and the era 3 laser, with their icons (see art/laser/laser.py)
+render-lasers samples="48":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    [ -n "{{blender}}" ] || { echo "Blender not found: set BLENDER to its executable"; exit 1; }
+    out="{{build}}/sprites-lasers"
+    mkdir -p "$out"
+    model="{{root}}/art/laser/laser.py"
+    render() { echo "rendering $1"; "{{blender}}" -b -P "$model" -- --view "$2" --out "$out/$1" --samples {{samples}} "${@:3}" > "$out/$1.log" 2>&1 \
+        || { tail -20 "$out/$1.log"; exit 1; }; }
+    for l in mephisto amplified; do
+        render "laser-$l" sprite-laser --laser "$l"
+        render "icon-laser-$l" icon-laser --laser "$l"
+    done
+    python3 -I "{{root}}/art/ham-chamber/make_sprites.py" "$out" "{{root}}"
+
 _lua:
     @[ -x "{{lua}}" ] || command -v "{{lua}}" > /dev/null || { echo "This needs Lua: brew install lua, or winget install DEVCOM.Lua"; exit 1; }
 

@@ -33,7 +33,7 @@ data:extend({
   },
   {
     type = "item", name = "gw-laser",
-    icons = icon("accumulator.png", {1.0, 0.35, 0.3}),
+    icons = own_icon("laser-mephisto"),
     subgroup = "gw-interferometer", order = "c[laser]",
     place_result = "gw-laser", stack_size = 10
   },

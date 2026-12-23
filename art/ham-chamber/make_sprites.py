@@ -15,7 +15,9 @@ The pump chambers (the sprite-pumps and icon-pump views) go to their own file,
 MOD_ROOT/prototypes/pump_sprite_data.lua, so they can be rendered on their own:
 just render-pumps. The prototype's parts (the sprite-bench, sprite-bench-tubes and
 icon-bench views) go to MOD_ROOT/prototypes/bench_sprite_data.lua: just render-bench.
-Each file is written only if its renders are in RENDER_DIR.
+The lasers, which art/laser/laser.py renders, go to
+MOD_ROOT/prototypes/laser_sprite_data.lua: just render-lasers. Each file is written
+only if its renders are in RENDER_DIR.
 """
 
 import json
@@ -153,6 +155,30 @@ if os.path.exists(os.path.join(render_dir, "bench.json")):
         icon(f"icon-bench-{name}", f"prototype-{name}")
     write_lua("bench_sprite_data.lua", bench)
     print("Wrote", len(bench), "prototype parts")
+
+LASERS = ("mephisto", "amplified")
+if any(os.path.exists(os.path.join(render_dir, f"laser-{k}.json")) for k in LASERS):
+    lasers = {}
+    for kind in LASERS:
+        if not os.path.exists(os.path.join(render_dir, f"laser-{kind}.json")):
+            continue
+        info, main, shadow, glow = load(f"laser-{kind}")
+        cell = info["cells"][kind]
+        base = f"graphics/entity/laser/{kind}"
+        entry = {"tiles": info["tiles"]}
+        for layer, image in (("main", main), ("shadow", shadow), ("glow", glow)):
+            if image is None:
+                continue
+            suffix = "" if layer == "main" else "-" + layer
+            d = cut(info, image, cell["frame"], cell["offset"], os.path.join(mod_root, base + suffix + ".png"))
+            if d:
+                d["filename"] = base + suffix + ".png"
+                entry[layer] = d
+        lasers[kind] = entry
+        if os.path.exists(os.path.join(render_dir, f"icon-laser-{kind}.png")):
+            icon(f"icon-laser-{kind}", f"laser-{kind}")
+    write_lua("laser_sprite_data.lua", lasers)
+    print("Wrote", len(lasers), "lasers")
 
 if not os.path.exists(os.path.join(render_dir, "tubes.json")):
     sys.exit(0)
