@@ -125,6 +125,16 @@ test-prototype: _factorio (_sandbox "prototype")
     @grep -oh "GWTEST.*" "{{build}}/prototype/bench.log" "{{build}}/prototype/write/factorio-current.log" | awk '!seen[$0]++'
     @grep -q "GWTEST PASS" "{{build}}/prototype/bench.log" "{{build}}/prototype/write/factorio-current.log"
 
+# Run the headless detector-array test: shared detections, and the network bonus
+test-network: _factorio (_sandbox "network")
+    @rm -f "{{build}}/network/test.zip"
+    @"{{factorio_bin}}" -c "{{build}}/network/config.ini" --mod-directory "{{build}}/network/mods" --create "{{build}}/network/test.zip" > "{{build}}/network/create.log" 2>&1 \
+        || { grep -A4 -i "error" "{{build}}/network/create.log"; exit 1; }
+    @"{{factorio_bin}}" -c "{{build}}/network/config.ini" --mod-directory "{{build}}/network/mods" --benchmark "{{build}}/network/test.zip" --benchmark-ticks 5000 > "{{build}}/network/bench.log" 2>&1 \
+        || { grep -A4 -i "error" "{{build}}/network/bench.log" "{{build}}/network/write/factorio-current.log"; exit 1; }
+    @grep -oh "GWTEST.*" "{{build}}/network/bench.log" "{{build}}/network/write/factorio-current.log" | awk '!seen[$0]++'
+    @grep -q "GWTEST PASS" "{{build}}/network/bench.log" "{{build}}/network/write/factorio-current.log"
+
 # Run the demo-factory test with graphics and save screenshots to .build/factory/write/script-output/gwifo-factory
 screenshots-factory: test-factory
     @"{{just_executable()}}" _graphics "{{build}}/factory" 7500 gwifo-factory
@@ -167,6 +177,10 @@ calibrate-prototype: _lua
 # Check the technology tree: prerequisites, that nothing deadlocks, and what each epoch costs (needs lua)
 check-tree: _lua
     @"{{lua}}" "{{root}}/tests/techtree_check.lua" "{{root}}"
+
+# Check the detector array's model: the bonus by number and distance, and the shared signals (needs lua)
+check-network: _lua
+    @"{{lua}}" "{{root}}/tests/network_check.lua" "{{root}}"
 
 # Print the beam-tube vacuum model's pump-down and pressures against the LIGO proposal (needs lua)
 calibrate-vacuum: _lua
@@ -321,6 +335,9 @@ _sandbox variant="":
     elif [ "{{variant}}" = "prototype" ]; then
         dir="{{build}}/prototype"
         harness="gwifo-test-prototype"
+    elif [ "{{variant}}" = "network" ]; then
+        dir="{{build}}/network"
+        harness="gwifo-test-network"
     fi
     mkdir -p "$dir/mods" "$dir/write"
     printf '[path]\nread-data={{read_data}}\nwrite-data=%s\n' "$dir/write" > "$dir/config.ini"

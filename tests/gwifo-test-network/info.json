@@ -1,0 +1,9 @@
+{
+  "name": "gwifo-test-network",
+  "version": "0.0.1",
+  "title": "gwifo headless test: detectors working together",
+  "author": "josephbriggs",
+  "factorio_version": "2.1",
+  "description": "Builds several interferometers and checks that they share detections and earn the network bonus. Used only by `just test-network`.",
+  "dependencies": ["gwifo"]
+}

@@ -93,6 +93,34 @@ A locked detector produces one kind of strain data, which depends only on how se
 Prototypes make basic data.
 So does a kilometre detector that is short or not yet upgraded, until it passes 10 Mpc.
 
+## Detectors working together
+
+Your interferometers work together by themselves, wherever they stand.
+
+They hear the same signals.
+Each one detects a signal if its own range allows, and records its own strain data, so an event that three detectors hear is one detection.
+
+Each one also records more strain data for every partner that holds lock at the same time.
+A partner's credit is its separation times its sensitivity.
+
+- **Separation.** 25% on the same site, rising to 100% at 1000 tiles. Detectors that close hear the same machines, and cannot tell where on the sky a signal came from.
+- **Sensitivity.** The partner's range divided by this detector's, up to 100%, because both have to hear an event.
+
+The network size is 1 plus the credit of the nine best partners, and each doubling of it adds 50%.
+`just check-network` prints the bonus for equal detectors:
+
+| Detectors | Same site | 500 tiles apart in a row | 1000 tiles or more apart |
+| --- | --- | --- | --- |
+| 2 | 16% | 35% | 50% |
+| 3 | 29% | 70% | 79% |
+| 5 | 50% | 110% | 116% |
+| 10 or more | 85% | 163% | 166% |
+
+The status panel lists each partner with its credit.
+A detector that loses lock stops counting at once.
+The bonus does not apply to the one-off data from the Crab pulsar.
+These numbers are game choices.
+
 ## Building a kilometre interferometer
 
 "The LIGO and Virgo proposals", at the end of era 1, unlocks the parts below.
@@ -262,11 +290,13 @@ Only three commands need more than macOS and Factorio.
 | `just test-max` | Runs the same test with 2000-tube arms, which must complete every milestone including Cosmic Explorer |
 | `just test-prototype` | Runs `tests/gwifo-test-prototype`, which checks the prototype's shape rules, that it pumps down from air and locks, that a 150 m one never does, and that it writes basic data and detects nothing |
 | `just test-factory` | Runs `tests/gwifo-test-factory`, which builds the demo factory and checks that every machine runs, its noise reaches the curve, and `/gw-factory off` removes it |
+| `just test-network` | Runs `tests/gwifo-test-network`, which builds four detectors and checks that they share detections, that each one's bonus follows from its partners, and that one out of lock does not count |
 | `just screenshots-factory` | Runs the demo-factory test with graphics and saves its screenshots to `.build/factory/write/script-output/gwifo-factory/` |
 | `just screenshots-prototype` | Runs the prototype test, then saves pictures of a prototype to `.build/prototype/write/script-output/gwifo-prototype/` |
 | `just screenshots` | Runs the same test with graphics and saves screenshots of the noise plot and the demo to `.build/write/script-output/gwifo/` |
 | `just calibrate` | Prints the BNS range and limiting noise of each epoch's reference detector, using plain Lua |
 | `just calibrate-prototype` | Prints the prototype's pump-down time and range against arm length, and fails if one could ever reach 10 Mpc |
+| `just check-network` | Prints the network bonus by number and distance, and checks that shared signals give each detector its own rate |
 | `just check-tree` | Checks the tech tree's prerequisites, that no technology waits for data the player cannot make yet, and how long each era takes to pay for |
 | `just calibrate-env` | Prints the exclusion distance of each factory noise source, and the lock-loss radius of blasts and launches |
 | `just sprites` | Lists the animation cycle measured for each noisy machine at the data stage |
@@ -301,6 +331,7 @@ With the Steam copy, Steam quits the first window and relaunches the game, and t
 - `shared/techtree.lua`: the tech tree, its detector parameters, and its milestones.
 - `shared/detectors.lua`: the two classes of detector, their parts, and what those parts can take.
 - `shared/strain_data.lua`: the two kinds of strain data, and how fast each arrives.
+- `shared/network.lua`: the shared signals, and the bonus for detectors working together.
 - `scripts/noise.lua`: the noise model, the BNS range, and the limiting term. It has no game calls, so it also runs under plain Lua.
 - `scripts/plot.lua`: draws the noise curve on the hidden plot surface.
 - `scripts/ground.lua`, `scripts/sources.lua`: the ground transfer function and every noise source's spectrum. Plain Lua, like the noise model.
@@ -315,9 +346,10 @@ With the Steam copy, Steam quits the first window and relaunches the game, and t
 - `tests/gwifo-test-max/`: an empty marker mod that switches the test harness to 2000-tube arms.
 - `tests/gwifo-test-factory/`: the demo-factory test, a separate mod used only by `just test-factory` and `just screenshots-factory`.
 - `tests/gwifo-test-prototype/`: the prototype test, used only by `just test-prototype` and `just screenshots-prototype`.
+- `tests/gwifo-test-network/`: the detector-array test, used only by `just test-network`.
 - `tests/noise_calibration.lua`: the calibration script behind `just calibrate`.
 - `tests/environment_calibration.lua`: the exclusion-distance table behind `just calibrate-env`.
-- `tests/prototype_calibration.lua`, `tests/techtree_check.lua`: the scripts behind `just calibrate-prototype` and `just check-tree`.
+- `tests/prototype_calibration.lua`, `tests/techtree_check.lua`, `tests/network_check.lua`: the scripts behind `just calibrate-prototype`, `just check-tree` and `just check-network`.
 - `docs/environment.md`: the physics of the factory's noise, with references.
 - `docs/paper/`: Weiss's paper, typeset (`weiss-1972-typeset-P720002-01.pdf`) and as the original 1972 scan (`weiss-1972-original-scan-P720002-00.pdf`).
 - `docs/references/`: LIGO documents the mod draws on:

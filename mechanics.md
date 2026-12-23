@@ -204,7 +204,7 @@ In era 3 detections arrive in large numbers, and the player collects them for th
 The detection rates come from the third-generation design studies, through the same Poisson model as era 2.
 Signals not yet detected by real instruments, such as a galactic supernova, a continuous wave from a known pulsar, or a primordial background, appear only as upper limits.
 
-**Status.** Arrivals, the SNR distribution, and the BNS range exist in the PoC. Milestones complete themselves when a locked detector reaches a range.
+**Status.** Arrivals, the SNR distribution, and the BNS range exist in the PoC. All detectors share one stream of signals. Milestones complete themselves when a locked detector reaches a range.
 
 **Open questions.**
 - Whether the game fixes one rate in each interval or draws one at the start of each game.
@@ -216,14 +216,17 @@ Detectors work together passively, so that the player gains from building severa
 
 - **Same sky.** Each detector checks every signal against its own sensitivity, so detectors share detections.
 - **Network bonus.** A bonus grows with the number of locked detectors, with diminishing returns, so that two are worth building and more than ten add nothing. The game checks it live.
+  Each doubling of the network adds 50% to the strain data of every detector in it. The bonus comes on top of the data that each detector records for itself.
+- **Sensitivity.** A partner less sensitive than a detector counts for that detector in proportion to its range, because both have to hear an event. A row of prototypes adds nothing to a kilometre detector, but gains from having one as a partner.
 - **Separation.** Detectors far apart earn more, because separation is what locates a source on the sky. A triangle detector counts as two.
 - **Locked only.** A detector counts only while it holds lock, at its current sensitivity.
 - **Explained.** The metrics page shows how the bonus is computed.
 
-**Status.** Not built.
+**Status.** Built (`shared/network.lua`). A detector's network size is 1 plus the credit of its nine best partners, where credit is separation times sensitivity. Separation counts for 25% on the same site and rises to 100% at 1000 tiles, beyond which no machine or train is heard by both. Two equal, distant detectors get 50% each, three 79%, and ten 166%. There is no triangle detector to count as two yet, and the naming of detectors is not built.
 
 **Open questions.**
-- The shape of the bonus curve.
+- Whether 50% for each doubling is the right size, which playtesting will settle.
+- Whether two detectors of different range, both above about 25 Mpc, should hear a signal at different loudness. The cap of one detection a second makes them equal.
 - Whether a localised event reveals an area of the map, which would tie the network into exploration.
 
 ## Metrics pages
@@ -235,7 +238,7 @@ Each detector has its own metrics.
 - **BNS range.** The most important number in the field, with an explainer on why. A neutron star's equation of state joins nuclear physics, quantum physics, electrodynamics, thermodynamics, astrophysics, and cosmology, and binary mergers are the only laboratory that reaches it.
 - **Network.** The multi-detector bonus and how it is computed.
 
-**Status.** The status panel shows the noise curve and the range.
+**Status.** The status panel shows the noise curve, the range, and the network bonus with each partner's part in it.
 
 **Open questions.**
 - Whether the metrics page belongs to each detector or to the network.

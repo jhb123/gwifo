@@ -18,6 +18,9 @@ The script:
      detection from one that can detect (shared/strain_data.lua),
   5. completes milestone technologies when the detector reaches their range.
 
+Locked detectors of one force work together: they hear the same signals, and each records
+more strain data for its partners (shared/network.lua).
+
 The factory itself is a noise source: machines, trains, explosions, rocket launches,
 and biter nests shake the ground under the test masses (scripts/environment.lua).
 
@@ -32,6 +35,7 @@ local Factory = require("scripts.demo_factory")
 local Vac = require("scripts.vacuum")
 local Detectors = require("shared.detectors")
 local Strain = require("shared.strain_data")
+local Network = require("shared.network")
 
 local UPDATE_TICKS = 60
 local DT = UPDATE_TICKS / 60
@@ -86,6 +90,7 @@ local function init_storage()
   storage.vertices = storage.vertices or {}
   storage.detections = storage.detections or 0
   storage.detections_by_force = storage.detections_by_force or {}
+  storage.coincidences_by_force = storage.coincidences_by_force or {}   -- heard by two or more
   storage.basic_by_force = storage.basic_by_force or {}   -- basic strain data recorded
   storage.first_detection_done = storage.first_detection_done or false
   Env.init()
@@ -640,7 +645,7 @@ end
 
 -- The steady output of a detector too insensitive to detect anything.
 local function record_basic(v, ev)
-  v.basic = (v.basic or 0) + ev.basic_rate * DT
+  v.basic = (v.basic or 0) + ev.basic_rate * (1 + v.network.bonus) * DT
   local whole = math.floor(v.basic)
   if whole < 1 then return end
   v.basic = v.basic - whole
@@ -651,16 +656,15 @@ local function record_basic(v, ev)
     + record(ev, Strain.BASIC, math.min(whole, room))
 end
 
-local function detect(v, ev)
-  -- Sources uniform in volume: P(SNR > x) ~ (8/x)^3 above an SNR-8 threshold.
-  local snr = 8 / (math.max(1e-6, math.random())) ^ (1 / 3)
-  local data = 1 + math.floor(snr / 16)
-  local got = record(ev, Strain.INTERMEDIATE, data)
+-- One detector's part in a detection: its strain data, and a label above it.
+local function record_detection(v, source, snr)
   local vertex = v.entity
-  local force = vertex.force
-  storage.detections = storage.detections + 1
-  storage.detections_by_force[force.index] = (storage.detections_by_force[force.index] or 0) + 1
-  local source = pick_source()
+  -- The network's bonus comes in fractions of a unit, which carry over to the next.
+  local exact = (1 + math.floor(snr / 16)) * (1 + v.network.bonus) + (v.carry or 0)
+  local data = math.floor(exact + 1e-9)
+  v.carry = math.max(0, exact - data)
+  local got = record(v.last, Strain.INTERMEDIATE, data)
+  v.detections = (v.detections or 0) + 1
 
   -- One label at a time: at high rates new detections arrive before old labels fade.
   if v.label and v.label.valid then v.label.destroy() end
@@ -673,16 +677,40 @@ local function detect(v, ev)
     alignment = "center",
     time_to_live = 180,
   }
+  if got < data then
+    vertex.force.print({"gw.data-lost", gps(vertex)})
+  end
+end
 
+-- One signal reaches every detector: each of a force's observing detectors hears it if its
+-- own range allows, and together they make one detection.
+local function detect(force, observing, signal, source)
+  local snrs, best, best_snr = {}, nil, 0
+  for _, v in ipairs(observing) do
+    local snr = Network.snr(signal, v.last.range)
+    if snr then
+      snrs[#snrs + 1] = snr
+      if snr > best_snr then best, best_snr = v, snr end
+      record_detection(v, source, snr)
+    end
+  end
+  if not best then return false end
+  local index = force.index
+  storage.detections_by_force[index] = (storage.detections_by_force[index] or 0) + 1
+
+  local text = {"gw.heard-by-one", string.format("%.1f", best_snr)}
+  if #snrs > 1 then
+    storage.coincidences_by_force = storage.coincidences_by_force or {}
+    storage.coincidences_by_force[index] = (storage.coincidences_by_force[index] or 0) + 1
+    text = {"gw.heard-by-several", string.format("%.1f", Network.combined_snr(snrs)), #snrs}
+  end
   if not storage.first_detection_done then
     storage.first_detection_done = true
-    force.print({"gw.first-detection", source, string.format("%.1f", snr), gps(vertex)})
-  elseif snr >= 30 then
-    force.print({"gw.loud-detection", source, string.format("%.1f", snr), gps(vertex)})
+    force.print({"gw.first-detection", source, text, gps(best.entity)})
+  elseif best_snr >= 30 then
+    force.print({"gw.loud-detection", source, text, gps(best.entity)})
   end
-  if got < data then
-    force.print({"gw.data-lost", gps(vertex)})
-  end
+  return true
 end
 
 local function integrate_pulsar(v, ev)
@@ -848,6 +876,39 @@ local function add_pem(frame, line, v, ev)
   for i, caption in ipairs(rows) do line(frame, caption, i == 1 and "default-bold" or nil) end
 end
 
+-- The detector's network: who observes with it, and how its bonus is worked out. Returns
+-- the panel's captions, title first.
+local PARTNER_LINES = Network.MAX_SIZE - 1
+local function network_rows(v)
+  local net = v.network
+  if not net then return {{"gw.net-title", 0}, {"gw.net-unlocked"}} end
+  local rows = {{"gw.net-title", #net.partners + 1}}
+  local function pct(x) return string.format("%.0f", 100 * x) end
+  if #net.partners == 0 then
+    rows[2] = {"gw.net-alone", pct(Network.DOUBLING_BONUS), Network.FULL_SEPARATION}
+    return rows
+  end
+  rows[2] = {"gw.net-bonus", pct(net.bonus)}
+  for i, p in ipairs(net.partners) do
+    if i > PARTNER_LINES then
+      rows[#rows + 1] = {"gw.net-more", #net.partners - PARTNER_LINES}
+      break
+    end
+    rows[#rows + 1] = {"gw.net-partner", p.entity.valid and gps(p.entity) or "",
+      p.distance and {"gw.net-distance", string.format("%.0f", p.distance)} or {"gw.net-elsewhere"},
+      pct(p.separation), pct(p.sensitivity), string.format("%.2f", p.credit)}
+  end
+  rows[#rows + 1] = {"gw.net-size", string.format("%.2f", net.size), Network.MAX_SIZE,
+                     pct(Network.DOUBLING_BONUS)}
+  rows[#rows + 1] = {"gw.net-why", Network.FULL_SEPARATION}
+  return rows
+end
+
+local function add_network(frame, line, v)
+  frame.add{type = "line"}
+  for i, caption in ipairs(network_rows(v)) do line(frame, caption, i == 1 and "default-bold" or nil) end
+end
+
 local function fmt_p(x) return string.format("%.1e", x) end
 
 -- What a pump chamber is doing: "pumping", "waiting" (for the arm to be roughed
@@ -977,7 +1038,7 @@ local function build_panel(player, frame, v)
       if ev.rate > 0 then
         line(frame, {"gw.rate-line", string.format("%.1f", ev.rate * 60)})
       else
-        line(frame, {"gw.basic-line", string.format("%.1f", (ev.basic_rate or 0) * 60),
+        line(frame, {"gw.basic-line", string.format("%.1f", (ev.basic_rate or 0) * (1 + (v.network and v.network.bonus or 0)) * 60),
                      tostring(Strain.DETECTION_RANGE)})
       end
     end
@@ -991,10 +1052,13 @@ local function build_panel(player, frame, v)
     end
     add_pem(frame, line, v, ev)
   end
+  add_network(frame, line, v)
 
   frame.add{type = "line"}
   add_vacuum(player, frame, line, v, ev)
-  line(frame, {"gw.total-line", storage.detections})
+  local index = v.entity.force.index
+  line(frame, {"gw.total-line", storage.detections_by_force[index] or 0,
+               storage.coincidences_by_force and storage.coincidences_by_force[index] or 0, v.detections or 0})
 end
 
 local function open_panel(player, entity)
@@ -1270,6 +1334,31 @@ end
 -- Main loop
 ------------------------------------------------------------------------------
 
+-- The detectors that hold lock, by force index, each with its network worked out.
+local function link_detectors()
+  local by_force = {}
+  for _, v in pairs(storage.vertices) do
+    v.network = nil
+    if v.locked and v.entity.valid then
+      local index = v.entity.force.index
+      by_force[index] = by_force[index] or {}
+      table.insert(by_force[index], v)
+    end
+  end
+  for _, observing in pairs(by_force) do
+    local list = {}
+    for i, v in ipairs(observing) do
+      local p = v.entity.position
+      list[i] = {x = p.x, y = p.y, surface = v.entity.surface.index, range = v.last.range}
+    end
+    for i, v in ipairs(observing) do
+      v.network = Network.gain(list, i)
+      for _, partner in ipairs(v.network.partners) do partner.entity = observing[partner.index].entity end
+    end
+  end
+  return by_force
+end
+
 local function update()
   local best_range, best_lock = {}, {}
   for id, v in pairs(storage.vertices) do
@@ -1303,15 +1392,22 @@ local function update()
           v.locked = false
           v.relock_until = game.tick + RELOCK_TICKS
           force.print({"gw.pi-lock-loss", gps(v.entity)})
-        else
-          if math.random() < 1 - math.exp(-ev.rate * DT) then detect(v, ev) end
-          record_basic(v, ev)
-          integrate_pulsar(v, ev)
-          best_range[force.index] = math.max(best_range[force.index] or 0, ev.range)
         end
       end
     end
   end
+  -- Every detector's lock is settled: now they observe together, all under one sky.
+  local signal, source = Network.signal(math.random(), DT), pick_source()
+  local heard = false
+  for index, observing in pairs(link_detectors()) do
+    for _, v in ipairs(observing) do
+      record_basic(v, v.last)
+      integrate_pulsar(v, v.last)
+      best_range[index] = math.max(best_range[index] or 0, v.last.range)
+    end
+    heard = detect(game.forces[index], observing, signal, source) or heard
+  end
+  if heard then storage.detections = storage.detections + 1 end
   for _, v in pairs(storage.vertices) do
     if v.entity.valid and class_of(v) == BENCH then
       v.lock_seconds = v.locked and (v.lock_seconds or 0) + DT or 0
@@ -1928,13 +2024,18 @@ remote.add_interface("gwifo", {
         v_rms = ev.env and ev.env.v_rms,
         top = ev.env and ev.env.top[1] and ev.env.top[1].label,
         relocking = game.tick < v.relock_until,
+        detections = v.detections or 0,
+        bonus = v.network and v.network.bonus,
+        network_size = v.network and v.network.size,
+        partners = v.network and #v.network.partners,
         gas = ev.config and ev.config.gas,
         chamber = ev.vacuum and ev.vacuum.chamber,
         gas_term = ev.curve and term_max(ev.curve, "gas"),
         gas_damping = ev.curve and term_max(ev.curve, "gas_damping"),
       } or {}
     end
-    return {vertices = out, detections = storage.detections, env = Env.stats()}
+    return {vertices = out, detections = storage.detections,
+            coincidences = storage.coincidences_by_force or {}, env = Env.stats()}
   end,
   -- The vacuum along a vertex's envelope, for tests: the profile, and each pump
   -- chamber's local total pressure and state.
@@ -1960,6 +2061,11 @@ remote.add_interface("gwifo", {
   pem = function(unit)
     local v = storage.vertices[unit]
     return v and v.last and pem_rows(v, v.last)
+  end,
+  -- The status panel's network rows for a vertex, for tests.
+  network = function(unit)
+    local v = storage.vertices[unit]
+    return v and network_rows(v)
   end,
   -- Set off a blast of `kg` TNT-equivalent, as if an explosion had happened there.
   build_factory_demo = function(surface_index, x, y, arm_tubes)
