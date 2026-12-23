@@ -1,8 +1,9 @@
--- Entities. The beam tube and the chambers use sprites rendered in Blender
--- (art/ham-chamber); the rest are placeholders, base-game sprites tinted and rescaled.
+-- Entities. The beam tubes, the chambers, the pumps and the prototype's parts use sprites
+-- rendered in Blender (art/ham-chamber); the rest are placeholders, base-game sprites tinted and rescaled.
 
 local sprite_data = require("prototypes.sprite_data")
 sprite_data["pump-chamber"] = require("prototypes.pump_sprite_data")
+local bench_data = require("prototypes.bench_sprite_data")
 
 -- One layer of a rendered sprite, from prototypes/sprite_data.lua. kind is nil for the
 -- picture, or "shadow", "glow" (lit parts, bright at night) or "light" (the light they
@@ -227,31 +228,33 @@ do
   t.fluid_box.max_pipeline_extent = 100000
   for _, c in pairs(t.fluid_box.pipe_connections) do c.connection_category = t.name end
   t.fluid_box.pipe_covers = nil
-  restyle(t.pictures, {0.85, 0.9, 1.0})
+  for key, d in pairs(bench_data["beam-tube"]) do t.pictures[key] = rendered(d) end
+  t.pictures.straight_vertical_window = t.pictures.straight_vertical
+  t.pictures.straight_horizontal_window = t.pictures.straight_horizontal
+  t.pictures.horizontal_window_background = empty
+  t.pictures.vertical_window_background = empty
   bench[#bench + 1] = t
 
-  bench[#bench + 1] = chamber("gw-prototype-vertex-chamber", {0.6, 0.75, 1.0}, 6, 1)
-  bench[#bench + 1] = chamber("gw-prototype-end-chamber", {1.0, 0.85, 0.5}, 6, 1)
-  bench[#bench + 1] = chamber("gw-prototype-data-box", {0.6, 1.0, 0.8}, 8, 1)
+  bench[#bench + 1] = chamber("gw-prototype-vertex-chamber", nil, 6, 1, bench_data["vertex-chamber"])
+  bench[#bench + 1] = chamber("gw-prototype-end-chamber", nil, 6, 1, bench_data["end-chamber"])
+  bench[#bench + 1] = chamber("gw-prototype-data-box", nil, 8, 1, bench_data["data-box"])
 
-  -- Electric parts, 1x1: the 2x2 placeholder at half size. An argon-ion laser turns a
+  -- Electric parts, 1x1. An argon-ion laser turns a
   -- fraction of a percent of its input into light, so 0.5 W needs kilowatts.
-  local function small(name, tint, usage)
-    local e = consumer(name, tint, usage)
+  local function small(name, usage)
+    local e = consumer(name, nil, usage)
     e.collision_box = {{-0.35, -0.35}, {0.35, 0.35}}
     e.selection_box = {{-0.5, -0.5}, {0.5, 0.5}}
     e.max_health = 100
     table.insert(e.flags, "get-by-unit-number")
-    restyle(e.picture, nil, 0.5)
-    restyle(e.pictures, nil, 0.5)
-    restyle(e.animation, nil, 0.5)
-    restyle(e.animations, nil, 0.5)
+    e.picture = rendered(bench_data[(name:gsub("^gw%-prototype%-", ""))])
+    e.pictures, e.animation, e.animations = nil, nil, nil
     bench[#bench + 1] = e
     return e
   end
-  small("gw-prototype-laser", {0.4, 1.0, 0.5}, "10kW").light = {intensity = 0.4, size = 3, color = {0.3, 1, 0.4}}
-  small("gw-prototype-turbo-pump", {0.45, 0.6, 1.0}, "2kW")
-  small("gw-prototype-ion-pump", {0.95, 0.5, 0.25}, "1kW")
+  small("gw-prototype-laser", "10kW").light = {intensity = 0.4, size = 3, color = {0.3, 1, 0.4}}
+  small("gw-prototype-turbo-pump", "2kW")
+  small("gw-prototype-ion-pump", "1kW")
 end
 
 -- Arm status lamps, drawn by script on top of the beam tubes. Shifts put them on the

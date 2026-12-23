@@ -129,6 +129,10 @@ test-prototype: _factorio (_sandbox "prototype")
 screenshots-factory: test-factory
     @"{{just_executable()}}" _graphics "{{build}}/factory" 7500 gwifo-factory
 
+# Run the prototype test with graphics and save screenshots to .build/prototype/write/script-output/gwifo-prototype
+screenshots-prototype: test-prototype
+    @"{{just_executable()}}" _graphics "{{build}}/prototype" 3000 gwifo-prototype "GWTEST ready"
+
 # Run the test with graphics and save screenshots of the noise plot and demo to .build/write/script-output/gwifo
 screenshots: check
     #!/usr/bin/env bash
@@ -195,6 +199,9 @@ render-art samples="48":
     render icon-tube icon-tube
     render pumps sprite-pumps
     for p in turbo ion cryo tsp neg; do render "icon-pump-$p" icon-pump --pump "$p"; done
+    render bench sprite-bench
+    render bench-tubes sprite-bench-tubes
+    for p in vertex-chamber end-chamber data-box laser turbo-pump ion-pump beam-tube; do render "icon-bench-$p" icon-bench --part "$p"; done
     python3 -I "{{root}}/art/ham-chamber/make_sprites.py" "$out" "{{root}}"
 
 # Render only the pump chambers' sprites and icons (see render-art)
@@ -209,6 +216,25 @@ render-pumps samples="48":
         || { tail -20 "$out/$1.log"; exit 1; }; }
     render pumps sprite-pumps
     for p in turbo ion cryo tsp neg; do render "icon-pump-$p" icon-pump --pump "$p"; done
+    python3 -I "{{root}}/art/ham-chamber/make_sprites.py" "$out" "{{root}}"
+
+# Render only the prototype's sprites and icons (see render-art)
+render-bench samples="48":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    [ -n "{{blender}}" ] || { echo "Blender not found: set BLENDER to its executable"; exit 1; }
+    out="{{build}}/sprites-bench"
+    mkdir -p "$out"
+    model="{{root}}/art/ham-chamber/ham_chamber.py"
+    render() { echo "rendering $1"; "{{blender}}" -b -P "$model" -- --view "$2" --out "$out/$1" --samples {{samples}} "${@:3}" > "$out/$1.log" 2>&1 \
+        || { tail -20 "$out/$1.log"; exit 1; }; }
+    # Three at a time: the renders are independent, and Blender's start-up is most of the time.
+    pids=()
+    start() { render "$@" & pids+=($!); if [ ${#pids[@]} -ge 3 ]; then wait "${pids[0]}"; pids=("${pids[@]:1}"); fi; }
+    start bench sprite-bench
+    start bench-tubes sprite-bench-tubes
+    for p in vertex-chamber end-chamber data-box laser turbo-pump ion-pump beam-tube; do start "icon-bench-$p" icon-bench --part "$p"; done
+    for pid in "${pids[@]}"; do wait "$pid"; done
     python3 -I "{{root}}/art/ham-chamber/make_sprites.py" "$out" "{{root}}"
 
 _lua:
@@ -251,8 +277,9 @@ _symlink target link:
         ln -sfn "{{target}}" "{{link}}"
     fi
 
-# Run a sandbox's test.zip with graphics, wait out Steam's relaunch, and list the screenshots
-_graphics dir ticks out:
+# Run a sandbox's test.zip with graphics, wait out Steam's relaunch, and list the screenshots.
+# expect: what the log must hold by then.
+_graphics dir ticks out expect="GWTEST PASS":
     #!/usr/bin/env bash
     set -euo pipefail
     out="{{dir}}/write/script-output/{{out}}"
@@ -266,7 +293,7 @@ _graphics dir ticks out:
         if [ "$idle" -ge 5 ]; then break; fi
         sleep 3
     done
-    grep -o "GWTEST PASS.*" "{{dir}}/write/factorio-current.log" || {
+    grep -o "{{expect}}.*" "{{dir}}/write/factorio-current.log" || {
         echo "The graphics run did not pass; see {{dir}}/write/factorio-current.log"
         echo "If the log stops early, keep the Factorio window in view while it runs: macOS stops drawing hidden windows."
         exit 1; }

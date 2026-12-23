@@ -121,6 +121,22 @@ local TESTS = {
     if status("air").locked then return fail("still locked without pumps") end
     if remote.call("gwifo", "status").detections > 0 then return fail("a prototype detected something") end
   end,
+  -- With graphics (just screenshots-prototype), a picture of the locked one and its plot.
+  [1200] = function()
+    local s = game.surfaces[1]
+    local v = s.find_entities_filtered{name = "gw-prototype-vertex-chamber", area = {{290, -50}, {340, 50}}}[1]
+    if not v then return fail("the ready prototype has gone") end
+    pcall(game.take_screenshot, {surface = s, position = {v.position.x + 5, v.position.y + 5},
+      resolution = {1400, 1400}, zoom = 3, path = "gwifo-prototype/prototype.png", show_gui = false, daytime = 0})
+    pcall(game.take_screenshot, {surface = s, position = {v.position.x + 1, v.position.y + 1},
+      resolution = {1200, 1000}, zoom = 6, path = "gwifo-prototype/vertex.png", show_gui = false, daytime = 0})
+    local plot = remote.call("gwifo", "draw_plot", storage.units.ready)
+    if plot then
+      pcall(game.take_screenshot, {surface = game.surfaces[plot.surface_index], position = plot.position,
+        resolution = {2 * plot.camera_width, 2 * plot.camera_height}, zoom = 2 * plot.zoom,
+        path = "gwifo-prototype/noise-plot.png", show_gui = false})
+    end
+  end,
   [30000] = function()
     if status("ready").hidden then return fail("noise terms are still hidden after the research") end
     if game.forces.player.technologies["gw-milestone-prototype-lock"].researched then

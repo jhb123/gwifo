@@ -83,24 +83,25 @@ data:extend({
   },
 })
 
--- Prototype detector: hand-built, 1x1 parts (shared/detectors.lua).
+-- Prototype detector: hand-built, 1x1 parts (shared/detectors.lua), with icons rendered
+-- in Blender (just render-bench).
 do
   local parts = {
-    {"beam-tube", "pipe.png", {0.85, 0.9, 1.0}, 100},
-    {"turbo-pump", "pump.png", {0.45, 0.6, 1.0}, 20},
-    {"ion-pump", "accumulator.png", {0.95, 0.5, 0.25}, 20},
-    {"laser", "small-lamp.png", {0.4, 1.0, 0.5}, 10},
-    {"vertex-chamber", "steel-chest.png", {0.6, 0.75, 1.0}, 10},
-    {"end-chamber", "steel-chest.png", {1.0, 0.85, 0.5}, 10},
-    {"data-box", "iron-chest.png", {0.6, 1.0, 0.8}, 10},
+    {"beam-tube", 100},
+    {"turbo-pump", 20},
+    {"ion-pump", 20},
+    {"laser", 10},
+    {"vertex-chamber", 10},
+    {"end-chamber", 10},
+    {"data-box", 10},
   }
   local items = {}
   for i, part in ipairs(parts) do
     local name = "gw-prototype-" .. part[1]
     items[i] = {
-      type = "item", name = name, icons = icon(part[2], part[3]),
+      type = "item", name = name, icons = own_icon("prototype-" .. part[1]),
       subgroup = "gw-prototype", order = "a[" .. i .. "]",
-      place_result = name, stack_size = part[4],
+      place_result = name, stack_size = part[2],
     }
   end
   data:extend(items)
