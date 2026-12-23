@@ -71,8 +71,9 @@ end
 
 local function log10(x) return math.log(x, 10) end
 
--- Draw (or redraw) the plot for one vertex from a curve made by noise.curve.
-function P.draw(unit, curve)
+-- Draw (or redraw) the plot for one vertex from a curve made by noise.curve. hidden: a set
+-- of terms to leave out (they still count in the total), or nil.
+function P.draw(unit, curve, hidden)
   P.clear(unit)
   local s = surface()
   local o = slot_origin(unit)
@@ -140,7 +141,9 @@ function P.draw(unit, curve)
       end
     end
   end
-  for _, k in ipairs(N.TERMS) do polyline(curve.terms[k], N.COLORS[k], 2) end
+  for _, k in ipairs(N.TERMS) do
+    if not (hidden and hidden[k]) then polyline(curve.terms[k], N.COLORS[k], 2) end
+  end
   polyline(curve.total, N.COLORS.total, 3)
 end
 

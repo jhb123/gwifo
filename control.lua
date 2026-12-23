@@ -45,6 +45,7 @@ for _, class in pairs(Detectors.classes) do
   TUBE_NAMES[#TUBE_NAMES + 1] = class.tube
 end
 local KM = Detectors.classes.km
+local BENCH = Detectors.classes.prototype
 
 -- The class of a registered vertex. Saves from before there were classes hold only
 -- kilometre detectors.
@@ -113,13 +114,16 @@ local function scan_all_vertices()
   end
 end
 
-local function params_for(force, class)
+local function is_researched_by(force)
   local techs = force.technologies
-  local p = T.detector_params(function(name)
+  return function(name)
     local t = techs[name]
     return t and t.researched
-  end)
-  return T.limit_params(p, class.limits)
+  end
+end
+
+local function params_for(force, class)
+  return T.limit_params(T.detector_params(is_researched_by(force)), class.limits)
 end
 
 ------------------------------------------------------------------------------
@@ -455,7 +459,7 @@ local function evaluate(v)
   local class = class_of(v)
   local surface = vertex.surface
   local p = params_for(vertex.force, class)
-  local ev = {problems = {}, p = p}
+  local ev = {problems = {}, p = p, hidden = T.hidden_terms(is_researched_by(vertex.force))}
 
   -- Arms. `sealed` arms end in an end station and hold vacuum; the interferometer
   -- needs two of them at least the class's min_arm long.
@@ -688,14 +692,19 @@ local function prerequisites_done(tech)
   return true
 end
 
--- Complete any milestone whose condition the force now meets.
-local function check_milestones(force, best_range)
+-- Complete any milestone whose condition the force now meets. best_lock: the longest time
+-- in seconds that one of its prototypes has held lock.
+local function check_milestones(force, best_range, best_lock)
   for _, m in ipairs(T.milestones) do
     local tech = force.technologies[m.name]
     if tech and not tech.researched and prerequisites_done(tech) then
       local met
       if m.first_detection then
         met = (storage.detections_by_force[force.index] or 0) > 0
+      elseif m.prototype_lock then
+        met = (best_lock or 0) >= m.prototype_lock
+      elseif m.basic_data then
+        met = (storage.basic_by_force[force.index] or 0) >= m.basic_data
       else
         met = best_range and best_range >= m.range
       end
@@ -943,13 +952,14 @@ local function build_panel(player, frame, v)
 
     local legend = frame.add{type = "table", column_count = 3}
     for _, k in ipairs(N.TERMS) do
-      line(legend, {"gw.term-" .. k}, nil, N.COLORS[k])
+      if not (ev.hidden and ev.hidden[k]) then line(legend, {"gw.term-" .. k}, nil, N.COLORS[k]) end
     end
     line(frame, {"gw.term-total"}, nil, N.COLORS.total)
+    if ev.hidden then line(frame, {"gw.hidden-terms"}) end
 
     frame.add{type = "line"}
     line(frame, {"gw.range-line", fmt_range(ev.range)}, "default-bold")
-    line(frame, {"gw.limit-line", {"gw.term-" .. ev.limit}, string.format("%.0f", ev.limit_freq)})
+    line(frame, {"gw.limit-line", {ev.hidden and ev.hidden[ev.limit] and "gw.term-hidden" or "gw.term-" .. ev.limit}, string.format("%.0f", ev.limit_freq)})
     if #ev.problems == 0 then
       if ev.rate > 0 then
         line(frame, {"gw.rate-line", string.format("%.1f", ev.rate * 60)})
@@ -990,7 +1000,7 @@ local function open_panel(player, entity)
   }
   local v = storage.vertices[entity.unit_number]
   if v then
-    if v.last and v.last.curve then Plot.draw(v.unit, v.last.curve) end
+    if v.last and v.last.curve then Plot.draw(v.unit, v.last.curve, v.last.hidden) end
     build_panel(player, frame, v)
   end
 end
@@ -1234,7 +1244,7 @@ local function refresh_panels()
       local v = storage.vertices[opened.unit_number]
       if v then
         if not drawn[v.unit] and v.last and v.last.curve then
-          Plot.draw(v.unit, v.last.curve)
+          Plot.draw(v.unit, v.last.curve, v.last.hidden)
           drawn[v.unit] = true
         end
         build_panel(player, frame, v)
@@ -1248,7 +1258,7 @@ end
 ------------------------------------------------------------------------------
 
 local function update()
-  local best_range = {}
+  local best_range, best_lock = {}, {}
   for id, v in pairs(storage.vertices) do
     if not v.entity.valid then
       clear_lamps(v)
@@ -1290,11 +1300,16 @@ local function update()
     end
   end
   for _, v in pairs(storage.vertices) do
+    if v.entity.valid and class_of(v) == BENCH then
+      v.lock_seconds = v.locked and (v.lock_seconds or 0) + DT or 0
+      local index = v.entity.force.index
+      best_lock[index] = math.max(best_lock[index] or 0, v.lock_seconds)
+    end
     if v.entity.valid and v.last then update_lamps(v, v.last) end
   end
   Env.expire_transients()
   for _, force in pairs(game.forces) do
-    check_milestones(force, best_range[force.index])
+    check_milestones(force, best_range[force.index], best_lock[force.index])
   end
   refresh_panels()
   refresh_vacuum_panels()
@@ -1417,8 +1432,6 @@ end
 -- main chamber and the data box north of it. from_air: let it pump down from air, as a
 -- player's own does, instead of starting under vacuum.
 ------------------------------------------------------------------------------
-
-local BENCH = Detectors.classes.prototype
 
 local function build_prototype_demo(surface, origin, force, arm_tubes, from_air)
   local n = arm_tubes or BENCH.default_arm
@@ -1843,7 +1856,7 @@ remote.add_interface("gwifo", {
   draw_plot = function(unit)
     local v = storage.vertices[unit]
     if not (v and v.last and v.last.curve) then return nil end
-    Plot.draw(unit, v.last.curve)
+    Plot.draw(unit, v.last.curve, v.last.hidden)
     local surface_index, position = Plot.camera_target(unit)
     return {surface_index = surface_index, position = position, zoom = Plot.CAMERA_ZOOM,
             camera_width = Plot.CAMERA_WIDTH, camera_height = Plot.CAMERA_HEIGHT,
@@ -1857,6 +1870,8 @@ remote.add_interface("gwifo", {
         locked = v.locked,
         class = class_of(v).key,
         problems = #ev.problems,
+        hidden = ev.hidden,
+        lock_seconds = v.lock_seconds,
         pressure = ev.pressure,
         range = ev.range,
         rate = ev.rate,

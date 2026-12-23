@@ -92,8 +92,22 @@ M.techs = {
   {name = "gw-pendulum-suspension", epoch = 1, icon = "steel-axe", prerequisites = {"gw-interferometry"},
    count = 40, data = false, detector = {mass = 10}, recipes = {"gw-test-mass"}, source = "1.22", rewards = {}},
 
+  -- Theory. `reveals` names the noise terms (scripts/noise.lua) that a technology puts on
+  -- the noise plot; until then they are only part of the total.
+  {name = "gw-binary-pulsar", epoch = 1, icon = "space-science-pack", prerequisites = {"gw-interferometry"},
+   count = 30, source = "1.4", rewards = {reward("laboratory-speed", 0.05)}},
+  {name = "gw-orbital-decay", epoch = 1, icon = "space-science-pack", prerequisites = {"gw-binary-pulsar"},
+   count = 50, source = "1.5", rewards = {reward("laboratory-speed", 0.05)}},
+  {name = "gw-thermal-noise-theory", epoch = 1, icon = "flammables", prerequisites = {"gw-interferometry"},
+   count = 30, reveals = {"suspension", "coating"}, source = "1.6",
+   rewards = {reward("laboratory-productivity", 0.02)}},
+  {name = "gw-quantum-noise", epoch = 1, icon = "discharge-defense-equipment", prerequisites = {"gw-fringe-lock"},
+   count = 40, reveals = {"radiation"}, source = "1.7",
+   rewards = {reward("laboratory-productivity", 0.02)}},
+
   -- Hardware for a better prototype, paid in basic strain data.
-  {name = "gw-fused-silica", epoch = 1, icon = "low-density-structure", prerequisites = {"gw-pendulum-suspension"},
+  {name = "gw-fused-silica", epoch = 1, icon = "low-density-structure",
+   prerequisites = {"gw-pendulum-suspension", "gw-thermal-noise-theory"},
    count = 40, detector = {susp = 0.5}, source = "1.27", rewards = {reward("laboratory-speed", 0.05)}},
   {name = "gw-low-loss-mirrors", epoch = 1, icon = "solar-energy", prerequisites = {"gw-fused-silica"},
    count = 50, detector = {mirror_r = 0.9999}, source = "1.28", rewards = {reward("laboratory-speed", 0.05)}},
@@ -119,7 +133,7 @@ M.techs = {
 
   -- The gate to the kilometre detectors.
   {name = "gw-observatory-proposals", epoch = 1, icon = "production-science-pack",
-   prerequisites = {"gw-power-recycling", "gw-seismic-isolation-2", "gw-ultra-high-vacuum"},
+   prerequisites = {"gw-orbital-decay", "gw-power-recycling", "gw-seismic-isolation-2", "gw-ultra-high-vacuum"},
    count = 150, recipes = {"gw-vertex-chamber", "gw-end-station", "gw-beam-tube", "gw-pump-turbo",
                            "gw-pump-ion", "gw-laser", "gw-data-recorder"},
    source = "1.9", rewards = {reward("laboratory-speed", 0.1)}},
@@ -281,10 +295,18 @@ M.techs = {
    rewards = {reward("laboratory-productivity", 0.2)}},
 }
 
--- Milestones close each epoch. `range` is the binary neutron star range in Mpc.
+-- Milestones close each epoch. `range` is the binary neutron star range in Mpc,
+-- `prototype_lock` the seconds a prototype must hold lock without a break, and
+-- `basic_data` the basic strain data that a force's detectors must have recorded.
 -- The Advanced LIGO, A+, and Voyager ranges are the white paper's design figures.
 -- The A# and Cosmic Explorer ranges are game targets: the white paper gives none.
 M.milestones = {
+  {name = "gw-milestone-prototype-lock", epoch = 1, icon = "gate", prototype_lock = 600,
+   prerequisites = {"gw-fringe-lock", "gw-pendulum-suspension"},
+   rewards = {reward("laboratory-speed", 0.1)}},
+  {name = "gw-milestone-strain-record", epoch = 1, icon = "automation-science-pack", basic_data = 100,
+   prerequisites = {"gw-milestone-prototype-lock"},
+   rewards = {reward("laboratory-productivity", 0.05)}},
   {name = "gw-milestone-first-detection", epoch = 2, icon = "radar",
    prerequisites = {"gw-observatory-proposals"}, first_detection = true,
    rewards = {reward("laboratory-speed", 0.1)}},
@@ -323,6 +345,18 @@ function M.detector_params(is_researched)
     end
   end
   return p
+end
+
+-- The noise terms a force has not worked out yet, as a set, or nil if there are none.
+function M.hidden_terms(is_researched)
+  local hidden
+  for _, t in ipairs(M.techs) do
+    if t.reveals and not is_researched(t.name) then
+      hidden = hidden or {}
+      for _, term in ipairs(t.reveals) do hidden[term] = true end
+    end
+  end
+  return hidden
 end
 
 -- What a detector class's parts can make of those parameters. limits holds the best

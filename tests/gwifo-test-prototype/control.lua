@@ -66,6 +66,12 @@ local TESTS = {
     local v = status("ready")
     log("GWTEST ready: " .. serpent.line(v))
     if not v.locked then return fail("the demo did not start locked") end
+    if not (v.hidden and v.hidden.radiation and v.hidden.suspension) then return fail("unexplained noise terms are shown") end
+    -- The prototype's own technologies, so that the milestones can complete.
+    for _, name in ipairs({"gw-interferometric-detection", "gw-interferometry", "gw-argon-laser", "gw-fringe-lock",
+                           "gw-pendulum-suspension", "gw-thermal-noise-theory", "gw-quantum-noise"}) do
+      game.forces.player.technologies[name].researched = true
+    end
     if v.class ~= "prototype" then return fail("wrong class " .. tostring(v.class)) end
     for _, name in ipairs({"short", "line"}) do
       if status(name).range then return fail("a prototype with a wrong shape has a noise curve: " .. name) end
@@ -115,7 +121,18 @@ local TESTS = {
     if status("air").locked then return fail("still locked without pumps") end
     if remote.call("gwifo", "status").detections > 0 then return fail("a prototype detected something") end
   end,
+  [30000] = function()
+    if status("ready").hidden then return fail("noise terms are still hidden after the research") end
+    if game.forces.player.technologies["gw-milestone-prototype-lock"].researched then
+      return fail("the lock milestone completed before 10 minutes")
+    end
+  end,
   [44000] = function()
+    local techs = game.forces.player.technologies
+    for _, name in ipairs({"gw-milestone-prototype-lock", "gw-milestone-strain-record"}) do
+      if techs[name].researched then log("GWTEST milestone done: " .. name)
+      elseif name == "gw-milestone-prototype-lock" then return fail(name .. " did not complete") end
+    end
     local v = status("long")
     log(string.format("GWTEST 150 m after 12 min: locked=%s %.3g Torr", tostring(v.locked), v.pressure))
     if v.locked then return fail("a 150 m prototype locked") end

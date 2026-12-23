@@ -42,7 +42,9 @@ local prototypes = {}
 for i, t in ipairs(T.techs) do
   local effects = detector_effects(t.detector or {})
   for _, r in ipairs(t.recipes or {}) do effects[#effects + 1] = {type = "unlock-recipe", recipe = r} end
-  if t.note then effects[#effects + 1] = {type = "nothing", effect_description = {"gw-effect." .. t.note}} end
+  for _, term in ipairs(t.reveals or {}) do
+    effects[#effects + 1] = {type = "nothing", effect_description = {"gw-effect.reveals", {"gw.term-" .. term}}}
+  end
   for _, r in ipairs(t.rewards) do effects[#effects + 1] = r end
   prototypes[#prototypes + 1] = {
     type = "technology",
@@ -60,13 +62,12 @@ end
 for i, m in ipairs(T.milestones) do
   local effects = {}
   local trigger
-  if m.first_detection then
-    trigger = {"gw-trigger.first-detection"}
-    effects[1] = {type = "nothing", effect_description = {"gw-effect.milestone-first-detection"}}
-  else
-    trigger = {"gw-trigger.range", tostring(m.range)}
-    effects[1] = {type = "nothing", effect_description = {"gw-effect.milestone-range", tostring(m.range)}}
-  end
+  local key, value = "range", m.range
+  if m.first_detection then key, value = "first-detection", 1
+  elseif m.prototype_lock then key, value = "prototype-lock", m.prototype_lock / 60
+  elseif m.basic_data then key, value = "basic-data", m.basic_data end
+  trigger = {"gw-trigger." .. key, tostring(value)}
+  effects[1] = {type = "nothing", effect_description = {"gw-effect.milestone-" .. key, tostring(value)}}
   for _, r in ipairs(m.rewards) do effects[#effects + 1] = r end
   prototypes[#prototypes + 1] = {
     type = "technology",
