@@ -282,6 +282,14 @@ script.on_event(defines.events.on_tick, function(e)
       end
     end
     log("GWTEST kit items exist")
+  elseif t == 7 then
+    -- The art gallery, far from the demo: every part placed, and all of it removed.
+    local g = remote.call("gwifo", "gallery_build", 1, -400, -400)
+    if g.blocked then return fail("gallery blocked by " .. g.blocked) end
+    if #g.failed > 0 then return fail("gallery could not place " .. table.concat(g.failed, "; ")) end
+    local removed = remote.call("gwifo", "gallery_clear")
+    if removed ~= g.entities then return fail("gallery clear removed " .. removed .. " of " .. g.entities) end
+    log("GWTEST gallery built " .. g.entities .. " entities and " .. g.renders .. " labels, sprites and lights")
   elseif t == 10 then
     local id = remote.call("gwifo", "build_demo", 1, 100.3, 100.7, ARM_TUBES)
     log("GWTEST built vertex " .. tostring(id))

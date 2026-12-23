@@ -4,6 +4,7 @@
 local sprite_data = require("prototypes.sprite_data")
 sprite_data["pump-chamber"] = require("prototypes.pump_sprite_data")
 local bench_data = require("prototypes.bench_sprite_data")
+sprite_data.laser = require("prototypes.laser_sprite_data")
 
 -- One layer of a rendered sprite, from prototypes/sprite_data.lua. kind is nil for the
 -- picture, or "shadow", "glow" (lit parts, bright at night) or "light" (the light they
@@ -135,8 +136,25 @@ local function consumer(name, tint, usage)
   return e
 end
 
+-- The laser is 2x2, the size of the Mephisto art (art/laser/laser.py). The 3x3 era 3
+-- laser is rendered too, for when that era has its own laser.
 local laser = consumer("gw-laser", {1.0, 0.35, 0.3}, "500kW")
 laser.light = {intensity = 0.6, size = 6, color = {1, 0.2, 0.2}}
+if sprite_data.laser.mephisto then
+  laser.picture = rendered(sprite_data.laser.mephisto)
+end
+-- The era 3 laser as a plain sprite, so that /gw-gallery can show it.
+local laser_art = {}
+for _, kind in pairs({"amplified"}) do
+  local d = sprite_data.laser[kind]
+  if d then
+    local art = rendered(d)
+    art.type = "sprite"
+    art.name = "gw-laser-art-" .. kind
+    art.flags = {"no-crop"}
+    table.insert(laser_art, art)
+  end
+end
 
 ------------------------------------------------------------------------------
 -- Pump chambers: a pump tee in series with the beam tube, 2 tiles along the beam
@@ -278,3 +296,4 @@ data:extend({tube, laser, vertex, end_station, recorder})
 data:extend(pumps)
 data:extend(bench)
 data:extend(lamps)
+data:extend(laser_art)

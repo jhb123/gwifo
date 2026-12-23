@@ -60,7 +60,9 @@ VIEW = opts["view"]
 VIEWS = ("sprite-chamber", "sprite-tubes", "sprite-lamps", "sprite-pumps", "icon-chamber", "icon-tube",
          "icon-pump", "sprite-bench", "sprite-bench-tubes", "icon-bench")
 BENCH_VIEW = "bench" in VIEW
-if VIEW not in VIEWS:
+# art/laser/laser.py imports this module for its materials and render passes, and
+# checks its own views.
+if __name__ == "__main__" and VIEW not in VIEWS:
     sys.exit(f"unknown view {VIEW}; choose one of {', '.join(VIEWS)}")
 
 # Game sprites. Factorio's art is a plain orthographic view from the south, 45 degrees
@@ -1985,6 +1987,7 @@ def setup_render():
     scene.render.image_settings.color_mode = "RGBA"
 
 
-build_floor()
-build_sprites()
-print("Rendered", opts["out"])
+if __name__ == "__main__":
+    build_floor()
+    build_sprites()
+    print("Rendered", opts["out"])

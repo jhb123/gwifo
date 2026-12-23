@@ -10,6 +10,7 @@ Both are in `docs/`.
 
 The mod is a proof of concept (PoC).
 The beam tubes, the chambers, the pumps, and the prototype's parts have their own art, rendered in Blender; the kilometre detector's chambers follow a model of an Advanced LIGO HAM chamber.
+The kilometre detector's laser has its own art too, a Mephisto laser.
 The other parts use tinted base-game sprites, and `PLAN.md` describes the full project.
 
 ## Try it
@@ -47,6 +48,9 @@ The section on the factory's noise below has screenshots.
 That includes the chambers, tubes, pumps, laser, optics, isolation stacks, and data recorder, and for power an infinite power source, substations, medium poles, and copper cable.
 `/gw-kit 200` sizes the tubes, pumps, and substations for 200-tube arms.
 The infinite power source is a cheat item from the base game, so use it only to try the mod.
+`/gw-gallery` lays out every part that has its own art beside you, on powered ground, to show how the art looks in the game.
+It shows the prototype's parts, the chambers, the two lasers, beam tubes with their lamps, and each pump chamber facing each way.
+`/gw-gallery night` holds the time at midnight to show the glows, `/gw-gallery day` lets time run again, and `/gw-gallery clear` removes the gallery.
 Without the commands, start with "Interferometric detection", which needs only red and green science, as [the prototype](#the-prototype) describes.
 
 ![The corner of a demo interferometer with 220-tube arms, with pumps and substations along each arm](docs/images/demo-site.jpg)
@@ -302,6 +306,7 @@ Only three commands need more than macOS and Factorio.
 | `just sprites` | Lists the animation cycle measured for each noisy machine at the data stage |
 | `just render-art` | Renders the beam tube, chamber, and icon art in Blender, and rebuilds `graphics/` and `prototypes/sprite_data.lua`; takes about 10 minutes |
 | `just render-bench` | Renders only the prototype's sprites and icons; takes about 3 minutes |
+| `just render-lasers` | Renders the kilometre detector's laser and the era 3 laser with their icons in Blender, and rebuilds `graphics/entity/laser/` and `prototypes/laser_sprite_data.lua`; takes about a minute |
 | `just package` | Builds `dist/gwifo_<version>.zip` without the docs, tests, or plan |
 | `just log` | Shows gwifo lines and errors from the game's last log |
 | `just lint-docs` | Lints `README.md` and `PLAN.md` with `harper-cli` |
@@ -342,6 +347,7 @@ With the Steam copy, Steam quits the first window and relaunches the game, and t
 - `locale/en/gwifo.cfg`: English text.
 - `graphics/`: the rendered sprites and icons. `prototypes/sprite_data.lua` gives each sprite's size and offset; `just render-art` writes both, so do not edit them by hand.
 - `art/ham-chamber/ham_chamber.py`: the Blender model of the HAM chamber, its seismic isolation, and the beam tube, after Matichard et al. 2015 and `LIGO-D0901094`. It models only what the game shows, so the chamber's insides are left out, and renders every game sprite with its shadow, and the arm lamps with their glow. `make_sprites.py` cuts the renders into game sprites. The package leaves `art/` out.
+- `art/laser/laser.py`: the Blender models of the lasers, one for each era. The argon-ion laser for era 1 covers one tile. The Mephisto for era 2 covers 2 by 2 tiles, and the high-power laser for era 3, a water-cooled design made up for the game, covers 3 by 3. The Mephisto follows the mechanical drawing in its datasheet. The script borrows the materials and render passes of `ham_chamber.py`. Only the Mephisto is in the game so far, on `gw-laser`.
 - `tests/gwifo-test/`: the test harness, a separate mod used only by `just test`, `just test-max`, and `just screenshots`.
 - `tests/gwifo-test-max/`: an empty marker mod that switches the test harness to 2000-tube arms.
 - `tests/gwifo-test-factory/`: the demo-factory test, a separate mod used only by `just test-factory` and `just screenshots-factory`.
