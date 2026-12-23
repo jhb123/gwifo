@@ -1723,7 +1723,6 @@ end)
 -- Research every gw technology for a force. Milestones are left alone: they
 -- complete themselves when a locked detector reaches their range.
 local function research_all(force)
-  force.technologies["gw-interferometry"].researched = true
   for _, t in ipairs(T.techs) do force.technologies[t.name].researched = true end
 end
 

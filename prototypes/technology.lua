@@ -1,13 +1,12 @@
 -- Technology prototypes, built from shared/techtree.lua.
 --
--- The first technology is paid in ordinary science and unlocks the parts. Every
--- later one also needs strain data, which only detectors produce. Each one sets
--- detector parameters (shown as "nothing" effects, read by control.lua) and gives
--- a factory-wide reward. Milestones are scripted: control.lua completes them when
--- the detector reaches the milestone's sensitivity.
+-- The first technologies are paid in ordinary science and unlock a prototype's parts.
+-- Every other one also needs strain data, which only detectors produce. Each one unlocks
+-- parts, sets detector parameters (shown as "nothing" effects, read by control.lua), or
+-- gives a factory-wide reward. Milestones are scripted: control.lua completes them when
+-- a detector meets their condition.
 
 local T = require("shared.techtree")
-local Strain = require("shared.strain_data")
 
 local function icon(name)
   return "__base__/graphics/technology/" .. name .. ".png"
@@ -30,40 +29,19 @@ local function detector_effects(detector)
   return effects
 end
 
-local function ingredients(epoch, data)
+local function ingredients(t, amount)
   local list = {}
-  for _, name in ipairs(T.epochs[epoch].ingredients) do list[#list + 1] = {name, 1} end
-  list[#list + 1] = {epoch <= 2 and Strain.BASIC or Strain.INTERMEDIATE, data}
+  for _, name in ipairs(T.epochs[t.epoch].ingredients) do list[#list + 1] = {name, 1} end
+  if t.data ~= false then list[#list + 1] = {t.data or T.epochs[t.epoch].data, amount} end
   return list
 end
 
--- Base technology: unlocks every part.
-local unlocks = {{type = "nothing", effect_description = {"gw-effect.design"}}}
-for _, r in ipairs({"gw-beam-tube", "gw-pump-turbo", "gw-laser", "gw-vertex-chamber",
-                    "gw-end-station", "gw-data-recorder", "gw-seismic-isolation-stack",
-                    "gw-beam-splitter", "gw-test-mass", "gw-photodetector",
-                    "gw-prototype-beam-tube", "gw-prototype-turbo-pump", "gw-prototype-laser",
-                    "gw-prototype-vertex-chamber", "gw-prototype-end-chamber",
-                    "gw-prototype-data-box"}) do
-  unlocks[#unlocks + 1] = {type = "unlock-recipe", recipe = r}
-end
-
-local prototypes = {
-  {
-    type = "technology",
-    name = "gw-interferometry",
-    icon = icon("laser"),
-    icon_size = 256,
-    prerequisites = {"logistic-science-pack", "steel-processing", "engine"},
-    effects = unlocks,
-    unit = {count = 75, ingredients = {{"automation-science-pack", 1}, {"logistic-science-pack", 1}}, time = 15},
-    order = "g-gw-a",
-  },
-}
+local prototypes = {}
 
 for i, t in ipairs(T.techs) do
-  local effects = detector_effects(t.detector)
+  local effects = detector_effects(t.detector or {})
   for _, r in ipairs(t.recipes or {}) do effects[#effects + 1] = {type = "unlock-recipe", recipe = r} end
+  if t.note then effects[#effects + 1] = {type = "nothing", effect_description = {"gw-effect." .. t.note}} end
   for _, r in ipairs(t.rewards) do effects[#effects + 1] = r end
   prototypes[#prototypes + 1] = {
     type = "technology",
@@ -72,7 +50,7 @@ for i, t in ipairs(T.techs) do
     icon_size = 256,
     prerequisites = t.prerequisites,
     effects = effects,
-    unit = {count = t.count, ingredients = ingredients(t.epoch, t.epoch >= 4 and 2 or 1), time = 30},
+    unit = {count = t.count, ingredients = ingredients(t, t.epoch >= 4 and 2 or 1), time = t.data == false and 15 or 30},
     upgrade = t.name:match("%-%d+$") ~= nil,
     order = string.format("g-gw-%d-%03d", t.epoch, i),
   }

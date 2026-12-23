@@ -3,16 +3,22 @@ The tech tree, shared by the data stage (which makes the technology prototypes)
 and the control stage (which reads the researched technologies to work out the
 detector's parameters).
 
-Epoch 0 follows Weiss (1972), LIGO-P720002. Epochs 1 to 5 follow the roadmap in
-the LSC Instrument Science White Paper, 2024 edition, LIGO-T2300411 (in
+Epoch 1 is the prototype era (techtree.md, era 1), from Weiss's design of 1972,
+LIGO-P720002, to the proposals for kilometre detectors. Later epochs follow the roadmap
+in the LSC Instrument Science White Paper, 2024 edition, LIGO-T2300411 (in
 docs/references). The `source` of each technology names the section of the
 paper it comes from.
 
 `detector` sets detector parameters. A parameter keeps the best value among all
 researched technologies (see BETTER), so the order of research does not matter.
-Each epoch ends in a milestone: a scripted technology that completes itself when
+`data` names the strain data a technology costs (shared/strain_data.lua), or is
+false for one that costs only ordinary science: whatever a player needs for a first
+prototype to lock. Without it, the epoch's own data applies.
+Milestones close the epochs: a milestone is a scripted technology that completes itself when
 the detector reaches the milestone's condition.
 ]]
+
+local Strain = require("shared.strain_data")
 
 local M = {}
 
@@ -52,21 +58,45 @@ M.BETTER = {
 }
 
 M.epochs = {
-  {key = "weiss", ingredients = {"automation-science-pack", "logistic-science-pack"}},
-  {key = "aligo", ingredients = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack"}},
-  {key = "aplus", ingredients = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack"}},
-  {key = "asharp", ingredients = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack", "production-science-pack"}},
-  {key = "voyager", ingredients = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack", "production-science-pack", "utility-science-pack"}},
-  {key = "ce", ingredients = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack", "production-science-pack", "utility-science-pack"}},
+  {key = "prototype", data = Strain.BASIC, ingredients = {"automation-science-pack", "logistic-science-pack"}},
+  {key = "aligo", data = Strain.BASIC, ingredients = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack"}},
+  {key = "aplus", data = Strain.INTERMEDIATE, ingredients = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack"}},
+  {key = "asharp", data = Strain.INTERMEDIATE, ingredients = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack", "production-science-pack"}},
+  {key = "voyager", data = Strain.INTERMEDIATE, ingredients = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack", "production-science-pack", "utility-science-pack"}},
+  {key = "ce", data = Strain.INTERMEDIATE, ingredients = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack", "production-science-pack", "utility-science-pack"}},
 }
 
 local function reward(type_name, modifier) return {type = type_name, modifier = modifier} end
 
 M.techs = {
   ---------------------------------------------------------------------------
-  -- Epoch 0: Weiss 1972
+  -- Epoch 1: prototypes. The number is the technology's in techtree.md.
   ---------------------------------------------------------------------------
-  {name = "gw-delay-lines-1", epoch = 1, icon = "lamp", prerequisites = {"gw-interferometry"},
+  -- What the first prototype needs, paid in ordinary science.
+  {name = "gw-interferometric-detection", epoch = 1, icon = "radar", prerequisites = {"logistic-science-pack"},
+   count = 30, data = false, source = "1.1", rewards = {}},
+  {name = "gw-interferometry", epoch = 1, icon = "laser",
+   prerequisites = {"gw-interferometric-detection", "steel-processing", "engine"},
+   count = 50, data = false, source = "1.2",
+   recipes = {"gw-prototype-vertex-chamber", "gw-prototype-end-chamber", "gw-prototype-beam-tube",
+              "gw-prototype-turbo-pump", "gw-prototype-data-box", "gw-beam-splitter"},
+   rewards = {}},
+  {name = "gw-argon-laser", epoch = 1, icon = "laser-shooting-speed", prerequisites = {"gw-interferometry"},
+   count = 40, data = false, detector = {laser_watts = 0.5}, recipes = {"gw-prototype-laser"},
+   source = "1.10", rewards = {}},
+  {name = "gw-fringe-lock", epoch = 1, icon = "circuit-network", prerequisites = {"gw-argon-laser"},
+   count = 50, data = false, recipes = {"gw-photodetector"}, source = "1.11", rewards = {}},
+  {name = "gw-pendulum-suspension", epoch = 1, icon = "steel-axe", prerequisites = {"gw-interferometry"},
+   count = 40, data = false, detector = {mass = 10}, recipes = {"gw-test-mass"}, source = "1.22", rewards = {}},
+
+  -- The gate to the kilometre detectors.
+  {name = "gw-observatory-proposals", epoch = 1, icon = "production-science-pack",
+   prerequisites = {"gw-delay-lines-3", "gw-seismic-isolation-2", "gw-ultra-high-vacuum"},
+   count = 150, recipes = {"gw-vertex-chamber", "gw-end-station", "gw-beam-tube", "gw-pump-turbo",
+                           "gw-pump-ion", "gw-laser", "gw-data-recorder"},
+   source = "1.9", rewards = {reward("laboratory-speed", 0.1)}},
+
+  {name = "gw-delay-lines-1", epoch = 1, icon = "lamp", prerequisites = {"gw-fringe-lock"},
    count = 30, detector = {passes = 4}, source = "weiss-4",
    rewards = {reward("laboratory-speed", 0.1)}},
   {name = "gw-delay-lines-2", epoch = 1, icon = "lamp", prerequisites = {"gw-delay-lines-1"},
@@ -75,29 +105,29 @@ M.techs = {
   {name = "gw-delay-lines-3", epoch = 1, icon = "lamp", prerequisites = {"gw-delay-lines-2"},
    count = 150, detector = {passes = 64}, source = "weiss-4",
    rewards = {reward("laboratory-speed", 0.2)}},
-  {name = "gw-seismic-isolation-1", epoch = 1, icon = "mining-productivity", prerequisites = {"gw-interferometry"},
-   count = 40, detector = {max_stages = 2}, source = "weiss-5-5",
+  {name = "gw-seismic-isolation-1", epoch = 1, icon = "mining-productivity", prerequisites = {"gw-pendulum-suspension"},
+   count = 40, detector = {max_stages = 2}, recipes = {"gw-seismic-isolation-stack"}, source = "weiss-5-5",
    rewards = {reward("mining-drill-productivity-bonus", 0.1)}},
   {name = "gw-seismic-isolation-2", epoch = 1, icon = "mining-productivity", prerequisites = {"gw-seismic-isolation-1"},
    count = 100, detector = {max_stages = 3}, source = "weiss-5-5",
    rewards = {reward("mining-drill-productivity-bonus", 0.1)}},
-  {name = "gw-ultra-high-vacuum", epoch = 1, icon = "fluid-handling", prerequisites = {"gw-interferometry"},
+  {name = "gw-ultra-high-vacuum", epoch = 1, icon = "fluid-handling", prerequisites = {"gw-ion-pumps"},
    count = 60, detector = {uhv = true}, source = "m890001-iv-d",
    rewards = {reward("laboratory-productivity", 0.05)}},
-  -- Pumps. Each unlocks a pump chamber (scripts/vacuum.lua V.PUMPS).
+  -- The prototype's ion pump; the kilometre one comes with the proposals.
   {name = "gw-ion-pumps", epoch = 1, icon = "electric-energy-distribution-1", prerequisites = {"gw-interferometry"},
-   count = 50, detector = {}, recipes = {"gw-pump-ion"}, source = "m890001-iv-c",
+   count = 50, detector = {}, recipes = {"gw-prototype-ion-pump"}, source = "m890001-iv-c",
    rewards = {reward("character-running-speed", 0.1)}},
   {name = "gw-high-power-laser", epoch = 1, icon = "laser-turret", prerequisites = {"gw-delay-lines-1"},
    count = 60, detector = {laser_watts = 2}, source = "weiss-5-1",
    rewards = {reward("character-mining-speed", 0.5)}},
   {name = "gw-pulsar-search", epoch = 1, icon = "radar",
-   prerequisites = {"gw-delay-lines-3", "gw-seismic-isolation-2", "gw-ultra-high-vacuum"},
+   prerequisites = {"gw-observatory-proposals"},
    count = 200, detector = {pulsar = true}, source = "weiss-6",
    rewards = {reward("laboratory-productivity", 0.1)}},
 
   ---------------------------------------------------------------------------
-  -- Epoch 1: Advanced LIGO (white paper, "Achieving Advanced LIGO Design Sensitivity")
+  -- Epoch 2: Advanced LIGO (white paper, "Achieving Advanced LIGO Design Sensitivity")
   ---------------------------------------------------------------------------
   {name = "gw-fabry-perot-cavities", epoch = 2, icon = "effect-transmission",
    prerequisites = {"gw-delay-lines-3", "gw-milestone-first-detection", "chemical-science-pack"},
@@ -137,7 +167,7 @@ M.techs = {
    rewards = {reward("worker-robot-storage", 1)}},
 
   ---------------------------------------------------------------------------
-  -- Epoch 2: A+ (white paper INS-1.1)
+  -- Epoch 3: A+ (white paper INS-1.1)
   ---------------------------------------------------------------------------
   {name = "gw-frequency-dependent-squeezing", epoch = 3, icon = "kovarex-enrichment-process",
    prerequisites = {"gw-milestone-aligo"},
@@ -161,7 +191,7 @@ M.techs = {
    rewards = {reward("character-inventory-slots-bonus", 10)}},
 
   ---------------------------------------------------------------------------
-  -- Epoch 3: A# (white paper INS-1.2)
+  -- Epoch 4: A# (white paper INS-1.2)
   ---------------------------------------------------------------------------
   {name = "gw-neg-pumps", epoch = 4, icon = "battery-equipment",
    prerequisites = {"gw-titanium-sublimation-pumps", "gw-milestone-aplus", "production-science-pack"},
@@ -193,7 +223,7 @@ M.techs = {
    rewards = {reward("mining-drill-productivity-bonus", 0.15)}},
 
   ---------------------------------------------------------------------------
-  -- Epoch 4: LIGO Voyager (white paper INS-1.2, INS-4.4, INS-5.3)
+  -- Epoch 5: LIGO Voyager (white paper INS-1.2, INS-4.4, INS-5.3)
   ---------------------------------------------------------------------------
   {name = "gw-2-micron-laser", epoch = 5, icon = "laser-weapons-damage",
    prerequisites = {"gw-milestone-asharp", "utility-science-pack"},
@@ -213,7 +243,7 @@ M.techs = {
    rewards = {reward("mining-drill-productivity-bonus", 0.2)}},
 
   ---------------------------------------------------------------------------
-  -- Epoch 5: Cosmic Explorer (white paper INS-1.3)
+  -- Epoch 6: Cosmic Explorer (white paper INS-1.3)
   ---------------------------------------------------------------------------
   {name = "gw-km-filter-cavity", epoch = 6, icon = "space-science-pack",
    prerequisites = {"gw-milestone-voyager"},
@@ -230,7 +260,7 @@ M.techs = {
 -- The A# and Cosmic Explorer ranges are game targets: the white paper gives none.
 M.milestones = {
   {name = "gw-milestone-first-detection", epoch = 1, icon = "radar",
-   prerequisites = {"gw-interferometry"}, first_detection = true,
+   prerequisites = {"gw-observatory-proposals"}, first_detection = true,
    rewards = {reward("laboratory-speed", 0.1)}},
   {name = "gw-milestone-aligo", epoch = 2, icon = "laser", range = 173,
    prerequisites = {"gw-thermal-compensation", "gw-quadruple-suspensions", "gw-output-mode-cleaner",
