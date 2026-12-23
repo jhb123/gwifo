@@ -54,25 +54,25 @@ For example, the Garching 30 m prototype demonstrated dual recycling in 1998, af
 
 Three sequences of milestones mark the player's progress, and all three run along strand C.
 
-- **Laser wavelength** (strand C). Argon-ion at 514.5 nm in era 1 (`1.10`), Nd:YAG at 1064 nm from the late 1980s (`1.17`, `2.23`), and 1550 nm or 2 micrometres for cryogenic silicon in the Voyager upgrade (`2.39`).
+- **Laser wavelength** (strand C). Argon-ion at 514.5 nm in era 1 (`1.10`), Nd:YAG at 1064 nm from the late 1980s (`1.17`, `2.23`), and 1064 nm again in the third generation, because the Cosmic Explorer baseline and the Einstein Telescope's high-frequency detector keep it. Longer wavelengths for cryogenic silicon (`2.39`) are proposals that no detector has run, so they form an optional branch rather than the end of the sequence.
 - **Topologies** (strand C). Delay lines (`1.12`), Fabry-Perot arms (`1.13`), power recycling (`1.16`), signal recycling (`1.19`, `2.25`), and the filter cavity (`2.27`, `3.10`).
 - **Readout** (strand C). Heterodyne with a Pockels cell (`1.11`), the Schnupp asymmetry (`1.18`), the Mizuno limit (`1.20`), DC readout (`2.24`), and balanced homodyne readout with squeezing (`2.26`, `2.32`).
 
 ### Occlusion and reveals
 
-The tree hides each era until the player finishes the one before.
+The tree reveals itself in three steps.
 At the start the player sees only `0.1` General relativity among the mod's technologies.
+The prologue and era 1 stay hidden so that the player discovers the field in the order its founders did.
+The end of era 1 then reveals everything else, so that the player can plan the kilometre detectors and what lies beyond them.
 
 | Event | Reveals | Factorio mechanism |
 | --- | --- | --- |
 | Research `0.1` General relativity | All of era 0 | Script sets `enabled` on the era 0 technologies, which start with `visible_when_disabled = false` |
 | First tier 1 strain data from a Weber bar | `1.1` Interferometric detection, then all of era 1 | `1.1` has a `research_trigger` of type `craft-item` on the tier 1 strain data item |
-| Research `1.9` The LIGO and Virgo proposals | All of era 2, and `K.1` to `K.6` of the KAGRA track | Script, as for era 0 |
-| Research `K.6` From LCGT to KAGRA | The rest of the KAGRA track | Script, as for era 0 |
-| Milestone `M2.3` GW150914 | All of era 3 | Script, as for era 0 |
+| Research `1.9` The LIGO and Virgo proposals | The rest of the tree, which is eras 2 and 3 and the KAGRA track | Script, as for era 0 |
 
-Era 3 opens at the first detection because the third-generation design studies took their present form after it.
-The Einstein Telescope design study came first, in 2011, but the Cosmic Explorer horizon study and the Einstein Telescope's place on the ESFRI road map both followed GW150914 (Punturo et al. 2010, Reitze et al. 2019, Evans et al. 2021).
+A revealed technology is not yet researchable.
+Prerequisites still gate the order, so era 3 technologies wait behind `3.1`, which needs the first detection, `M2.3`.
 
 ### Strain data
 
@@ -168,7 +168,7 @@ flowchart LR
 
 - **Strand.** B. **Prerequisites.** `0.5`. **Priority.** Keep.
 - **History.** Weber proposed resonant-mass detectors in 1960. His bars were aluminium cylinders of more than a tonne, resonant near 1660 Hz, with piezoelectric crystals bonded round their middles. A passing wave would ring the bar. In 1966 he reported that a bar could resolve strains of a few parts in 1e16, limited by the thermal motion of its atoms.
-- **Game.** Unlocks `gw-weber-bar` (proposed), a building that needs power and vibration isolation and slowly produces tier 1 strain data. The first tier 1 strain data reveals era 1.
+- **Game.** Unlocks `gw-weber-bar` (proposed), a building that needs power and vibration isolation and slowly produces tier 1 strain data. The first tier 1 strain data reveals era 1, which ends the prologue.
 - **Sources.** Weber 1960, 1966.
 
 ### 0.7 Coincidence between distant bars
@@ -330,7 +330,7 @@ flowchart LR
 
 - **Strand.** Spine. **Prerequisites.** `1.5`, `1.13`, `1.16`, `1.23`, `1.25`, `1.27`. **Priority.** Keep.
 - **History.** Caltech and MIT submitted the proposal for the Laser Interferometer Gravitational-Wave Observatory (LIGO) to the National Science Foundation in 1989, with two sites and 4 km arms. In the same year the French and Italian groups proposed Virgo, with 3 km arms near Pisa. LIGO construction began at Hanford in 1994.
-- **Game.** The gate of era 1. Researching it reveals era 2.
+- **Game.** The gate of era 1. Researching it reveals the rest of the tree, which is eras 2 and 3 and the KAGRA track.
 - **Sources.** Vogt et al. 1989; Bradaschia et al. 1990; Abramovici et al. 1992.
 
 ### 1.10 Argon-ion laser
@@ -531,8 +531,8 @@ This era is an engineering challenge, because a kilometre detector needs a big f
 | 2.36 | Crystalline coatings (exists) | 2013 | A | 2.31 | Optional |
 | 2.37 | 10 dB squeezing (exists as `gw-10db-squeezing`) | 2016 to 2023 | C | 2.27, M2.10 | Keep |
 | 2.38 | Megawatt arms (exists) | 2023 | C | 2.20, 2.19, M2.10 | Keep |
-| 2.39 | Long-wavelength lasers (exists as `gw-2-micron-laser`) | 2020 | C | 2.23, M2.11 | Keep |
-| 2.40 | Cryogenic silicon test masses (exists) | 2020 | A | 2.34, 2.39 | Keep |
+| 2.39 | Long-wavelength lasers (exists as `gw-2-micron-laser`) | 2020 | C | 2.23, M2.11 | Optional |
+| 2.40 | Cryogenic silicon test masses (exists) | 2020 | A | 2.34, 2.39 | Optional |
 | 2.41 | Amorphous silicon coatings (exists) | 2016 to 2020 | A | 2.40, 2.31 | Optional |
 | 2.42 | Cryogenic suspensions | 2010 to 2020 | B | 2.14, M2.11 | Optional |
 | 2.43 | Cryogenic sapphire test masses | 2019 | A | 2.16, M2.11 | Optional |
@@ -862,14 +862,14 @@ flowchart LR
 
 ### 2.39 Long-wavelength lasers
 
-- **Strand.** C. **Prerequisites.** `2.23`, `M2.11`. **Priority.** Keep. (exists as `gw-2-micron-laser`)
-- **History.** Silicon is transparent beyond 1.1 micrometres. LIGO Voyager proposes lasers near 2 micrometres, and the Einstein Telescope's low-frequency detector proposes 1550 nm. This is the last wavelength milestone.
-- **Game.** Sets `wavelength = 2e-6` and lowers `scatter`.
+- **Strand.** C. **Prerequisites.** `2.23`, `M2.11`. **Priority.** Optional. (exists as `gw-2-micron-laser`)
+- **History.** Silicon is transparent beyond 1.1 micrometres. LIGO Voyager proposes lasers near 2 micrometres, and the Einstein Telescope's low-frequency detector proposes 1550 nm. Both are design proposals. No kilometre detector has run at either wavelength, and lasers, photodetectors, and coatings at 2 micrometres are still being developed.
+- **Game.** Sets `wavelength = 2e-6` and lowers `scatter`. No technology outside the cryogenic silicon branch depends on it.
 - **Sources.** Adhikari et al. 2020; Punturo et al. 2010.
 
 ### 2.40 Cryogenic silicon test masses
 
-- **Strand.** A. **Prerequisites.** `2.34`, `2.39`. **Priority.** Keep. (exists as `gw-cryogenic-silicon-test-masses`)
+- **Strand.** A. **Prerequisites.** `2.34`, `2.39`. **Priority.** Optional. (exists as `gw-cryogenic-silicon-test-masses`)
 - **History.** Crystalline silicon has low mechanical loss, and its thermal expansion vanishes at 123 K, which removes thermoelastic noise. LIGO Voyager proposes 200 kg silicon test masses at 123 K, and the Einstein Telescope's low-frequency detector proposes silicon at 10 to 20 K. Silicon absorbs at 1064 nm, so it needs `2.39`.
 - **Game.** Sets `mass = 200` and `temperature = 123`. Needs cryocoolers that consume power and coolant.
 - **Sources.** Adhikari et al. 2020; Punturo et al. 2010.
@@ -903,7 +903,7 @@ The sources for the rates are the GWTC-3 population estimates in the table after
 
 - **M2.1 Initial LIGO design.** A detector reaches a BNS range of 15 Mpc, the range initial LIGO reached in S5. Sources. Abbott et al. 2009.
 - **M2.2 Beat the Crab spin-down limit.** A detector with `pulsar` and 1000 hours of lock sets an upper limit on gravitational waves from the Crab pulsar below the limit that its spin-down implies. LIGO reached this in 2008 with S5 data. This milestone replaces the PoC's `gw-pulsar-search`, which follows Weiss's prediction of a detection. Sources. Abbott et al. 2008.
-- **M2.3 GW150914.** The first detection, on 14 September 2015, of two black holes of 36 and 29 solar masses merging 410 Mpc away. The signal swept from 35 to 250 Hz in 0.2 s, peaked at a strain of 1.0e-21, and reached Livingston 7 milliseconds before Hanford, at an SNR of 24. Three solar masses were radiated as gravitational waves. The milestone fires on the first binary black hole detection, and it reveals era 3. Sources. Abbott et al. 2016a.
+- **M2.3 GW150914.** The first detection, on 14 September 2015, of two black holes of 36 and 29 solar masses merging 410 Mpc away. The signal swept from 35 to 250 Hz in 0.2 s, peaked at a strain of 1.0e-21, and reached Livingston 7 milliseconds before Hanford, at an SNR of 24. Three solar masses were radiated as gravitational waves. The milestone fires on the first binary black hole detection, and it unlocks `3.1`, the entry to era 3 research. Sources. Abbott et al. 2016a.
 - **M2.4 GW170814.** The first detection by three detectors, which shrank the sky area from 1160 to 60 square degrees and tested the polarisation of the waves. The milestone needs three locked detectors at once. Sources. Abbott et al. 2017a.
 - **M2.5 GW170817.** The first binary neutron star, on 17 August 2017, at 40 Mpc in NGC 4993. GRB 170817A followed 1.7 s later, the kilonova was found 11 hours later, and observatories across the electromagnetic spectrum followed it for months. The delay showed that gravitational waves travel at the speed of light to within -3e-15 and +7e-16 of it. The event gave a Hubble constant of 70 +12 -8 km/s/Mpc without the cosmic distance ladder, as Schutz proposed in 1986, and constrained the neutron-star equation of state through tidal deformation. The milestone needs a BNS detection while a gamma-ray burst monitor from `2.5` is in orbit. Sources. Abbott et al. 2017b, 2017c, 2017d, 2017e, 2018; Schutz 1986.
 - **M2.6 The second neutron-star merger.** GW190425, a binary neutron star heavier than any known in the galaxy. Sources. Abbott et al. 2020a.
@@ -912,7 +912,7 @@ The sources for the rates are the GWTC-3 population estimates in the table after
 - **M2.9 GW250114.** The loudest signal yet, two black holes of 33 solar masses each, at a network SNR of 80, compared with 24 for GW150914 a decade earlier. Its ringdown confirmed Hawking's area theorem and the Kerr description of the remnant. The milestone needs a binary black hole detection at SNR 80 or more. Sources. LIGO, Virgo & KAGRA 2025.
 - **M2.10 A+ design.** A BNS range of 325 Mpc, the white paper's A+ design. A+ adds the 300 m filter cavity, balanced homodyne readout, and lower-loss coatings to the existing LIGO facilities.
 - **M2.11 A# target.** A BNS range of 600 Mpc. The white paper gives no figure, so this is a game target.
-- **M2.12 Voyager design.** A BNS range of 1100 Mpc, the white paper's Voyager design, reached inside the existing facilities with cryogenic silicon and a 2 micrometre laser.
+- **M2.12 Voyager design.** A BNS range of 1100 Mpc, the white paper's Voyager design, reached inside the existing facilities with cryogenic silicon and a 2 micrometre laser. Voyager is a proposal, so this milestone is optional and nothing in era 3 requires it.
 
 | Source | Merger rate density (90% interval) | Notes |
 | --- | --- | --- |
@@ -934,7 +934,7 @@ The era uses best estimates and avoids speculation, so every technology here com
 | 3.1 | Third-generation design studies | 2010 to 2023 | Spine | M2.3 | Keep |
 | 3.2 | Underground siting | 2010 to 2020s | B | 3.1 | Optional |
 | 3.3 | The triangle and the null stream | 2009 to 2011 | Spine | 3.1 | Optional |
-| 3.4 | The xylophone | 2010 | C | 3.1, 2.40 | Optional |
+| 3.4 | The xylophone | 2010 | C | 3.1 | Optional |
 | 3.5 | 40 km beam tube (exists as `gw-cosmic-explorer-vacuum`) | 2021 | B | 3.1, 3.9 | Keep |
 | 3.6 | LISA Pathfinder | 2015 to 2017 | Spine | 3.1 | Optional |
 | 3.7 | LISA | 2017 to 2035 | Spine | 3.6 | Optional |
@@ -953,8 +953,7 @@ flowchart LR
   T31 --> T39["3.9 Getter coatings"] --> T35["3.5 40 km beam tube"]
   T31 --> T36["3.6 LISA Pathfinder"] --> T37["3.7 LISA"]
   T31 --> T38["3.8 Pulsar timing"]
-  T240["2.40 Cryogenic silicon"] --> T34["3.4 Xylophone"]
-  T31 --> T34
+  T31 --> T34["3.4 Xylophone"]
   T35 --> T310["3.10 Kilometre filter cavity"]
   T232["2.32 Homodyne readout"] --> T311["3.11 Speedmeter"]
   K7["K.7 Underground arms"] -.-> T32
@@ -964,7 +963,7 @@ flowchart LR
 
 - **Strand.** Spine. **Prerequisites.** `M2.3`. **Priority.** Keep.
 - **History.** The Einstein Telescope conceptual design of 2011 proposed a 10 km triangle underground in Europe. The Cosmic Explorer horizon study of 2021 proposed two L-shaped detectors in the United States, one with 40 km arms and one with 20 km arms. Neither fits in an existing facility.
-- **Game.** Opens era 3 research once era 3 has been revealed.
+- **Game.** Opens era 3 research. The Einstein Telescope design study came in 2011, before the first detection, but the Cosmic Explorer horizon study and the Einstein Telescope's place on the ESFRI road map followed GW150914, so `3.1` needs `M2.3`.
 - **Sources.** Punturo et al. 2010; Maggiore et al. 2020; Evans et al. 2021; LSC 2024.
 
 ### 3.2 Underground siting
@@ -983,15 +982,15 @@ flowchart LR
 
 ### 3.4 The xylophone
 
-- **Strand.** C. **Prerequisites.** `3.1`, `2.40`. **Priority.** Optional.
+- **Strand.** C. **Prerequisites.** `3.1`. **Priority.** Optional.
 - **History.** High laser power suits high frequencies but heats a cryogenic mirror. Hild and colleagues proposed splitting the band between two interferometers at each site, one at room temperature with high power and one cryogenic with low power.
-- **Game.** Allows two detectors to share one site and combine their noise curves.
+- **Game.** Allows two detectors to share one site and combine their noise curves. The low-frequency detector needs cold test masses, either cryogenic silicon (`2.40`) or cryogenic sapphire (`2.43`).
 - **Sources.** Hild et al. 2010, 2011.
 
 ### 3.5 40 km beam tube
 
 - **Strand.** B. **Prerequisites.** `3.1`, `3.9`. **Priority.** Keep. (exists as `gw-cosmic-explorer-vacuum`)
-- **History.** Signal grows with arm length while most noise does not, so Cosmic Explorer would have arms ten times LIGO's. The beam tube is the dominant cost, and the horizon study asks for cheaper vacuum per kilometre.
+- **History.** Signal grows with arm length while most noise does not, so Cosmic Explorer would have arms ten times LIGO's. Its baseline keeps the 1064 nm laser and room-temperature fused silica test masses of the LIGO line, and gains its sensitivity from length. The beam tube is the dominant cost, and the horizon study asks for cheaper vacuum per kilometre.
 - **Game.** Unlocks a cheaper long-run beam tube. A 40 km arm is 2000 tiles.
 - **Sources.** Evans et al. 2021.
 
@@ -1060,7 +1059,7 @@ The KAGRA track therefore runs beside eras 2 and 3, with its own technologies an
 
 ### How the track works
 
-- **Reveal.** Researching `1.9` reveals `K.1` to `K.6` with era 2. Researching `K.6` reveals the rest of the track.
+- **Reveal.** Researching `1.9` reveals the whole track, with the rest of the tree.
 - **Detector type.** A detector is KAGRA-type when its test masses sit in cryostats (`K.10`) on Type-A towers (`K.8`) inside tunnel tiles (`K.7`). It counts towards the network bonus like any other detector, and its strain data tier follows its BNS range.
 - **Heat budget.** A cryogenic test mass must shed the laser power it absorbs through its suspension. If the absorbed power exceeds what the sapphire fibres and heat links carry, the mass warms and its thermal noise rises. This limits the arm power that a KAGRA-type detector can use, which is the trade-off KAGRA faces in reality (Aso et al. 2013).
 - **Shared technologies.** The track reuses era 1 and some era 2 technologies, such as `2.25` Resonant sideband extraction and `2.27` Frequency-dependent squeezing.
@@ -1154,7 +1153,7 @@ flowchart LR
 
 - **Strand.** Spine. **Prerequisites.** `K.5`. **Priority.** Keep.
 - **History.** Kuroda and colleagues proposed the Large-scale Cryogenic Gravitational-wave Telescope (LCGT) in 1999, with 3 km arms underground and cryogenic sapphire mirrors. The Japanese government funded it in 2010, and it was renamed KAGRA in 2012, from the first letters of Kamioka and gravity.
-- **Game.** The gate of the track. It reveals `K.7` to `K.16` and unlocks the KAGRA-type vertex and end stations.
+- **Game.** The gate of the track. It unlocks `K.7` to `K.16` and the KAGRA-type vertex and end stations.
 - **Sources.** Kuroda et al. 1999; Somiya 2012; Akutsu et al. 2021.
 
 ### K.7 Underground arms
@@ -1266,8 +1265,8 @@ Every technology and milestone in `shared/techtree.lua` maps to an entry here.
 | `gw-megawatt-arms` | A# | 2.38 | None |
 | `gw-10db-squeezing` | A# | 2.37 | None |
 | `gw-crystalline-coatings` | A# | 2.36 | None |
-| `gw-2-micron-laser` | Voyager | 2.39 | None |
-| `gw-cryogenic-silicon-test-masses` | Voyager | 2.40 | None |
+| `gw-2-micron-laser` | Voyager | 2.39 | Becomes optional, and covers 1550 nm as well |
+| `gw-cryogenic-silicon-test-masses` | Voyager | 2.40 | Becomes optional |
 | `gw-amorphous-silicon-coatings` | Voyager | 2.41 | None |
 | `gw-newtonian-noise-subtraction-2` | Voyager | 2.33 | Second level |
 | `gw-km-filter-cavity` | Cosmic Explorer | 3.10 | None |
@@ -1288,13 +1287,13 @@ The priorities give the order in which to cut.
 
 | Priority | Era 0 | Era 1 | Era 2 | Era 3 | KAGRA | Total |
 | --- | --- | --- | --- | --- | --- | --- |
-| Keep | 4 | 22 | 28 | 4 | 10 | 68 |
-| Optional | 2 | 7 | 13 | 5 | 5 | 32 |
+| Keep | 4 | 22 | 26 | 4 | 10 | 66 |
+| Optional | 2 | 7 | 15 | 5 | 5 | 34 |
 | Cut first | 3 | 1 | 2 | 2 | 1 | 9 |
 
 Removing every "Cut first" technology leaves 100.
-Removing every "Optional" technology as well leaves 68, the smallest tree that still follows the history and keeps all three strands.
-The KAGRA track can also go as a unit, which leaves 58 in the smallest tree.
+Removing every "Optional" technology as well leaves 66, the smallest tree that still follows the history and keeps all three strands.
+The KAGRA track can also go as a unit, which leaves 56 in the smallest tree.
 A technology marked "Keep" can list an optional technology among its prerequisites, so cutting an optional technology means deleting it from those lists as well.
 Some optional technologies merge into neighbours rather than disappearing.
 

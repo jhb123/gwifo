@@ -1,0 +1,274 @@
+# Mechanics
+
+This document describes how the mod plays, one mechanic to a section, and records what is decided, what exists in the code, and what is still open.
+
+It is a living document.
+Each section states the design, then its status in the code, then its open questions, and a section may stop at an open question.
+The technology-by-technology detail lives in [techtree.md](techtree.md), and this document links to it rather than repeating it.
+
+## Principles
+
+Through scienctific accuracy flows enjoyment.
+
+We believe that this mod should track the historical development of gravitational
+wave detectors as close as possible, starting from the original Weiss paper and
+ending at the 3rd generation detectors. All technologies and manufacturing must
+bear resemblence to a real component in a gravitational wave detector.
+
+However, these instruments are massively complex, so certain aspects of the system
+will be simplified to make it easy to actually build the interferometer for
+someone who does not know much about the real detectors. For example, the real
+advanced LIGO detectors have twelve HAM chambers whereas in this mod, the 
+player will only need to make three since that conveys the basic principle that 
+an interferometer is L-shaped.
+
+All actions taken by the player must be learnable through only the mod. We would
+expect that the player is at least genrally interested in science, but they shouln't need a physics degree to get what they should do next. 
+
+There should be no speculatation such as hypothetical sources.
+
+## Core loop
+
+The player builds a detector from separate parts, and the detector's sensitivity sets how far into the universe it can hear.
+Signals arrive at random from real population models, and each detection produces strain data.
+Strain data feeds the labs, both as a science pack for the mod's technologies and as a boost to base-game research.
+Those technologies improve the detector's parts, which raises its sensitivity, which brings more and better strain data.
+
+## Eras
+
+The mod has a prologue and three eras, and each era looks different.
+
+| Era | Period | Look and scale | What the player builds |
+| --- | --- | --- | --- |
+| 0 Prologue | 1915 to 1975 | Laboratory | Weber bars |
+| 1 Prototypes | 1962 to 1995 | Hand-built, 1 by 1 parts, cables everywhere, parts wrapped in foil | Bench and laboratory interferometers with short arms |
+| 2 Kilometre scale | 1989 to the 2030s | Industrial, large buildings, long beam tubes | Kilometre detectors, then the A+, A#, and Voyager upgrades inside the same facilities |
+| 3 Third generation | 2030s to the 2040s | Very large infrastructure | The Einstein Telescope, Cosmic Explorer, and LISA |
+
+- **Era 1** is easy to build and teaches the concepts. Its vacuum is quick to pump down, and finishing it reveals the rest of the tree.
+- **Era 2** is an engineering challenge. A kilometre detector needs a big factory, a lot of resources and power, and a vacuum system that is hard to run. Upgrades go into the buildings the player already has, so the player adds balanced homodyne readout, a filter cavity, or heavier test masses to an existing detector. Cryogenic silicon optics with a 2 micrometre laser are an optional, proposed branch.
+- **Era 3** asks for new infrastructure that no era 2 site has, such as 10 km tunnels, 40 km arms, or spacecraft.
+
+[techtree.md](techtree.md#eras) gives the science packs for each era.
+
+
+## Tech tree
+
+The tree follows the history of the field, and each technology cites the paper or report it comes from.
+Research runs along three strands of hardware.
+
+- **Mirrors and coatings.** Test-mass materials, coatings, and the thermal effects of absorbed light.
+- **Seismic isolation, suspensions, and vacuum.** Pendulums, isolation platforms, pumps, and beam tubes.
+- **Interferometer, laser, and quantum.** Lasers, topologies, readout techniques, and squeezed light.
+
+A spine of theory, astrophysics, and programme technologies gates the eras.
+
+Three sequences of milestones run through the interferometer strand.
+
+- **Laser wavelength.** Argon-ion at 514.5 nm, then Nd:YAG at 1064 nm, which the third-generation baselines keep. Longer wavelengths for cryogenic silicon, such as Voyager's 2 micrometres, are unproven proposals and form an optional branch.
+- **Topologies.** Delay lines, Fabry-Perot arms, power recycling, signal recycling, and the filter cavity.
+- **Readout.** Heterodyne readout with a Pockels cell, Pound-Drever-Hall locking, the Schnupp asymmetry, the Mizuno limit, DC readout, and balanced homodyne readout with squeezing.
+
+[techtree.md](techtree.md) lists 109 technologies, each marked "Keep", "Optional", or "Cut first", so that the tree can be cut to size.
+
+**Status.** `shared/techtree.lua` holds 31 technologies and 6 milestones, which [techtree.md](techtree.md#mapping-to-the-current-tree) maps to the new tree.
+
+**Open questions.**
+- The final number of technologies.
+
+### Occlusion and reveals
+
+The tree reveals itself in three steps.
+
+1. At the start the player sees only general relativity. Researching it reveals the prologue, whose Chapel Hill conference unlocks the Weber bar.
+2. The first strain data from a Weber bar ends the prologue and reveals interferometry and era 1.
+3. Researching the LIGO and Virgo proposals at the end of era 1 reveals the entire rest of the tree, which is eras 2 and 3 and the KAGRA track.
+
+The prologue and era 1 stay hidden so that the player discovers the field in the order its founders did.
+After that the player sees the whole road ahead and can plan for it, while prerequisites still set the order of research.
+
+The reveals use Factorio's `research_trigger`, of types `craft-item` and `scripted`, and the `enabled` and `visible_when_disabled` flags of each technology.
+
+**Status.** Not built. The PoC already uses scripted research triggers for its milestones.
+
+### Parallel track: KAGRA
+
+KAGRA is underground, cryogenic, and uses sapphire test masses, so it gets its own track beside eras 2 and 3 rather than one entry.
+The track adds tunnel tiles that the player digs and drains, cryocoolers, cryostats with a cool-down time, and tall passive suspension towers.
+It also adds a heat budget, because a cold test mass must shed the laser power it absorbs through its suspension, which caps the laser power of a KAGRA-type detector.
+Its research completes some era 2 and era 3 technologies, such as underground siting and cryogenic suspensions, by another route.
+
+**Open questions.**
+- KAGRA's BNS range in 2023 was 1.3 Mpc. Decide whether a KAGRA-type detector should reach tier 2 strain data at all.
+
+## The detector
+
+A detector is a facility the player builds from separate parts, which are a laser, a vertex chamber with the beam splitter, two arms of beam tube, end stations with test masses, pumps, and isolation.
+Each detector is independent of each other and can be named.
+Each part sets one or more terms of the noise curve, so that upgrading a part shows up as a change in a specific term.
+
+- **Prototype arms.** A prototype arm can be any length, but it works best at a few tiles and gets worse as it grows. The penalty comes from the vacuum model rather than from a rule, because a tube pumped only from its ends has a peak pressure that grows with the square of its length. Kilometre beam tubes, with pumps along their length, remove it.
+- **Detector types.** A detector built at the surface at room temperature follows the LIGO line. A detector built in tunnels with cryostats and Type-A towers is KAGRA-type. Both count towards the network.
+- **Upgrades in place.** From era 2, new hardware goes into existing facilities. For example, a filter cavity is a second, shorter beam tube of 15 tiles beside the vertex.
+- **Data box.** Each era has its own data box. The era 1 box resembles a laboratory signal analyser.
+
+**Status.** The PoC has `gw-beam-tube`, pump chambers, `gw-laser`, `gw-vertex-chamber`, `gw-end-station`, and `gw-data-recorder`, which the player places, and `gw-seismic-isolation-stack`, `gw-beam-splitter`, `gw-test-mass`, and `gw-photodetector`, which go inside the chambers. A detector locks when it has two perpendicular arms of at least 8 tubes and its vacuum is below 1e-6 Torr.
+
+**Open questions.**
+- Scale of components.
+
+## Noise curve and sensitivity
+
+An interferometer measures the phase of light, which tracks a change in arm length `Delta L`.
+A gravitational wave stretches space by the strain `h = Delta L / L`, so for a given `Delta L` a longer arm `L` gives a smaller detectable strain.
+This is why arm length dominates sensitivity, and why each era's detectors are bigger than the last.
+
+The noise curve is the sum of terms from 5 Hz to 5 kHz, each tied to hardware the player can change.
+
+| Term | Set by |
+| --- | --- |
+| Quantum shot noise and radiation pressure | Laser power, readout, squeezing, and test-mass mass |
+| Seismic | Isolation stages, active or passive platforms, and siting underground |
+| Newtonian | Ground motion near the test masses, and seismometer arrays that subtract it |
+| Suspension and coating thermal | Materials, mass, beam size, and temperature |
+| Residual gas | The vacuum along each arm |
+| Laser frequency | Frequency stabilisation and arm-length matching |
+| Scattered light | Baffles and wavelength |
+| Factory environment | Machines, trains, and explosions near the detector |
+
+Several technologies add a decision to the curve rather than a better number.
+
+- **Heterodyne readout** carries a shot-noise penalty of sqrt(3/2) compared with DC readout, which removes it.
+- **The Mizuno limit** gives signal recycling a tuning dial. Narrowing the band raises the peak, so the player tunes for a pulsar or for a broad inspiral, but cannot gain both.
+- **The squeezing angle** must be chosen without a filter cavity, so the player cuts either shot noise or radiation-pressure noise.
+- **The standard quantum limit** appears as a line on the noise plot, which the filter cavity lets a detector pass below.
+
+The figure of merit is the binary neutron star (BNS) range, the distance at which the detector hears a merger of two neutron stars, averaged over the sky.
+
+**Status.** `scripts/noise.lua` computes 12 terms, including the factory's own noise, and plots them on the status panel. The script computes the BNS range from the curve, and a 200-tile detector with Advanced LIGO parameters gives 173 Mpc. The terms are shapes with fitted constants rather than equations driven by part properties.
+
+**Open questions.**
+- Should the player just be given a sensibly made interferometer rather than the ability to
+  tune the detectors.
+- Whether to use pygwinc, the Python Gravitational Wave Interferometer Noise Calculator, as an offline reference for `just calibrate`, comparing each term rather than only the range. It cannot run in the game, which runs Lua.
+- Whether to port pygwinc's equations into Lua, so that part properties drive each term.
+
+## Strain data
+
+Detectors produce strain data, which is the mod's science pack and the link to base-game research.
+It comes in three tiers, and the sensitivity of the detector that produced it sets the tier, not the point in the tech tree at which the detector became buildable.
+
+| Tier | Produced when | Pays for |
+| --- | --- | --- |
+| 1 | A Weber bar runs, or any detector holds lock | Era 1, and era 2 entry technologies |
+| 2 | A detection by a detector with a BNS range of at least 10 Mpc | Era 2 up to the A+ upgrade |
+| 3 | A detection by a detector with a BNS range of at least 300 Mpc | The A# and Voyager upgrades, and era 3 |
+
+Each era's entry technologies cost the tier below, so the player can start an era with the detector from the era before.
+Tier 1 strain data unlocks only science.
+Strain data goes to Factorio's labs, and labs from other mods accept it.
+
+**Status.** The PoC writes one item, `gw-strain-data`, into the data recorder at each detection.
+
+**Open questions.**
+- How strain data connects to base-game technologies beyond the lab rewards, for example as an ingredient in some vanilla research.
+- The two thresholds, which `just calibrate` must check.
+
+## Detections
+
+Signals arrive as a Poisson process.
+The rate of each source type scales with the cube of the detector's range, because the volume searched grows with distance cubed.
+Each signal's signal-to-noise ratio follows `P(>x) ~ x^-3`, as it does for sources spread uniformly in space.
+Every detector sees the same signals, drawn from the real population models.
+
+| Source | Merger rate density (90% interval, GWTC-3) |
+| --- | --- |
+| Binary neutron star | 10 to 1700 per Gpc^3 per year |
+| Neutron star and black hole | 7.8 to 140 per Gpc^3 per year |
+| Binary black hole | 17.9 to 44 per Gpc^3 per year |
+
+### Named detections in era 2
+
+Certain detections complete milestones, which unlock technologies and give rewards.
+
+- **GW150914.** The first detection, two black holes 410 Mpc away. It unlocks era 3 research.
+- **GW170817.** The first binary neutron star, 40 Mpc away. A gamma-ray burst followed 1.7 s later, so the milestone needs a gamma-ray burst monitor satellite, launched from a rocket silo, in orbit at the time. The event showed that gravitational waves travel at the speed of light, measured the Hubble constant without the cosmic distance ladder, and constrained the neutron-star equation of state. It is among the most observed astronomical events.
+- **Later events.** The second neutron-star merger, the first neutron star and black hole pairs, the mass-gap objects, and the loud GW250114, which confirmed Hawking's area theorem.
+
+### Era 3
+
+In era 3 detections arrive in large numbers, and the player collects them for their own sake.
+The detection rates come from the third-generation design studies, through the same Poisson model as era 2.
+Signals not yet detected by real instruments, such as a galactic supernova, a continuous wave from a known pulsar, or a primordial background, appear only as upper limits.
+
+**Status.** Arrivals, the SNR distribution, and the BNS range exist in the PoC. Milestones complete themselves when a locked detector reaches a range.
+
+**Open questions.**
+- Whether the game fixes one rate in each interval or draws one at the start of each game.
+- Whether detections depend on the source's sky position compared with each detector's arms.
+
+## The detector array
+
+Detectors work together passively, so that the player gains from building several without managing them.
+
+- **Same sky.** Each detector checks every signal against its own sensitivity, so detectors share detections.
+- **Network bonus.** A bonus grows with the number of locked detectors, with diminishing returns, so that two are worth building and more than ten add nothing. The game checks it live.
+- **Separation.** Detectors far apart earn more, because separation is what locates a source on the sky. A triangle detector counts as two.
+- **Locked only.** A detector counts only while it holds lock, at its current sensitivity.
+- **Explained.** The metrics page shows how the bonus is computed.
+
+**Status.** Not built.
+
+**Open questions.**
+- The shape of the bonus curve.
+- Whether a localised event reveals an area of the map, which would tie the network into exploration.
+
+## Metrics pages
+
+Each detector has its own metrics.
+
+- **Lock over time.** When the detector held lock, and what broke it.
+- **Noise curve.** The terms of the curve, and which part to upgrade next.
+- **BNS range.** The most important number in the field, with an explainer on why. A neutron star's equation of state joins nuclear physics, quantum physics, electrodynamics, thermodynamics, astrophysics, and cosmology, and binary mergers are the only laboratory that reaches it.
+- **Network.** The multi-detector bonus and how it is computed.
+
+**Status.** The status panel shows the noise curve and the range.
+
+**Open questions.**
+- Whether the metrics page belongs to each detector or to the network.
+
+## Environment and the factory
+
+The factory shakes the ground, and the detector hears it.
+Every machine, train, explosion, and rocket launch has a spectrum, which reaches the test masses through isolation, through gravity, and through scattered light.
+Big transients break lock.
+Underground siting cuts both the factory's coupling and the natural ground motion.
+
+**Status.** Done in the PoC (`docs/environment.md`).
+
+## Vacuum
+
+Each arm is a chain of cells whose pressure the game follows tile by tile, with hydrogen, water, and air treated separately.
+Pump types each work in their own pressure range, from turbo pumps out of air to ion pumps, cryopumps, and getter coatings at ultrahigh vacuum.
+Bakeout removes water from the walls, and low-hydrogen steel cuts the hydrogen that diffuses out of them.
+The detector locks only below a set pressure, and residual gas adds a noise term.
+
+**Status.** Done in the PoC (`docs/vacuum.md`), with in-line pump chambers.
+
+**Open questions.**
+- Gate valves that split an arm into sections, so that a broken tube vents only its section.
+
+## Rewards
+
+Each technology gives a factory reward, such as lab speed, lab productivity, mining productivity, or robot speed, so that research on the detector pays back into the base.
+Milestones give larger rewards.
+
+**Status.** The PoC gives each technology and milestone a reward.
+
+## Playtime and pacing
+
+The target is 50 hours, at 30 minutes for each technology.
+The tree in [techtree.md](techtree.md) holds 109 technologies, which is 55 hours of research before any building, and 66 if every optional technology goes.
+
+**Open questions.**
+- The final playtime and the number of technologies, which playtesting will settle.
