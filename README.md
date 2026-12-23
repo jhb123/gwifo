@@ -120,7 +120,7 @@ The network size is 1 plus the credit of the nine best partners, and each doubli
 | 5 | 50% | 110% | 116% |
 | 10 or more | 85% | 163% | 166% |
 
-The status panel lists each partner with its credit.
+The status panel shows the detector's network bonus.
 A detector that loses lock stops counting at once.
 The bonus does not apply to the one-off data from the Crab pulsar.
 These numbers are game choices.
