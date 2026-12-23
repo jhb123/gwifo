@@ -13,9 +13,13 @@ The script:
      the pressure of each gas along the tube (scripts/vacuum.lua),
   3. checks the laser, the chamber contents, and the data recorder,
   4. if all is well, locks the interferometer, computes its noise curve
-     (scripts/noise.lua) and inspiral range, and rolls for detections. Each
-     detection writes strain data (a science pack) into the data recorder,
+     (scripts/noise.lua) and inspiral range, and writes strain data (a science pack)
+     into the data recorder: steadily from an insensitive detector, and with each
+     detection from one that can detect (shared/strain_data.lua),
   5. completes milestone technologies when the detector reaches their range.
+
+Locked detectors of one force work together: they hear the same signals, and each records
+more strain data for its partners (shared/network.lua).
 
 The factory itself is a noise source: machines, trains, explosions, rocket launches,
 and biter nests shake the ground under the test masses (scripts/environment.lua).
@@ -29,15 +33,34 @@ local Plot = require("scripts.plot")
 local Env = require("scripts.environment")
 local Factory = require("scripts.demo_factory")
 local Vac = require("scripts.vacuum")
-local TUBE = "gw-beam-tube"
+local Detectors = require("shared.detectors")
+local Strain = require("shared.strain_data")
+local Network = require("shared.network")
 
 local UPDATE_TICKS = 60
 local DT = UPDATE_TICKS / 60
 
-local MIN_ARM_TUBES = 8
--- From a chamber's centre to the centre of the first tile outside it: 3 for 5x5.
-local REACH = (prototypes.entity["gw-vertex-chamber"].tile_width + 1) / 2
-local MAX_ARM_TUBES = 2000      -- 40 km at 20 m a tile: Cosmic Explorer
+-- Detector classes (shared/detectors.lua). `reach` is from a chamber's centre to the
+-- centre of the first tile outside it: 3 for a 5x5 chamber.
+local VERTEX_NAMES, TUBE_NAMES = {}, {}
+for _, class in pairs(Detectors.classes) do
+  class.reach = (prototypes.entity[class.vertex].tile_width + 1) / 2
+  VERTEX_NAMES[#VERTEX_NAMES + 1] = class.vertex
+  TUBE_NAMES[#TUBE_NAMES + 1] = class.tube
+end
+local KM = Detectors.classes.km
+local BENCH = Detectors.classes.prototype
+
+-- The class of a registered vertex. Saves from before there were classes hold only
+-- kilometre detectors.
+local function class_of(v)
+  return Detectors.classes[v.class or "km"]
+end
+
+local function is_vertex(entity)
+  return entity and entity.valid and Detectors.by_vertex[entity.name] ~= nil
+end
+
 local RELOCK_TICKS = 600        -- time to reacquire lock after a parametric instability
 local PI_LOCK_LOSS_RATE = 1 / 60
 
@@ -51,17 +74,9 @@ local SOURCES = {
   {weight = 8,  name = {"gw.source-burst"}},
 }
 
--- Detection rate goes as range cubed (volume of space surveyed), referred to the
--- unupgraded 24-tube demo at about 4 detections a minute.
-local RATE_REF = 1 / 15
-local RATE_CAP = 1.0
-local RANGE_REF = N.range(N.curve(T.defaults,
-  {length = 27, stages = 1, pressure = 1e-8, mismatch = 0, laser_fraction = 1}))
-
--- Crab pulsar (NP 0532) at 60.4 Hz: integrate 1/h^2 until the threshold. A fully
--- upgraded 1972-style detector with 24-tube arms takes about 10 minutes.
+-- Crab pulsar (NP 0532) at 60.4 Hz: integrate 1/h^2 until the threshold.
 local CRAB_FREQ = N.CRAB_FREQ
-local CRAB_THRESHOLD = 1.2e8
+local CRAB_THRESHOLD = N.CRAB_THRESHOLD
 
 -- Small transients from the enemy, in kg TNT-equivalent of ground shaking (game choice).
 local SPAWN_KG = 0.05       -- a biter born from a nest
@@ -75,15 +90,18 @@ local function init_storage()
   storage.vertices = storage.vertices or {}
   storage.detections = storage.detections or 0
   storage.detections_by_force = storage.detections_by_force or {}
+  storage.coincidences_by_force = storage.coincidences_by_force or {}   -- heard by two or more
+  storage.basic_by_force = storage.basic_by_force or {}   -- basic strain data recorded
   storage.first_detection_done = storage.first_detection_done or false
   Env.init()
 end
 
 local function register_vertex(entity)
-  if not (entity and entity.valid and entity.name == "gw-vertex-chamber") then return end
+  if not is_vertex(entity) then return end
   storage.vertices[entity.unit_number] = storage.vertices[entity.unit_number] or {
     entity = entity,
     unit = entity.unit_number,
+    class = Detectors.by_vertex[entity.name],
     vac = nil,             -- the vacuum envelope's cells (scripts/vacuum.lua)
     locked = false,
     relock_until = 0,
@@ -95,18 +113,22 @@ end
 
 local function scan_all_vertices()
   for _, surface in pairs(game.surfaces) do
-    for _, e in pairs(surface.find_entities_filtered{name = "gw-vertex-chamber"}) do
+    for _, e in pairs(surface.find_entities_filtered{name = VERTEX_NAMES}) do
       register_vertex(e)
     end
   end
 end
 
-local function params_for(force)
+local function is_researched_by(force)
   local techs = force.technologies
-  return T.detector_params(function(name)
+  return function(name)
     local t = techs[name]
     return t and t.researched
-  end)
+  end
+end
+
+local function params_for(force, class)
+  return T.limit_params(T.detector_params(is_researched_by(force)), class.limits)
 end
 
 ------------------------------------------------------------------------------
@@ -121,7 +143,7 @@ end
 -- The pump chamber at a tile, if any.
 local function pump_at(surface, p)
   for _, e in pairs(surface.find_entities_filtered{position = p, type = "electric-energy-interface", limit = 2}) do
-    if Vac.PUMPS[e.name] then return e end
+    if Vac.PUMPS[e.name] and not Vac.PUMPS[e.name].bench then return e end
   end
 end
 
@@ -129,13 +151,14 @@ end
 -- and look for an end station centred on the axis just past the last tile. A pump
 -- chamber counts if the beam runs through it: turned along the arm and centred on
 -- it, entered at its near face. Returns the arm with its tiles, or nil.
-local function scan_arm(vertex, d)
+local function scan_arm(vertex, class, d)
+  local REACH = class.reach
   local surface = vertex.surface
   local p = {x = vertex.position.x + REACH * d.x, y = vertex.position.y + REACH * d.y}
   local tiles = {}
   local blocked
-  while #tiles < MAX_ARM_TUBES do
-    local tube = surface.find_entity(TUBE, p)
+  while #tiles < class.max_arm do
+    local tube = surface.find_entity(class.tube, p)
     if tube then
       tiles[#tiles + 1] = {kind = "tube", unit = tube.unit_number}
       p = {x = p.x + d.x, y = p.y + d.y}
@@ -163,7 +186,7 @@ local function scan_arm(vertex, d)
   local arm = {tubes = n, tiles = tiles, blocked = blocked}
   -- p is one past the last tile; the end station's centre is REACH past the last tile.
   local centre = {x = p.x + (REACH - 1) * d.x, y = p.y + (REACH - 1) * d.y}
-  for _, es in pairs(surface.find_entities_filtered{name = "gw-end-station", area = tile_area(centre)}) do
+  for _, es in pairs(surface.find_entities_filtered{name = class.end_station, area = tile_area(centre)}) do
     if math.abs(es.position.x - centre.x) < 0.1 and math.abs(es.position.y - centre.y) < 0.1 then
       arm.end_station = es
     end
@@ -226,6 +249,7 @@ station. An arm is sealed when it ends in an end station; an open arm is vented 
 not followed. Returns tiles, the pump entities by unit, and a cheap signature.
 ]]
 local function vacuum_tiles(v, sealed)
+  local REACH = class_of(v).reach
   local tiles, pumps = {}, {}
   local sig = 0
   local function add(t)
@@ -257,13 +281,22 @@ local function vacuum_tiles(v, sealed)
   return tiles, pumps, sig .. ":" .. #tiles
 end
 
+-- The pumps standing beside a chamber, corners included.
+local function pumps_beside(station, class)
+  local p, r = station.position, class.reach
+  return station.surface.find_entities_filtered{name = class.chamber_pumps,
+    area = {{p.x - r, p.y - r}, {p.x + r, p.y + r}}}
+end
+
 -- Pump the envelope for one update. Fills ev with per-arm columns, chamber pressures,
 -- and pump states. sealed: arms ending in end stations, at most two.
 local function update_vacuum(v, ev, sealed, p)
+  local class = class_of(v)
+  local geom = Vac.GEOMETRY[class.key]
   local tiles, pump_entities, sig = vacuum_tiles(v, sealed)
   local vac = v.vac
   if not (vac and vac.sig == sig) then
-    local cells = Vac.segment(tiles)
+    local cells = Vac.segment(tiles, geom)
     for _, c in ipairs(cells) do
       local t = tiles[c.first]
       c.dir, c.k0, c.k1 = t.dir, t.k, tiles[c.last].k
@@ -288,20 +321,30 @@ local function update_vacuum(v, ev, sealed, p)
   -- A demo is conditioned once, when both its arms are first sealed.
   local conditioning = v.conditioned_hours and #sealed == 2
 
-  -- Pumps: each chamber spans two cells, half its speed in each.
+  -- Pumps: a pump chamber in line spans two cells, half its speed in each. A
+  -- prototype's pumps stand beside its chambers.
   local pump_list = {}
-  for _, c in ipairs(cells) do
+  local function add_pump(c, e, share)
+    local unit = e.unit_number
+    local ps = pump_state(unit, e.name)
+    local powered = conditioning or power_fraction(e) > 0.5
+    c.pumps = c.pumps or {}
+    table.insert(c.pumps, {ps = ps, share = share, powered = powered, unit = unit})
+    pump_list[unit] = pump_list[unit] or {e = e, ps = ps, powered = powered, cells = {}, dir = c.dir}
+    table.insert(pump_list[unit].cells, c)
+  end
+  for i, c in ipairs(cells) do
     c.pumps = nil
     if c.pump then
       local e = pump_entities[c.pump]
-      if e and e.valid then
-        local ps = pump_state(c.pump, e.name)
-        local powered = conditioning or power_fraction(e) > 0.5
-        c.pumps = {{ps = ps, share = 0.5, powered = powered}}
-        if not pump_list[c.pump] then
-          pump_list[c.pump] = {e = e, ps = ps, powered = powered, cells = {}, dir = c.dir}
+      if e and e.valid then add_pump(c, e, 0.5) end
+    elseif class.chamber_pumps and c.kind == "chamber" then
+      for _, e in ipairs(pumps_beside(tiles[c.first].station, class)) do
+        -- A pump between two chambers of one detector serves the first.
+        if not pump_list[e.unit_number] then
+          add_pump(c, e, 1)
+          vac.cell_of[e.unit_number] = {i, i}
         end
-        table.insert(pump_list[c.pump].cells, c)
       end
     end
     c.coated = p.neg_coating and c.kind == "tube" or nil
@@ -311,10 +354,10 @@ local function update_vacuum(v, ev, sealed, p)
   if conditioning then
     -- The pumps count as running for this update too: on the tick a demo is built,
     -- its pumps' buffers have not yet filled.
-    Vac.condition(cells, v.conditioned_hours, opts)
+    Vac.condition(cells, v.conditioned_hours, geom, opts)
     v.conditioned_hours = nil
   end
-  local took = Vac.step(cells, VACUUM_HOURS, opts)
+  local took = Vac.step(cells, VACUUM_HOURS, geom, opts)
   for unit, pm in pairs(pump_list) do
     local kw, released = Vac.pump_after(pm.ps, took[pm.ps] or {}, VACUUM_HOURS, pm.powered)
     local usage = kw * 1000 / 60
@@ -328,9 +371,8 @@ local function update_vacuum(v, ev, sealed, p)
   end
   -- Each chamber's speed for each gas, summed over its two cells.
   for _, c in ipairs(cells) do
-    local entry = c.pumps and c.pumps[1]
-    local pm = entry and pump_list[c.pump]
-    if pm then
+    for _, entry in ipairs(c.pumps or {}) do
+      local pm = pump_list[entry.unit]
       pm.sp = pm.sp or {h2 = 0, h2o = 0, n2 = 0}
       for _, g in ipairs(Vac.SPECIES) do
         pm.sp[g] = pm.sp[g] + ((entry.sp and entry.sp[g]) or 0) * entry.share
@@ -376,22 +418,27 @@ local function update_vacuum(v, ev, sealed, p)
 end
 
 -- Position of the k-th tile of arm `dir` from the vertex.
-local function arm_tile_position(vertex, dir, k)
+local function arm_tile_position(vertex, class, dir, k)
   local d = DIRS[dir]
-  return {x = vertex.position.x + (REACH + k - 1) * d.x, y = vertex.position.y + (REACH + k - 1) * d.y}
+  local r = class.reach + k - 1
+  return {x = vertex.position.x + r * d.x, y = vertex.position.y + r * d.y}
 end
 
--- The pressure profile for the plot: km from the vertex, the first arm negative.
+-- The pressure profile for the plot: distance from the vertex in the class's unit, the
+-- first arm negative.
 local function vacuum_profile(v)
+  local class = class_of(v)
+  local per_tile = class.metres_per_tile / (class.unit == "km" and 1000 or 1)
   local vac = v.vac
   if not vac then return nil end
-  local prof = {x = {}, h2 = {}, h2o = {}, n2 = {}, total = {}, pumps = {}, limit = Vac.LOCK_COLUMN}
+  local prof = {x = {}, h2 = {}, h2o = {}, n2 = {}, total = {}, pumps = {}, limit = Vac.LOCK_COLUMN,
+                unit = class.unit}
   local first_dir
   for _, c in ipairs(vac.cells) do
     if c.dir and not first_dir then first_dir = c.dir end
     local k = (c.k0 + c.k1) / 2
     if c.kind == "chamber" and c.dir then k = c.k0 end
-    local km = (k > 0 and (k + REACH - 1) or 0) * Vac.TILE_M / 1000
+    local km = (k > 0 and (k + class.reach - 1) or 0) * per_tile
     if c.dir and c.dir == first_dir then km = -km end
     prof.x[#prof.x + 1] = km
     for _, s in ipairs({"h2", "h2o", "n2"}) do prof[s][#prof[s] + 1] = c.state[s] end
@@ -401,7 +448,7 @@ local function vacuum_profile(v)
   -- Pump chambers span two cells: keep one tick per chamber.
   local ticks, last = {}, nil
   for _, x in ipairs(prof.pumps) do
-    if not last or math.abs(x - last) > 1.5 * Vac.TILE_M / 1000 then ticks[#ticks + 1] = x end
+    if not last or math.abs(x - last) > 1.5 * per_tile then ticks[#ticks + 1] = x end
     last = x
   end
   prof.pumps = ticks
@@ -414,21 +461,22 @@ end
 
 local function evaluate(v)
   local vertex = v.entity
+  local class = class_of(v)
   local surface = vertex.surface
-  local p = params_for(vertex.force)
-  local ev = {problems = {}, p = p}
+  local p = params_for(vertex.force, class)
+  local ev = {problems = {}, p = p, hidden = T.hidden_terms(is_researched_by(vertex.force))}
 
   -- Arms. `sealed` arms end in an end station and hold vacuum; the interferometer
-  -- needs two of them at least MIN_ARM_TUBES long.
+  -- needs two of them at least the class's min_arm long.
   local arms, short = {}, {}
   for i, d in ipairs(DIRS) do
-    local arm = scan_arm(vertex, d)
+    local arm = scan_arm(vertex, class, d)
     if arm then
       arm.dir = i
       if arm.blocked then
         table.insert(ev.problems, {"gw.problem-pump-turned", gps_of(arm.blocked)})
       end
-      if arm.end_station and arm.tubes >= MIN_ARM_TUBES then
+      if arm.end_station and arm.tubes >= class.min_arm then
         table.insert(arms, arm)
       elseif arm.end_station and arm.tubes >= 1 then
         table.insert(short, arm)
@@ -441,7 +489,7 @@ local function evaluate(v)
   end
 
   if #arms < 2 then
-    table.insert(ev.problems, {"gw.problem-arms", MIN_ARM_TUBES})
+    table.insert(ev.problems, {"gw.problem-arms", class.min_arm})
   elseif #arms > 2 then
     table.insert(ev.problems, {"gw.problem-too-many-arms"})
   elseif (arms[1].dir - arms[2].dir) % 2 == 0 then
@@ -460,8 +508,8 @@ local function evaluate(v)
     local total = Vac.sum(a.column)
     worst_column = math.max(worst_column, total)
     if total > Vac.LOCK_COLUMN then
-      local where = arm_tile_position(vertex, arm.dir, a.worst_k or 1)
-      table.insert(ev.problems, {"gw.problem-vacuum", DIR_NAMES[arm.dir], string.format("%.1e", total),
+      local where = arm_tile_position(vertex, class, arm.dir, a.worst_k or 1)
+      table.insert(ev.problems, {"gw.problem-vacuum" .. class.text, DIR_NAMES[arm.dir], string.format("%.1e", total),
         {"gw.gas-" .. Vac.dominant(a.column)}, gps_pos(surface, where)})
     end
   end
@@ -472,26 +520,40 @@ local function evaluate(v)
     for _, arm in ipairs(arms) do
       if arm.end_station.unit_number == where then station = arm.end_station end
     end
-    table.insert(ev.problems, {"gw.problem-chamber-vacuum", string.format("%.1e", ev.vacuum.chamber_worst),
+    table.insert(ev.problems, {"gw.problem-chamber-vacuum" .. class.text, string.format("%.1e", ev.vacuum.chamber_worst),
       station and gps_of(station) or ""})
   end
 
-  -- Laser
+  -- Laser: it must touch the chamber opposite an arm, because it shines through the beam
+  -- splitter and straight on down that arm. With no arm yet, any side will do.
+  local beside = class.reach + 2.5
   local near = {
-    {vertex.position.x - REACH - 2.5, vertex.position.y - REACH - 2.5},
-    {vertex.position.x + REACH + 2.5, vertex.position.y + REACH + 2.5},
+    {vertex.position.x - beside, vertex.position.y - beside},
+    {vertex.position.x + beside, vertex.position.y + beside},
   }
-  local laser_power = 0
-  for _, l in pairs(surface.find_entities_filtered{name = "gw-laser", area = near}) do
-    laser_power = math.max(laser_power, power_fraction(l))
+  local laser_dirs = {}
+  for _, arm in ipairs(arms) do laser_dirs[#laser_dirs + 1] = DIRS[arm.dir] end
+  if #arms == 0 then laser_dirs = DIRS end
+  local function in_line(l)
+    for _, d in ipairs(laser_dirs) do
+      if Detectors.shines_down(vertex.position, class.reach - 0.5, l.position, l.tile_width / 2, d) then return true end
+    end
+    return false
+  end
+  local laser_power, laser_found = 0, false
+  for _, l in pairs(surface.find_entities_filtered{name = class.laser, area = near}) do
+    if in_line(l) then
+      laser_found = true
+      laser_power = math.max(laser_power, power_fraction(l))
+    end
   end
   ev.laser_fraction = laser_power
   if laser_power <= 0.5 then
-    table.insert(ev.problems, {"gw.problem-laser"})
+    table.insert(ev.problems, {laser_found and "gw.problem-laser-power" or "gw.problem-laser"})
   end
 
   -- Chamber contents. Effective isolation is set by the worst-isolated chamber.
-  local stages = math.min(count_item(vertex, "gw-seismic-isolation-stack"), p.max_stages)
+  local stages = math.min(class.free_stages + count_item(vertex, "gw-seismic-isolation-stack"), p.max_stages)
   if count_item(vertex, "gw-beam-splitter") < 1 then
     table.insert(ev.problems, {"gw.problem-beam-splitter"})
   end
@@ -500,7 +562,7 @@ local function evaluate(v)
   end
   for _, arm in pairs(arms) do
     local es = arm.end_station
-    stages = math.min(stages, count_item(es, "gw-seismic-isolation-stack"), p.max_stages)
+    stages = math.min(stages, class.free_stages + count_item(es, "gw-seismic-isolation-stack"))
     if count_item(es, "gw-test-mass") < 1 then
       table.insert(ev.problems, {"gw.problem-test-mass", DIR_NAMES[arm.dir]})
     end
@@ -511,7 +573,7 @@ local function evaluate(v)
   end
 
   -- Recorder
-  ev.recorder = surface.find_entities_filtered{name = "gw-data-recorder", area = near}[1]
+  ev.recorder = surface.find_entities_filtered{name = class.recorder, area = near}[1]
   if not ev.recorder then
     table.insert(ev.problems, {"gw.problem-recorder"})
   end
@@ -532,7 +594,7 @@ local function evaluate(v)
     Env.set_vertex(v.unit, surface.index, stations)
     ev.env, ev.env_info = Env.spectrum(v.unit, DT)
     ev.config = {
-      length = length,
+      length = length * (class.metres_per_tile / N.LENGTH_UNIT_M),
       mismatch = math.abs(l1 - l2) / length,
       stages = math.max(stages, 0),
       laser_fraction = math.max(laser_power, 0.01),
@@ -543,7 +605,8 @@ local function evaluate(v)
     ev.curve = N.curve(p, ev.config)
     ev.range = N.range(ev.curve)
     ev.limit, ev.limit_freq = N.limiting_term(ev.curve)
-    ev.rate = math.min(RATE_CAP, RATE_REF * (ev.range / RANGE_REF) ^ 3)
+    ev.rate = Strain.detection_rate(ev.range)
+    ev.basic_rate = Strain.basic_rate(ev.range)
   else
     Env.remove_vertex(v.unit)
   end
@@ -573,23 +636,35 @@ local function gps(entity)
   return string.format("[gps=%d,%d,%s]", entity.position.x, entity.position.y, entity.surface.name)
 end
 
-local function record(ev, amount)
+local function record(ev, name, amount)
   if ev.recorder and ev.recorder.valid then
-    return ev.recorder.insert{name = "gw-strain-data", count = amount}
+    return ev.recorder.insert{name = name, count = amount}
   end
   return 0
 end
 
-local function detect(v, ev)
-  -- Sources uniform in volume: P(SNR > x) ~ (8/x)^3 above an SNR-8 threshold.
-  local snr = 8 / (math.max(1e-6, math.random())) ^ (1 / 3)
-  local data = 1 + math.floor(snr / 16)
-  local got = record(ev, data)
+-- The steady output of a detector too insensitive to detect anything.
+local function record_basic(v, ev)
+  v.basic = (v.basic or 0) + ev.basic_rate * (1 + v.network.bonus) * DT
+  local whole = math.floor(v.basic)
+  if whole < 1 then return end
+  v.basic = v.basic - whole
+  local room = Strain.BASIC_CAP - (ev.recorder.valid and ev.recorder.get_item_count(Strain.BASIC) or 0)
+  if room < 1 then return end
+  local index = v.entity.force.index
+  storage.basic_by_force[index] = (storage.basic_by_force[index] or 0)
+    + record(ev, Strain.BASIC, math.min(whole, room))
+end
+
+-- One detector's part in a detection: its strain data, and a label above it.
+local function record_detection(v, source, snr)
   local vertex = v.entity
-  local force = vertex.force
-  storage.detections = storage.detections + 1
-  storage.detections_by_force[force.index] = (storage.detections_by_force[force.index] or 0) + 1
-  local source = pick_source()
+  -- The network's bonus comes in fractions of a unit, which carry over to the next.
+  local exact = (1 + math.floor(snr / 16)) * (1 + v.network.bonus) + (v.carry or 0)
+  local data = math.floor(exact + 1e-9)
+  v.carry = math.max(0, exact - data)
+  local got = record(v.last, Strain.INTERMEDIATE, data)
+  v.detections = (v.detections or 0) + 1
 
   -- One label at a time: at high rates new detections arrive before old labels fade.
   if v.label and v.label.valid then v.label.destroy() end
@@ -602,27 +677,51 @@ local function detect(v, ev)
     alignment = "center",
     time_to_live = 180,
   }
-
-  if not storage.first_detection_done then
-    storage.first_detection_done = true
-    force.print({"gw.first-detection", source, string.format("%.1f", snr), gps(vertex)})
-  elseif snr >= 30 then
-    force.print({"gw.loud-detection", source, string.format("%.1f", snr), gps(vertex)})
-  end
   if got < data then
-    force.print({"gw.data-lost", gps(vertex)})
+    vertex.force.print({"gw.data-lost", gps(vertex)})
   end
 end
 
+-- One signal reaches every detector: each of a force's observing detectors hears it if its
+-- own range allows, and together they make one detection.
+local function detect(force, observing, signal, source)
+  local snrs, best, best_snr = {}, nil, 0
+  for _, v in ipairs(observing) do
+    local snr = Network.snr(signal, v.last.range)
+    if snr then
+      snrs[#snrs + 1] = snr
+      if snr > best_snr then best, best_snr = v, snr end
+      record_detection(v, source, snr)
+    end
+  end
+  if not best then return false end
+  local index = force.index
+  storage.detections_by_force[index] = (storage.detections_by_force[index] or 0) + 1
+
+  local text = {"gw.heard-by-one", string.format("%.1f", best_snr)}
+  if #snrs > 1 then
+    storage.coincidences_by_force = storage.coincidences_by_force or {}
+    storage.coincidences_by_force[index] = (storage.coincidences_by_force[index] or 0) + 1
+    text = {"gw.heard-by-several", string.format("%.1f", Network.combined_snr(snrs)), #snrs}
+  end
+  if not storage.first_detection_done then
+    storage.first_detection_done = true
+    force.print({"gw.first-detection", source, text, gps(best.entity)})
+  elseif best_snr >= 30 then
+    force.print({"gw.loud-detection", source, text, gps(best.entity)})
+  end
+  return true
+end
+
 local function integrate_pulsar(v, ev)
-  if v.crab_detected or not ev.p.pulsar then return end
+  if v.crab_detected or not ev.p.pulsar or ev.rate == 0 then return end
   -- A narrow-band search: the noise at exactly the pulsar's frequency, so a spectral
   -- line from the factory counts only as far as its tail reaches 60.4 Hz.
   local h = N.total_at(CRAB_FREQ, ev.p, ev.config, ev.curve.optics)
   v.cw_integration = v.cw_integration + DT / (h * h)
   if v.cw_integration >= CRAB_THRESHOLD then
     v.crab_detected = true
-    record(ev, 50)
+    record(ev, Strain.INTERMEDIATE, 50)
     v.entity.force.print({"gw.crab-detected", gps(v.entity)})
   end
 end
@@ -634,14 +733,19 @@ local function prerequisites_done(tech)
   return true
 end
 
--- Complete any milestone whose condition the force now meets.
-local function check_milestones(force, best_range)
+-- Complete any milestone whose condition the force now meets. best_lock: the longest time
+-- in seconds that one of its prototypes has held lock.
+local function check_milestones(force, best_range, best_lock)
   for _, m in ipairs(T.milestones) do
     local tech = force.technologies[m.name]
     if tech and not tech.researched and prerequisites_done(tech) then
       local met
       if m.first_detection then
         met = (storage.detections_by_force[force.index] or 0) > 0
+      elseif m.prototype_lock then
+        met = (best_lock or 0) >= m.prototype_lock
+      elseif m.basic_data then
+        met = (storage.basic_by_force[force.index] or 0) >= m.basic_data
       else
         met = best_range and best_range >= m.range
       end
@@ -682,6 +786,8 @@ end
 
 local function update_lamps(v, ev)
   local vertex = v.entity
+  local class = class_of(v)
+  if not class.lamps then return end
   local colour = v.locked and "green" or "red"
   local key = colour
   for _, arm in pairs(ev.arms) do key = key .. ";" .. arm.dir .. ":" .. arm.tubes end
@@ -690,11 +796,9 @@ local function update_lamps(v, ev)
     clear_lamps(v)
     local objects = {}
     for _, arm in pairs(ev.arms) do
-      local d = DIRS[arm.dir]
       for k = 0, arm.tubes - 1 do
         if k == 0 or k == arm.tubes - 1 or k % LAMP_SPACING == math.floor(LAMP_SPACING / 2) then
-          local p = {x = vertex.position.x + (REACH + k) * d.x, y = vertex.position.y + (REACH + k) * d.y}
-          local tube = vertex.surface.find_entity("gw-beam-tube", p)
+          local tube = vertex.surface.find_entity(class.tube, arm_tile_position(vertex, class, arm.dir, k + 1))
           if tube then
             table.insert(objects, {
               lamp = rendering.draw_sprite{
@@ -730,7 +834,8 @@ local function fmt_range(mpc)
   if mpc >= 1000 then return string.format("%.2f Gpc", mpc / 1000) end
   if mpc >= 1 then return string.format("%.0f Mpc", mpc) end
   if mpc >= 1e-3 then return string.format("%.0f kpc", mpc * 1000) end
-  return string.format("%.1f kpc", mpc * 1000)
+  if mpc >= 1e-4 then return string.format("%.1f kpc", mpc * 1000) end
+  return string.format("%.2g pc", mpc * 1e6)
 end
 
 -- A contributor's label, "kind|name", as a localised name.
@@ -771,7 +876,50 @@ local function add_pem(frame, line, v, ev)
   for i, caption in ipairs(rows) do line(frame, caption, i == 1 and "default-bold" or nil) end
 end
 
+-- The detector's network: who observes with it, and how its bonus is worked out. Returns
+-- the panel's captions, title first.
+local PARTNER_LINES = Network.MAX_SIZE - 1
+local function network_rows(v)
+  local net = v.network
+  if not net then return {{"gw.net-title", 0}, {"gw.net-unlocked"}} end
+  local rows = {{"gw.net-title", #net.partners + 1}}
+  local function pct(x) return string.format("%.0f", 100 * x) end
+  if #net.partners == 0 then
+    rows[2] = {"gw.net-alone", pct(Network.DOUBLING_BONUS), Network.FULL_SEPARATION}
+    return rows
+  end
+  rows[2] = {"gw.net-bonus", pct(net.bonus)}
+  for i, p in ipairs(net.partners) do
+    if i > PARTNER_LINES then
+      rows[#rows + 1] = {"gw.net-more", #net.partners - PARTNER_LINES}
+      break
+    end
+    rows[#rows + 1] = {"gw.net-partner", p.entity.valid and gps(p.entity) or "",
+      p.distance and {"gw.net-distance", string.format("%.0f", p.distance)} or {"gw.net-elsewhere"},
+      pct(p.separation), pct(p.sensitivity), string.format("%.2f", p.credit)}
+  end
+  rows[#rows + 1] = {"gw.net-size", string.format("%.2f", net.size), Network.MAX_SIZE,
+                     pct(Network.DOUBLING_BONUS)}
+  rows[#rows + 1] = {"gw.net-why", Network.FULL_SEPARATION}
+  return rows
+end
+
+local function add_network(frame, line, v)
+  frame.add{type = "line"}
+  for i, caption in ipairs(network_rows(v)) do line(frame, caption, i == 1 and "default-bold" or nil) end
+end
+
 local function fmt_p(x) return string.format("%.1e", x) end
+
+-- What a pump chamber is doing: "pumping", "waiting" (for the arm to be roughed
+-- below its starting pressure), "regenerating", or "no-power".
+local function pump_status(pm)
+  local def = Vac.PUMPS[pm.ps.name]
+  if pm.ps.regen and pm.ps.regen > 0 then return "regenerating" end
+  if not pm.powered and not def.passive then return "no-power" end
+  if def.rough or pm.ps.running then return "pumping" end
+  return "waiting"
+end
 
 -- How many of an arm's pump chambers are in each state.
 local function pump_summary(ev, dir)
@@ -812,6 +960,20 @@ local function add_vacuum(player, frame, line, v, ev)
   end
   local ch = ev.vacuum.chamber
   line(frame, {"gw.chamber-line", fmt_p(Vac.sum(ch)), fmt_p(ch.h2), fmt_p(ch.h2o), fmt_p(ch.n2)})
+  -- A prototype's pumps, over all its chambers.
+  local bench = {}
+  for _, pm in pairs(ev.vacuum.pumps) do
+    if pm.e.valid and Vac.PUMPS[pm.e.name].bench then
+      local c = bench[pm.e.name] or {n = 0, running = 0}
+      bench[pm.e.name] = c
+      c.n = c.n + 1
+      if pump_status(pm) == "pumping" then c.running = c.running + 1 end
+    end
+  end
+  for _, name in ipairs(Vac.BENCH_PUMP_ORDER) do
+    local c = bench[name]
+    if c then line(frame, {"gw.pump-line", c.n, {"entity-name." .. name}, c.running, 0}) end
+  end
   local prof = vacuum_profile(v)
   if prof and #prof.x > 1 then
     Plot.draw_profile(v.unit, prof)
@@ -864,15 +1026,21 @@ local function build_panel(player, frame, v)
 
     local legend = frame.add{type = "table", column_count = 3}
     for _, k in ipairs(N.TERMS) do
-      line(legend, {"gw.term-" .. k}, nil, N.COLORS[k])
+      if not (ev.hidden and ev.hidden[k]) then line(legend, {"gw.term-" .. k}, nil, N.COLORS[k]) end
     end
     line(frame, {"gw.term-total"}, nil, N.COLORS.total)
+    if ev.hidden then line(frame, {"gw.hidden-terms"}) end
 
     frame.add{type = "line"}
     line(frame, {"gw.range-line", fmt_range(ev.range)}, "default-bold")
-    line(frame, {"gw.limit-line", {"gw.term-" .. ev.limit}, string.format("%.0f", ev.limit_freq)})
+    line(frame, {"gw.limit-line", {ev.hidden and ev.hidden[ev.limit] and "gw.term-hidden" or "gw.term-" .. ev.limit}, string.format("%.0f", ev.limit_freq)})
     if #ev.problems == 0 then
-      line(frame, {"gw.rate-line", string.format("%.1f", ev.rate * 60)})
+      if ev.rate > 0 then
+        line(frame, {"gw.rate-line", string.format("%.1f", ev.rate * 60)})
+      else
+        line(frame, {"gw.basic-line", string.format("%.1f", (ev.basic_rate or 0) * (1 + (v.network and v.network.bonus or 0)) * 60),
+                     tostring(Strain.DETECTION_RANGE)})
+      end
     end
     local o = ev.curve.optics
     line(frame, {"gw.optics-line", string.format("%.3g", o.arm_power), string.format("%.3g", o.gain),
@@ -884,10 +1052,13 @@ local function build_panel(player, frame, v)
     end
     add_pem(frame, line, v, ev)
   end
+  add_network(frame, line, v)
 
   frame.add{type = "line"}
   add_vacuum(player, frame, line, v, ev)
-  line(frame, {"gw.total-line", storage.detections})
+  local index = v.entity.force.index
+  line(frame, {"gw.total-line", storage.detections_by_force[index] or 0,
+               storage.coincidences_by_force and storage.coincidences_by_force[index] or 0, v.detections or 0})
 end
 
 local function open_panel(player, entity)
@@ -901,12 +1072,12 @@ local function open_panel(player, entity)
     anchor = {
       gui = defines.relative_gui_type.container_gui,
       position = defines.relative_gui_position.right,
-      name = "gw-vertex-chamber",
+      name = entity.name,
     },
   }
   local v = storage.vertices[entity.unit_number]
   if v then
-    if v.last and v.last.curve then Plot.draw(v.unit, v.last.curve) end
+    if v.last and v.last.curve then Plot.draw(v.unit, v.last.curve, v.last.hidden) end
     build_panel(player, frame, v)
   end
 end
@@ -916,16 +1087,6 @@ end
 ------------------------------------------------------------------------------
 
 local VACUUM_PANEL = "gw_vacuum_panel"
-
--- What a pump chamber is doing: "pumping", "waiting" (for the arm to be roughed
--- below its starting pressure), "regenerating", or "no-power".
-local function pump_status(pm)
-  local def = Vac.PUMPS[pm.ps.name]
-  if pm.ps.regen and pm.ps.regen > 0 then return "regenerating" end
-  if not pm.powered and not def.passive then return "no-power" end
-  if def.rough or pm.ps.running then return "pumping" end
-  return "waiting"
-end
 
 -- Everything the vacuum panel shows for a pump chamber or beam tube, as plain data
 -- (the tests read it through the vacuum_info remote).
@@ -949,6 +1110,9 @@ local function vacuum_info(entity)
     age = math.max(age, c.state.age or 0)
   end
   local dir = cells[i0].dir
+  if not dir then            -- a pump beside the main chamber: show it with the first arm
+    for _, c in ipairs(cells) do dir = dir or c.dir end
+  end
   local arm = ev.vacuum.arms[dir]
   if not arm then return info end
   info.sealed = true
@@ -960,11 +1124,16 @@ local function vacuum_info(entity)
   info.arm_column = arm.column
   info.arm_length = arm.length
   info.k0, info.k1 = k0, k1
-  info.km = ((k0 + k1) / 2 + REACH - 1) * Vac.TILE_M / 1000
+  local class = class_of(v)
+  info.chamber = cells[i0].kind == "chamber" and (cells[i0].dir and "end" or "main") or nil
+  info.unit = class.unit
+  info.distance = (info.chamber == "main" and 0 or (k0 + k1) / 2 + class.reach - 1) * class.metres_per_tile
+    / (class.unit == "km" and 1000 or 1)
+  info.sealed_with_rubber = class.permeation_per_tile ~= nil
   -- On the profile, the first arm in the chain is drawn to the left of the vertex.
   for _, c in ipairs(cells) do
     if c.dir then
-      info.profile_x = c.dir == dir and -info.km or info.km
+      info.profile_x = c.dir == dir and -info.distance or info.distance
       break
     end
   end
@@ -1036,8 +1205,11 @@ local function build_vacuum_panel(player, content, entity)
   else
     line(content, {"gw.vp-above-limit", fmt_p(info.total), fmt_p(info.limit)}, info.is_pump and nil or "default-bold", bad)
   end
+  if info.chamber then
+    line(content, {"gw.vp-at-" .. info.chamber, DIR_NAMES[info.dir]})
+  end
   local tiles = info.k0 == info.k1 and {"gw.vp-tile", info.k0} or {"gw.vp-tiles", info.k0, info.k1}
-  line(content, {"gw.vp-where", DIR_NAMES[info.dir], tiles, info.arm_length, string.format("%.2f", info.km)})
+  if not info.chamber then line(content, {"gw.vp-where", DIR_NAMES[info.dir], tiles, info.arm_length, string.format("%.3g", info.distance), info.unit}) end
 
   -- Pressures here and along the arm, and the pump's speed, by gas.
   content.add{type = "line"}
@@ -1072,9 +1244,9 @@ local function build_vacuum_panel(player, content, entity)
     line(content, {info.passive and "gw.vp-power-passive" or "gw.vp-power", string.format("%.0f", info.kw or 0)})
   end
   line(content, {"gw.vp-walls", string.format("%.0f", info.age_h),
-                 info.baked and {"gw.vp-baked"} or {"gw.vp-unbaked"}})
+                 info.baked and {"gw.vp-baked"} or info.sealed_with_rubber and {"gw.vp-rubber"} or {"gw.vp-unbaked"}})
   local function gap(n) return n and {"gw.vp-gap", n} or {"gw.vp-gap-none"} end
-  line(content, {"gw.vp-neighbours", gap(info.pump_in), gap(info.pump_out)})
+  if not info.sealed_with_rubber then line(content, {"gw.vp-neighbours", gap(info.pump_in), gap(info.pump_out)}) end
 
   -- Where it sits on the pressure profile.
   local v = storage.vertices[info.vertex]
@@ -1137,7 +1309,7 @@ local function refresh_vacuum_panels()
 end
 
 local function vacuum_panel_target(entity)
-  return entity and entity.valid and (entity.name == TUBE or Vac.PUMPS[entity.name] ~= nil)
+  return entity and entity.valid and (Detectors.by_tube[entity.name] ~= nil or Vac.PUMPS[entity.name] ~= nil)
 end
 
 local function refresh_panels()
@@ -1145,12 +1317,11 @@ local function refresh_panels()
   for _, player in pairs(game.connected_players) do
     local frame = player.gui.relative[PANEL]
     local opened = player.opened
-    if frame and opened and opened.object_name == "LuaEntity" and opened.valid
-      and opened.name == "gw-vertex-chamber" then
+    if frame and opened and opened.object_name == "LuaEntity" and is_vertex(opened) then
       local v = storage.vertices[opened.unit_number]
       if v then
         if not drawn[v.unit] and v.last and v.last.curve then
-          Plot.draw(v.unit, v.last.curve)
+          Plot.draw(v.unit, v.last.curve, v.last.hidden)
           drawn[v.unit] = true
         end
         build_panel(player, frame, v)
@@ -1163,8 +1334,33 @@ end
 -- Main loop
 ------------------------------------------------------------------------------
 
+-- The detectors that hold lock, by force index, each with its network worked out.
+local function link_detectors()
+  local by_force = {}
+  for _, v in pairs(storage.vertices) do
+    v.network = nil
+    if v.locked and v.entity.valid then
+      local index = v.entity.force.index
+      by_force[index] = by_force[index] or {}
+      table.insert(by_force[index], v)
+    end
+  end
+  for _, observing in pairs(by_force) do
+    local list = {}
+    for i, v in ipairs(observing) do
+      local p = v.entity.position
+      list[i] = {x = p.x, y = p.y, surface = v.entity.surface.index, range = v.last.range}
+    end
+    for i, v in ipairs(observing) do
+      v.network = Network.gain(list, i)
+      for _, partner in ipairs(v.network.partners) do partner.entity = observing[partner.index].entity end
+    end
+  end
+  return by_force
+end
+
 local function update()
-  local best_range = {}
+  local best_range, best_lock = {}, {}
   for id, v in pairs(storage.vertices) do
     if not v.entity.valid then
       clear_lamps(v)
@@ -1196,31 +1392,45 @@ local function update()
           v.locked = false
           v.relock_until = game.tick + RELOCK_TICKS
           force.print({"gw.pi-lock-loss", gps(v.entity)})
-        else
-          if math.random() < 1 - math.exp(-ev.rate * DT) then detect(v, ev) end
-          integrate_pulsar(v, ev)
-          best_range[force.index] = math.max(best_range[force.index] or 0, ev.range)
         end
       end
     end
   end
+  -- Every detector's lock is settled: now they observe together, all under one sky.
+  local signal, source = Network.signal(math.random(), DT), pick_source()
+  local heard = false
+  for index, observing in pairs(link_detectors()) do
+    for _, v in ipairs(observing) do
+      record_basic(v, v.last)
+      integrate_pulsar(v, v.last)
+      best_range[index] = math.max(best_range[index] or 0, v.last.range)
+    end
+    heard = detect(game.forces[index], observing, signal, source) or heard
+  end
+  if heard then storage.detections = storage.detections + 1 end
   for _, v in pairs(storage.vertices) do
+    if v.entity.valid and class_of(v) == BENCH then
+      v.lock_seconds = v.locked and (v.lock_seconds or 0) + DT or 0
+      local index = v.entity.force.index
+      best_lock[index] = math.max(best_lock[index] or 0, v.lock_seconds)
+    end
     if v.entity.valid and v.last then update_lamps(v, v.last) end
   end
   Env.expire_transients()
   for _, force in pairs(game.forces) do
-    check_milestones(force, best_range[force.index])
+    check_milestones(force, best_range[force.index], best_lock[force.index])
   end
   refresh_panels()
   refresh_vacuum_panels()
 end
 
 ------------------------------------------------------------------------------
--- Demo builder: a complete, powered interferometer beside the player.
+-- Demo builder: a complete, powered kilometre interferometer beside the player.
 ------------------------------------------------------------------------------
 
 local function build_demo(surface, origin, force, arm_tubes)
-  arm_tubes = arm_tubes or 24
+  arm_tubes = arm_tubes or KM.default_arm
+  local REACH = KM.reach
   local cx, cy = math.floor(origin.x), math.floor(origin.y)
   local O = {x = cx + 0.5, y = cy + 0.5}
   local span = arm_tubes + 6
@@ -1267,7 +1477,7 @@ local function build_demo(surface, origin, force, arm_tubes)
                                  direction = direction}
   end
 
-  local vertex = make("gw-vertex-chamber", O.x, O.y)
+  local vertex = make(KM.vertex, O.x, O.y)
   -- Each arm: beam tube, with a turbo pumping station in line every 10 tiles.
   local function lay_arm(dx, dy, direction)
     local i = 1
@@ -1277,19 +1487,20 @@ local function build_demo(surface, origin, force, arm_tubes)
         make("gw-pump-turbo", x + dx / 2, y + dy / 2, direction)
         i = i + 2
       else
-        make(TUBE, x, y)
+        make(KM.tube, x, y)
         i = i + 1
       end
     end
   end
   lay_arm(1, 0, defines.direction.east)
   lay_arm(0, 1, defines.direction.north)
-  local east = make("gw-end-station", O.x + arm_tubes + 2 * REACH - 1, O.y)
-  local south = make("gw-end-station", O.x, O.y + arm_tubes + 2 * REACH - 1)
+  local east = make(KM.end_station, O.x + arm_tubes + 2 * REACH - 1, O.y)
+  local south = make(KM.end_station, O.x, O.y + arm_tubes + 2 * REACH - 1)
 
-  make("gw-laser", cx - REACH, cy)
+  -- Touching the west side of the vertex chamber, firing down the east arm.
+  make(KM.laser, cx - REACH, cy)
   -- South-west of the vertex: the chamber's gantry would hide it to the north.
-  make("gw-data-recorder", O.x - REACH, O.y + REACH)
+  make(KM.recorder, O.x - REACH, O.y + REACH)
 
   -- Power: an infinite source and two chains of substations.
   make("electric-energy-interface", cx - 7, cy + 4)
@@ -1327,6 +1538,78 @@ local function build_demo(surface, origin, force, arm_tubes)
 end
 
 ------------------------------------------------------------------------------
+-- Demo builder for the prototype: a turbo pump at each chamber, the laser touching
+-- the west side of the main chamber, in line with the east arm, the main chamber's pump
+-- to the north, and the data box in the corner between them. from_air: let it pump down from air, as a
+-- player's own does, instead of starting under vacuum.
+------------------------------------------------------------------------------
+
+local function build_prototype_demo(surface, origin, force, arm_tubes, from_air)
+  local n = arm_tubes or BENCH.default_arm
+  local cx, cy = math.floor(origin.x), math.floor(origin.y)
+  local x0, y0 = cx + 0.5, cy + 0.5
+  local area = {{cx - 6, cy - 6}, {cx + n + 5, cy + n + 5}}
+  surface.request_to_generate_chunks({cx + n / 2, cy + n / 2}, math.ceil((n + 12) / 64) + 1)
+  surface.force_generate_chunk_requests()
+  -- Two strips and a corner, as for the kilometre demo, not the whole square.
+  local strips = {{area[1], {cx + n + 5, cy + 6}}, {area[1], {cx + 6, cy + n + 5}}}
+  for _, a in pairs(strips) do
+    for _, e in pairs(surface.find_entities_filtered{area = a, force = force}) do
+      if e.type ~= "character" then return nil, e end
+    end
+  end
+  for _, a in pairs(strips) do
+    for _, e in pairs(surface.find_entities_filtered{area = a, type = {"tree", "simple-entity", "cliff", "fish"}}) do
+      e.destroy()
+    end
+    local tiles = {}
+    for x = a[1][1], a[2][1] do
+      for y = a[1][2], a[2][2] do tiles[#tiles + 1] = {name = "refined-concrete", position = {x, y}} end
+    end
+    surface.set_tiles(tiles)
+  end
+  local function make(name, x, y)
+    return surface.create_entity{name = name, position = {x, y}, force = force, raise_built = true}
+  end
+  local vertex = make(BENCH.vertex, x0, y0)
+  for i = 1, n do
+    make(BENCH.tube, x0 + i, y0)
+    make(BENCH.tube, x0, y0 + i)
+  end
+  local ends = {make(BENCH.end_station, x0 + n + 1, y0), make(BENCH.end_station, x0, y0 + n + 1)}
+  local turbo = BENCH.chamber_pumps[1]
+  make(turbo, x0, y0 - 1)
+  make(turbo, x0 + n + 2, y0)
+  make(turbo, x0, y0 + n + 2)
+  make(BENCH.laser, x0 - 1, y0)
+  make(BENCH.recorder, x0 - 1, y0 - 1)
+  make("electric-energy-interface", cx - 4, cy + 4)
+  local function connect(a, b)
+    a.get_wire_connector(defines.wire_connector_id.pole_copper, true)
+      .connect_to(b.get_wire_connector(defines.wire_connector_id.pole_copper, true), false)
+  end
+  local hub = make("substation", cx + 3, cy + 3)
+  local east, south = hub, hub
+  for i = 17, n + 14, 14 do
+    local a, b = make("substation", cx + i, cy + 3), make("substation", cx + 3, cy + i)
+    connect(east, a)
+    connect(south, b)
+    east, south = a, b
+  end
+  -- Two stacks a chamber: with the pendulum, every stage a prototype can use.
+  vertex.insert{name = "gw-seismic-isolation-stack", count = 2}
+  vertex.insert{name = "gw-beam-splitter", count = 1}
+  vertex.insert{name = "gw-photodetector", count = 1}
+  for _, e in pairs(ends) do
+    e.insert{name = "gw-seismic-isolation-stack", count = 2}
+    e.insert{name = "gw-test-mass", count = 1}
+  end
+  register_vertex(vertex)
+  if not from_air then storage.vertices[vertex.unit_number].conditioned_hours = DEMO_AGE_HOURS end
+  return vertex
+end
+
+------------------------------------------------------------------------------
 -- Events
 ------------------------------------------------------------------------------
 
@@ -1336,40 +1619,46 @@ end
 -- arms that look connected but can never work.
 local AXES = {{{x = 1, y = 0}, {x = -1, y = 0}}, {{x = 0, y = 1}, {x = 0, y = -1}}}
 
-local function tube_at(surface, p)
-  return surface.find_entity(TUBE, p)
-    or surface.find_entities_filtered{position = p, ghost_name = TUBE, limit = 1}[1]
+local function tube_at(surface, p, name)
+  return surface.find_entity(name, p)
+    or surface.find_entities_filtered{position = p, ghost_name = name, limit = 1}[1]
 end
 
--- Which axes (1 = east-west, 2 = north-south) have a tube beside position p.
-local function tube_axes(surface, p)
+-- Which axes (1 = east-west, 2 = north-south) have a tube `name` beside position p.
+local function tube_axes(surface, p, name)
   local axes = {}
   for a, dirs in ipairs(AXES) do
     for _, d in ipairs(dirs) do
-      if tube_at(surface, {x = p.x + d.x, y = p.y + d.y}) then axes[a] = true end
+      if tube_at(surface, {x = p.x + d.x, y = p.y + d.y}, name) then axes[a] = true end
     end
   end
   return axes
 end
 
-local function makes_kink(entity)
+-- The beam tube a built entity is, or is a ghost of, if any.
+local function tube_name(entity)
+  local name = entity.type == "entity-ghost" and entity.ghost_name or entity.name
+  return Detectors.by_tube[name] and name
+end
+
+local function makes_kink(entity, name)
   local surface, p = entity.surface, entity.position
-  local axes = tube_axes(surface, p)
+  local axes = tube_axes(surface, p, name)
   if axes[1] and axes[2] then return true end
   for a, dirs in ipairs(AXES) do
     for _, d in ipairs(dirs) do
       local q = {x = p.x + d.x, y = p.y + d.y}
-      if tube_at(surface, q) and tube_axes(surface, q)[3 - a] then return true end
+      if tube_at(surface, q, name) and tube_axes(surface, q, name)[3 - a] then return true end
     end
   end
   return false
 end
 
 -- Undo a kinked tube: give the item back to whoever placed it, or spill it.
-local function refuse_tube(event, entity)
+local function refuse_tube(event, entity, name)
   local surface, position, force = entity.surface, entity.position, entity.force
   local ghost = entity.type == "entity-ghost"
-  local stack = {name = TUBE, count = 1, quality = entity.quality.name}
+  local stack = {name = name, count = 1, quality = entity.quality.name}
   local player = event.player_index and game.get_player(event.player_index)
   entity.destroy()
   if player then
@@ -1394,19 +1683,27 @@ end
 local function on_built(event)
   local e = event.entity
   if not (e and e.valid) then return end
-  if e.name == TUBE or (e.type == "entity-ghost" and e.ghost_name == TUBE) then
-    if makes_kink(e) then refuse_tube(event, e) end
+  local tube = tube_name(e)
+  if tube then
+    if makes_kink(e, tube) then refuse_tube(event, e, tube) end
     return
   end
   register_vertex(e)
   Env.register(e)
 end
 
-local build_filter = {{filter = "name", name = "gw-vertex-chamber"}}
+local build_filter = {}
+for _, name in ipairs(VERTEX_NAMES) do build_filter[#build_filter + 1] = {filter = "name", name = name} end
 for _, t in ipairs(Env.TYPES) do build_filter[#build_filter + 1] = {filter = "type", type = t} end
-for _, name in ipairs(Vac.PUMP_ORDER) do build_filter[#build_filter + 1] = {filter = "name", name = name} end
+for _, order in ipairs({Vac.PUMP_ORDER, Vac.BENCH_PUMP_ORDER}) do
+  for _, name in ipairs(order) do build_filter[#build_filter + 1] = {filter = "name", name = name} end
+end
 -- Built events also see beam tubes and their ghosts, to refuse kinks.
-local built_filter = {{filter = "name", name = TUBE}, {filter = "ghost_name", name = TUBE}}
+local built_filter = {}
+for _, name in ipairs(TUBE_NAMES) do
+  built_filter[#built_filter + 1] = {filter = "name", name = name}
+  built_filter[#built_filter + 1] = {filter = "ghost_name", name = name}
+end
 for _, f in ipairs(build_filter) do built_filter[#built_filter + 1] = f end
 
 local function on_removed(event)
@@ -1439,14 +1736,40 @@ script.on_event(defines.events.on_tick, function(event)
   Factory.on_tick()
 end)
 
+-- Show a force the tree beyond the prototypes once it has researched the gate. Whether a
+-- technology is enabled is saved with the game, so this also runs when the mod changes.
+local function sync_reveal(force)
+  local techs = force.technologies
+  local open = techs[T.GATE].researched
+  for _, list in ipairs({T.techs, T.milestones}) do
+    for _, t in ipairs(list) do
+      if T.is_gated(t) then techs[t.name].enabled = open or techs[t.name].researched end
+    end
+  end
+end
+
+local function sync_all_reveals()
+  for _, force in pairs(game.forces) do sync_reveal(force) end
+end
+
+local function on_gate_changed(event)
+  if event.research.name == T.GATE then sync_reveal(event.research.force) end
+end
+script.on_event(defines.events.on_research_finished, on_gate_changed)
+script.on_event(defines.events.on_research_reversed, on_gate_changed)
+script.on_event(defines.events.on_force_reset, function(event) sync_reveal(event.force) end)
+script.on_event(defines.events.on_forces_merged, function(event) sync_reveal(event.destination) end)
+
 script.on_init(function()
   init_storage()
+  sync_all_reveals()
   scan_all_vertices()
   Env.scan_all()
 end)
 
 script.on_configuration_changed(function()
   init_storage()
+  sync_all_reveals()
   -- Vertices saved by 0.1.0 before the noise curve lack these fields.
   for id, v in pairs(storage.vertices) do
     v.unit = v.unit or id
@@ -1469,7 +1792,7 @@ script.on_nth_tick(UPDATE_TICKS, update)
 
 script.on_event(defines.events.on_gui_opened, function(event)
   local e = event.entity
-  if e and e.valid and e.name == "gw-vertex-chamber" then
+  if is_vertex(e) then
     register_vertex(e)
     open_panel(game.get_player(event.player_index), e)
   elseif vacuum_panel_target(e) then
@@ -1499,21 +1822,40 @@ script.on_event(defines.events.on_gui_closed, function(event)
     return
   end
   local e = event.entity
-  if e and e.valid and e.name == "gw-vertex-chamber" then
+  if is_vertex(e) then
     local frame = game.get_player(event.player_index).gui.relative[PANEL]
     if frame then frame.destroy() end
   end
 end)
 
+-- An arm length from a command, within what a class allows.
+local function clamp_arm(class, n)
+  return math.floor(math.max(class.min_arm, math.min(class.max_arm, n)))
+end
+
 commands.add_command("gw-demo", {"gw.command-demo"}, function(cmd)
   local player = game.get_player(cmd.player_index)
   if not player then return end
-  local n = tonumber(cmd.parameter) or 24
-  n = math.floor(math.max(MIN_ARM_TUBES, math.min(MAX_ARM_TUBES, n)))
+  local n = tonumber(cmd.parameter) or KM.default_arm
+  n = clamp_arm(KM, n)
   local pos = {x = player.position.x + 6, y = player.position.y + 4}
   local vertex, blocker = build_demo(player.surface, pos, player.force, n)
   if vertex then
     player.print({"gw.demo-built", gps(vertex)})
+  else
+    player.print({"gw.demo-blocked", gps(blocker)})
+  end
+end)
+
+commands.add_command("gw-demo-prototype", {"gw.command-demo-prototype"}, function(cmd)
+  local player = game.get_player(cmd.player_index)
+  if not player then return end
+  -- A demo longer than 100 m could not lock; the limit only keeps the site small.
+  local n = math.min(200, clamp_arm(BENCH, tonumber(cmd.parameter) or BENCH.default_arm))
+  local pos = {x = player.position.x + 8, y = player.position.y + 8}
+  local vertex, blocker = build_prototype_demo(player.surface, pos, player.force, n)
+  if vertex then
+    player.print({"gw.demo-prototype-built", gps(vertex)})
   else
     player.print({"gw.demo-blocked", gps(blocker)})
   end
@@ -1530,7 +1872,6 @@ end)
 -- Research every gw technology for a force. Milestones are left alone: they
 -- complete themselves when a locked detector reaches their range.
 local function research_all(force)
-  force.technologies["gw-interferometry"].researched = true
   for _, t in ipairs(T.techs) do force.technologies[t.name].researched = true end
 end
 
@@ -1549,7 +1890,7 @@ commands.add_command("gw-demo-factory", {"gw.command-demo-factory"}, function(cm
   local player = game.get_player(cmd.player_index)
   if not player then return end
   local n = tonumber(cmd.parameter) or 200
-  n = math.floor(math.max(MIN_ARM_TUBES, math.min(MAX_ARM_TUBES, n)))
+  n = clamp_arm(KM, n)
   local pos = {x = player.position.x + 6, y = player.position.y + 4}
   local vertex, blocker = build_factory_demo(player.surface, pos, player.force, n)
   if not vertex then
@@ -1574,8 +1915,8 @@ end)
 commands.add_command("gw-demo-max", {"gw.command-demo-max"}, function(cmd)
   local player = game.get_player(cmd.player_index)
   if not player then return end
-  local n = tonumber(cmd.parameter) or MAX_ARM_TUBES
-  n = math.floor(math.max(MIN_ARM_TUBES, math.min(MAX_ARM_TUBES, n)))
+  local n = tonumber(cmd.parameter) or KM.max_arm
+  n = clamp_arm(KM, n)
   local pos = {x = player.position.x + 6, y = player.position.y + 4}
   local vertex, blocker = build_demo(player.surface, pos, player.force, n)
   if not vertex then
@@ -1591,9 +1932,9 @@ end)
 local function kit_contents(arm_tubes)
   local pumps = 2 * math.ceil(arm_tubes / 10)
   return {
-    {"gw-vertex-chamber", 1}, {"gw-end-station", 2},
-    {"gw-beam-tube", 2 * arm_tubes + 4}, {"gw-pump-turbo", pumps},
-    {"gw-laser", 1}, {"gw-data-recorder", 1},
+    {KM.vertex, 1}, {KM.end_station, 2},
+    {KM.tube, 2 * arm_tubes + 4}, {"gw-pump-turbo", pumps},
+    {KM.laser, 1}, {KM.recorder, 1},
     {"gw-seismic-isolation-stack", 12}, {"gw-beam-splitter", 1},
     {"gw-test-mass", 2}, {"gw-photodetector", 1},
     {"electric-energy-interface", 1},
@@ -1606,8 +1947,8 @@ end
 commands.add_command("gw-kit", {"gw.command-kit"}, function(cmd)
   local player = game.get_player(cmd.player_index)
   if not player then return end
-  local n = tonumber(cmd.parameter) or 24
-  n = math.floor(math.max(MIN_ARM_TUBES, math.min(MAX_ARM_TUBES, n)))
+  local n = tonumber(cmd.parameter) or KM.default_arm
+  n = clamp_arm(KM, n)
   local spilled = false
   for _, entry in ipairs(kit_contents(n)) do
     local name, count = entry[1], entry[2]
@@ -1643,11 +1984,16 @@ remote.add_interface("gwifo", {
     local vertex = build_demo(game.surfaces[surface_index], {x = x, y = y}, game.forces.player, arm_tubes)
     return vertex.unit_number
   end,
+  build_prototype_demo = function(surface_index, x, y, arm_tubes, from_air)
+    local vertex = build_prototype_demo(game.surfaces[surface_index], {x = x, y = y}, game.forces.player,
+                                        arm_tubes, from_air)
+    return vertex and vertex.unit_number
+  end,
   -- Draw a vertex's plot without a player, for tests and screenshots.
   draw_plot = function(unit)
     local v = storage.vertices[unit]
     if not (v and v.last and v.last.curve) then return nil end
-    Plot.draw(unit, v.last.curve)
+    Plot.draw(unit, v.last.curve, v.last.hidden)
     local surface_index, position = Plot.camera_target(unit)
     return {surface_index = surface_index, position = position, zoom = Plot.CAMERA_ZOOM,
             camera_width = Plot.CAMERA_WIDTH, camera_height = Plot.CAMERA_HEIGHT,
@@ -1659,10 +2005,16 @@ remote.add_interface("gwifo", {
       local ev = v.last
       out[id] = ev and {
         locked = v.locked,
+        class = class_of(v).key,
         problems = #ev.problems,
+        hidden = ev.hidden,
+        lock_seconds = v.lock_seconds,
         pressure = ev.pressure,
         range = ev.range,
         rate = ev.rate,
+        basic_rate = ev.basic_rate,
+        basic = ev.recorder and ev.recorder.valid and ev.recorder.get_item_count(Strain.BASIC),
+        intermediate = ev.recorder and ev.recorder.valid and ev.recorder.get_item_count(Strain.INTERMEDIATE),
         limit = ev.limit,
         stages = ev.stages,
         arm_power = ev.curve and ev.curve.optics.arm_power,
@@ -1672,13 +2024,18 @@ remote.add_interface("gwifo", {
         v_rms = ev.env and ev.env.v_rms,
         top = ev.env and ev.env.top[1] and ev.env.top[1].label,
         relocking = game.tick < v.relock_until,
+        detections = v.detections or 0,
+        bonus = v.network and v.network.bonus,
+        network_size = v.network and v.network.size,
+        partners = v.network and #v.network.partners,
         gas = ev.config and ev.config.gas,
         chamber = ev.vacuum and ev.vacuum.chamber,
         gas_term = ev.curve and term_max(ev.curve, "gas"),
         gas_damping = ev.curve and term_max(ev.curve, "gas_damping"),
       } or {}
     end
-    return {vertices = out, detections = storage.detections, env = Env.stats()}
+    return {vertices = out, detections = storage.detections,
+            coincidences = storage.coincidences_by_force or {}, env = Env.stats()}
   end,
   -- The vacuum along a vertex's envelope, for tests: the profile, and each pump
   -- chamber's local total pressure and state.
@@ -1704,6 +2061,11 @@ remote.add_interface("gwifo", {
   pem = function(unit)
     local v = storage.vertices[unit]
     return v and v.last and pem_rows(v, v.last)
+  end,
+  -- The status panel's network rows for a vertex, for tests.
+  network = function(unit)
+    local v = storage.vertices[unit]
+    return v and network_rows(v)
   end,
   -- Set off a blast of `kg` TNT-equivalent, as if an explosion had happened there.
   build_factory_demo = function(surface_index, x, y, arm_tubes)

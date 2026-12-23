@@ -13,7 +13,9 @@ offsets to MOD_ROOT/prototypes/sprite_data.lua.
 
 The pump chambers (the sprite-pumps and icon-pump views) go to their own file,
 MOD_ROOT/prototypes/pump_sprite_data.lua, so they can be rendered on their own:
-just render-pumps. Each file is written only if its renders are in RENDER_DIR.
+just render-pumps. The prototype's parts (the sprite-bench, sprite-bench-tubes and
+icon-bench views) go to MOD_ROOT/prototypes/bench_sprite_data.lua: just render-bench.
+Each file is written only if its renders are in RENDER_DIR.
 """
 
 import json
@@ -126,6 +128,31 @@ if os.path.exists(os.path.join(render_dir, "pumps.json")):
             icon(f"icon-pump-{kind}", f"pump-{kind}")
     write_lua("pump_sprite_data.lua", pumps)
     print("Wrote", len(pumps), "pump chambers")
+
+if os.path.exists(os.path.join(render_dir, "bench.json")):
+    bench = {"beam-tube": {}}
+    for stem in ("bench", "bench-tubes"):
+        info, main, shadow, glow = load(stem)
+        for name, cell in info["cells"].items():
+            sprite = name.replace("_", "-")
+            base = f"graphics/entity/prototype/{sprite}"
+            if stem == "bench-tubes":
+                base = f"graphics/entity/prototype/beam-tube/{sprite}"
+            d = {}
+            for key, image, suffix in (("main", main, ""), ("shadow", shadow, "-shadow"), ("glow", glow, "-glow")):
+                layer = image and cut(info, image, cell["frame"], cell["offset"],
+                                      os.path.join(mod_root, base + suffix + ".png"))
+                if layer:
+                    layer["filename"] = base + suffix + ".png"
+                    d[key] = layer
+            if stem == "bench":
+                bench[name] = d
+            else:
+                bench["beam-tube"][name] = d
+    for name in bench:
+        icon(f"icon-bench-{name}", f"prototype-{name}")
+    write_lua("bench_sprite_data.lua", bench)
+    print("Wrote", len(bench), "prototype parts")
 
 if not os.path.exists(os.path.join(render_dir, "tubes.json")):
     sys.exit(0)

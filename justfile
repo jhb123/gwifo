@@ -115,9 +115,33 @@ test-factory: _factorio (_sandbox "factory")
     @grep -oh "GWTEST.*" "{{build}}/factory/bench.log" "{{build}}/factory/write/factorio-current.log" | awk '!seen[$0]++'
     @grep -q "GWTEST PASS" "{{build}}/factory/bench.log" "{{build}}/factory/write/factorio-current.log"
 
+# Run the headless prototype test: L-shape rules, pumping down from air, lock, and no detections
+test-prototype: _factorio (_sandbox "prototype")
+    @rm -f "{{build}}/prototype/test.zip"
+    @"{{factorio_bin}}" -c "{{build}}/prototype/config.ini" --mod-directory "{{build}}/prototype/mods" --create "{{build}}/prototype/test.zip" > "{{build}}/prototype/create.log" 2>&1 \
+        || { grep -A4 -i "error" "{{build}}/prototype/create.log"; exit 1; }
+    @"{{factorio_bin}}" -c "{{build}}/prototype/config.ini" --mod-directory "{{build}}/prototype/mods" --benchmark "{{build}}/prototype/test.zip" --benchmark-ticks 45000 > "{{build}}/prototype/bench.log" 2>&1 \
+        || { grep -A4 -i "error" "{{build}}/prototype/bench.log" "{{build}}/prototype/write/factorio-current.log"; exit 1; }
+    @grep -oh "GWTEST.*" "{{build}}/prototype/bench.log" "{{build}}/prototype/write/factorio-current.log" | awk '!seen[$0]++'
+    @grep -q "GWTEST PASS" "{{build}}/prototype/bench.log" "{{build}}/prototype/write/factorio-current.log"
+
+# Run the headless detector-array test: shared detections, and the network bonus
+test-network: _factorio (_sandbox "network")
+    @rm -f "{{build}}/network/test.zip"
+    @"{{factorio_bin}}" -c "{{build}}/network/config.ini" --mod-directory "{{build}}/network/mods" --create "{{build}}/network/test.zip" > "{{build}}/network/create.log" 2>&1 \
+        || { grep -A4 -i "error" "{{build}}/network/create.log"; exit 1; }
+    @"{{factorio_bin}}" -c "{{build}}/network/config.ini" --mod-directory "{{build}}/network/mods" --benchmark "{{build}}/network/test.zip" --benchmark-ticks 5000 > "{{build}}/network/bench.log" 2>&1 \
+        || { grep -A4 -i "error" "{{build}}/network/bench.log" "{{build}}/network/write/factorio-current.log"; exit 1; }
+    @grep -oh "GWTEST.*" "{{build}}/network/bench.log" "{{build}}/network/write/factorio-current.log" | awk '!seen[$0]++'
+    @grep -q "GWTEST PASS" "{{build}}/network/bench.log" "{{build}}/network/write/factorio-current.log"
+
 # Run the demo-factory test with graphics and save screenshots to .build/factory/write/script-output/gwifo-factory
 screenshots-factory: test-factory
     @"{{just_executable()}}" _graphics "{{build}}/factory" 7500 gwifo-factory
+
+# Run the prototype test with graphics and save screenshots to .build/prototype/write/script-output/gwifo-prototype
+screenshots-prototype: test-prototype
+    @"{{just_executable()}}" _graphics "{{build}}/prototype" 3000 gwifo-prototype "GWTEST ready"
 
 # Run the test with graphics and save screenshots of the noise plot and demo to .build/write/script-output/gwifo
 screenshots: check
@@ -145,6 +169,18 @@ screenshots: check
 # Print the inspiral range and limiting noise of each epoch's reference detector (needs lua)
 calibrate: _lua
     @"{{lua}}" "{{root}}/tests/noise_calibration.lua" "{{root}}"
+
+# Print the prototype's pump-down and range against arm length, and check it stays below 10 Mpc (needs lua)
+calibrate-prototype: _lua
+    @"{{lua}}" "{{root}}/tests/prototype_calibration.lua" "{{root}}"
+
+# Check the technology tree: prerequisites, that nothing deadlocks, and what each epoch costs (needs lua)
+check-tree: _lua
+    @"{{lua}}" "{{root}}/tests/techtree_check.lua" "{{root}}"
+
+# Check the detector array's model: the bonus by number and distance, and the shared signals (needs lua)
+check-network: _lua
+    @"{{lua}}" "{{root}}/tests/network_check.lua" "{{root}}"
 
 # Print the beam-tube vacuum model's pump-down and pressures against the LIGO proposal (needs lua)
 calibrate-vacuum: _lua
@@ -177,6 +213,9 @@ render-art samples="48":
     render icon-tube icon-tube
     render pumps sprite-pumps
     for p in turbo ion cryo tsp neg; do render "icon-pump-$p" icon-pump --pump "$p"; done
+    render bench sprite-bench
+    render bench-tubes sprite-bench-tubes
+    for p in vertex-chamber end-chamber data-box laser turbo-pump ion-pump beam-tube; do render "icon-bench-$p" icon-bench --part "$p"; done
     python3 -I "{{root}}/art/ham-chamber/make_sprites.py" "$out" "{{root}}"
 
 # Render only the pump chambers' sprites and icons (see render-art)
@@ -191,6 +230,25 @@ render-pumps samples="48":
         || { tail -20 "$out/$1.log"; exit 1; }; }
     render pumps sprite-pumps
     for p in turbo ion cryo tsp neg; do render "icon-pump-$p" icon-pump --pump "$p"; done
+    python3 -I "{{root}}/art/ham-chamber/make_sprites.py" "$out" "{{root}}"
+
+# Render only the prototype's sprites and icons (see render-art)
+render-bench samples="48":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    [ -n "{{blender}}" ] || { echo "Blender not found: set BLENDER to its executable"; exit 1; }
+    out="{{build}}/sprites-bench"
+    mkdir -p "$out"
+    model="{{root}}/art/ham-chamber/ham_chamber.py"
+    render() { echo "rendering $1"; "{{blender}}" -b -P "$model" -- --view "$2" --out "$out/$1" --samples {{samples}} "${@:3}" > "$out/$1.log" 2>&1 \
+        || { tail -20 "$out/$1.log"; exit 1; }; }
+    # Three at a time: the renders are independent, and Blender's start-up is most of the time.
+    pids=()
+    start() { render "$@" & pids+=($!); if [ ${#pids[@]} -ge 3 ]; then wait "${pids[0]}"; pids=("${pids[@]:1}"); fi; }
+    start bench sprite-bench
+    start bench-tubes sprite-bench-tubes
+    for p in vertex-chamber end-chamber data-box laser turbo-pump ion-pump beam-tube; do start "icon-bench-$p" icon-bench --part "$p"; done
+    for pid in "${pids[@]}"; do wait "$pid"; done
     python3 -I "{{root}}/art/ham-chamber/make_sprites.py" "$out" "{{root}}"
 
 _lua:
@@ -233,8 +291,9 @@ _symlink target link:
         ln -sfn "{{target}}" "{{link}}"
     fi
 
-# Run a sandbox's test.zip with graphics, wait out Steam's relaunch, and list the screenshots
-_graphics dir ticks out:
+# Run a sandbox's test.zip with graphics, wait out Steam's relaunch, and list the screenshots.
+# expect: what the log must hold by then.
+_graphics dir ticks out expect="GWTEST PASS":
     #!/usr/bin/env bash
     set -euo pipefail
     out="{{dir}}/write/script-output/{{out}}"
@@ -248,7 +307,7 @@ _graphics dir ticks out:
         if [ "$idle" -ge 5 ]; then break; fi
         sleep 3
     done
-    grep -o "GWTEST PASS.*" "{{dir}}/write/factorio-current.log" || {
+    grep -o "{{expect}}.*" "{{dir}}/write/factorio-current.log" || {
         echo "The graphics run did not pass; see {{dir}}/write/factorio-current.log"
         echo "If the log stops early, keep the Factorio window in view while it runs: macOS stops drawing hidden windows."
         exit 1; }
@@ -273,6 +332,12 @@ _sandbox variant="":
     elif [ "{{variant}}" = "factory" ]; then
         dir="{{build}}/factory"
         harness="gwifo-test-factory"
+    elif [ "{{variant}}" = "prototype" ]; then
+        dir="{{build}}/prototype"
+        harness="gwifo-test-prototype"
+    elif [ "{{variant}}" = "network" ]; then
+        dir="{{build}}/network"
+        harness="gwifo-test-network"
     fi
     mkdir -p "$dir/mods" "$dir/write"
     printf '[path]\nread-data={{read_data}}\nwrite-data=%s\n' "$dir/write" > "$dir/config.ini"

@@ -1,0 +1,9 @@
+{
+  "name": "gwifo-test-prototype",
+  "version": "0.0.1",
+  "title": "gwifo headless test: prototype detector",
+  "author": "josephbriggs",
+  "factorio_version": "2.1",
+  "description": "Builds prototype interferometers and checks their rules, vacuum and output. Used only by `just test-prototype`.",
+  "dependencies": ["gwifo"]
+}

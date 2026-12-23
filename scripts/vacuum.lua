@@ -32,6 +32,8 @@ Vacuum time runs at V.HOURS_PER_SECOND hours per game second (game choice), so a
 day's pump-down takes about 24 s and a year's conditioning about 2.4 game hours.
 ]]
 
+local Detectors = require("shared.detectors")
+
 local V = {}
 
 V.HOURS_PER_SECOND = 1
@@ -52,39 +54,48 @@ end
 V.AIR = {n2 = 745, h2o = 15, h2 = 4e-4}
 V.ATMOSPHERE = 760
 
--- Geometry. LIGO's tube is 48 in. (1.22 m) in diameter (M890001 table IV-D-2); a tile
--- of arm is 20 m.
-V.TILE_M = 20
-V.TUBE_D = 1.22
-V.TUBE_VOLUME = math.pi * (V.TUBE_D / 2) ^ 2 * V.TILE_M * 1000      -- L, 23,400
-V.TUBE_AREA = math.pi * V.TUBE_D * V.TILE_M * 1e4                   -- cm^2, 7.7e5
--- A pump chamber's tile: the tube plus its pump tee and nozzle (game choice).
-V.PUMP_VOLUME = V.TUBE_VOLUME * 1.2
-V.PUMP_AREA = V.TUBE_AREA * 1.2
--- A test-mass chamber: about 30 m^3 (the HAM and BSC chambers are 2.5 m across), with
--- its walls plus the isolation stacks and optics inside, which outgas too (game choice).
-V.CHAMBER_VOLUME = 30000
-V.CHAMBER_AREA = 6e5 * 3
+-- A detector class's vacuum envelope (shared/detectors.lua), per tile:
+--   tube_volume, tube_area        L and cm^2; pump_volume and pump_area likewise for a
+--                                 pump chamber's tile, the tube plus its pump tee
+--   chamber_volume, chamber_area  a test-mass chamber
+--   leak, permeation              air and water that come in through the seals, Torr L/s
+--   c_mol    molecular-flow conductance of one tile, L/s by gas: (pi/12) vbar d^3 / l
+--   c_visc   viscous (Poiseuille) conductance of one tile per Torr of mean pressure,
+--            L/s/Torr: pi d^4 p / (128 eta l), eta = 1.81e-5 Pa s for air
+function V.geometry(class)
+  local d, l = class.tube_diameter, class.metres_per_tile
+  local g = {
+    tube_volume = math.pi * (d / 2) ^ 2 * l * 1000,
+    tube_area = math.pi * d * l * 1e4,
+    chamber_volume = class.chamber_volume,
+    chamber_area = class.chamber_area,
+    leak = class.leak_per_tile,
+    permeation = class.permeation_per_tile or 0,
+    c_mol = {},
+    c_visc = math.pi * d ^ 4 / (128 * 1.81e-5 * l) * 133.322 * 1000,
+  }
+  g.pump_volume = g.tube_volume * class.pump_tee
+  g.pump_area = g.tube_area * class.pump_tee
+  for s, v in pairs(V.VBAR) do g.c_mol[s] = math.pi / 12 * v * d ^ 3 / l * 1000 end
+  return g
+end
 
--- Molecular-flow conductance of one tile of tube, L/s: (pi/12) vbar d^3 / l.
-V.C_MOL = {}
-for s, v in pairs(V.VBAR) do V.C_MOL[s] = math.pi / 12 * v * V.TUBE_D ^ 3 / V.TILE_M * 1000 end
--- Viscous (Poiseuille) conductance of one tile per Torr of mean pressure, L/s/Torr:
--- pi d^4 p / (128 eta l), eta = 1.81e-5 Pa s for air.
-V.C_VISC = math.pi * V.TUBE_D ^ 4 / (128 * 1.81e-5 * V.TILE_M) * 133.322 * 1000
+-- By class key. For the kilometre class a tile of tube holds 23,400 L, with 7.7e5 cm^2
+-- of wall.
+V.GEOMETRY = {}
+for key, class in pairs(Detectors.classes) do V.GEOMETRY[key] = V.geometry(class) end
 
 -- Outgassing (M890001 section IV.D.2, table IV-D-2), Torr L/s per cm^2, t in hours:
 -- hydrogen from the bulk, q1 (1 h / t)^1/2, with q1 = 1.5e-10 for standard 304L and
 -- 1e-12 for LIGO's low-hydrogen steel; water from the surface, 1.4e-7 (1 h / t),
 -- unbaked. A bake at 200 C for 24 h does "the equivalent of ~7e7 hours of room-
 -- temperature water-vapor outgassing", so a baked wall is that much older for water.
--- Air leaks at 3e-11 Torr L/s per 2 km module after leak checking.
+-- Air leaks are a property of the detector class (shared/detectors.lua).
 V.Q_H2_STANDARD = 1.5e-10
 V.Q_H2_LOW = 1e-12
 V.Q_H2O = 1.4e-7
 V.BAKE_HOURS = 24
 V.BAKE_EQUIVALENT_HOURS = 7e7
-V.LEAK_PER_TILE = 3e-11 / 100
 
 -- Requirements (M890001 table II-2 and section II.E): the initial LIGO's average beam
 -- tube pressure, and the test-mass chambers' limit for gas damping and acoustic coupling.
@@ -153,8 +164,19 @@ V.PUMPS = {
     cap = {surf = 20, h2 = 2000}, regen_h = 1, kw = 5, regen_kw = 500, passive = true,
     activate = true,
   },
+  -- The prototype's pumps stand beside its chambers instead (`bench`). A small turbo
+  -- station and a small ion pump, about 100 L/s each: catalogue sizes for a laboratory
+  -- chamber (game choice).
+  ["gw-prototype-turbo-pump"] = {
+    rough = 20, mol = {h2 = 80, h2o = 100, n2 = 100}, ult = {h2 = 2e-10},
+    kw = 2, noisy = true, bench = true,
+  },
+  ["gw-prototype-ion-pump"] = {
+    start = 1e-5, trip = 1e-4, mol = {h2 = 150, h2o = 100, n2 = 100}, kw = 1, bench = true,
+  },
 }
 V.PUMP_ORDER = {"gw-pump-turbo", "gw-pump-ion", "gw-pump-cryo", "gw-pump-tsp", "gw-pump-neg"}
+V.BENCH_PUMP_ORDER = {"gw-prototype-turbo-pump", "gw-prototype-ion-pump"}
 V.REGEN_BELOW = 0.2   -- regenerate when a saturating gas's speed falls below this fraction
 
 -- NEG-coated tube walls (TiZrV, Benvenuti et al., Vacuum 53, 219, 1999, as in CERN's
@@ -274,15 +296,15 @@ end
 ------------------------------------------------------------------------------
 
 -- Gas load of a cell's walls, Torr L/s by gas.
--- opts: {q_h2 = hydrogen rate at 1 h, bakeout = bool}
-function V.outgassing(cell, area, opts)
+-- geom: the envelope's V.geometry; opts: {q_h2 = hydrogen rate at 1 h, bakeout = bool}
+function V.outgassing(cell, area, geom, opts)
   local t = math.max(1, cell.age)
   local t_water = t
   if opts.bakeout and t > V.BAKE_HOURS then t_water = t + V.BAKE_EQUIVALENT_HOURS end
   return {
     h2 = area * (opts.q_h2 or V.Q_H2_STANDARD) / math.sqrt(t),
-    h2o = area * V.Q_H2O / t_water,
-    n2 = V.LEAK_PER_TILE * area / V.TUBE_AREA,
+    h2o = area * V.Q_H2O / t_water + geom.permeation * area / geom.tube_area,
+    n2 = geom.leak * area / geom.tube_area,
   }
 end
 
@@ -309,11 +331,12 @@ chain: array of cells, each
    conductance to the next cell (1 between tiles, 2 into a chamber),
    pumps = {{ps = pump state, share = fraction of the pump in this cell, powered}},
    coated = true for a NEG-coated tube cell}
+geom: the envelope's geometry, from V.geometry
 opts: {q_h2, bakeout}
 
 Returns per pump state, Torr L taken by gas (keyed by the ps table), and kW wanted.
 ]]
-function V.step(chain, hours, opts)
+function V.step(chain, hours, geom, opts)
   local n = #chain
   if n == 0 then return {} end
   -- Viscous flow, at high pressure, spreads a vent in seconds; substep then, so the
@@ -332,7 +355,7 @@ function V.step(chain, hours, opts)
   local pumped = {}            -- cells with pumps or coated walls
   for i = 1, n do
     local cell = chain[i]
-    local q = V.outgassing(cell.state, cell.area, opts)
+    local q = V.outgassing(cell.state, cell.area, geom, opts)
     Q.h2[i], Q.h2o[i], Q.n2[i] = q.h2, q.h2o, q.n2
     if (cell.pumps and #cell.pumps > 0) or cell.coated then pumped[#pumped + 1] = i end
     local st = cell.state
@@ -384,10 +407,10 @@ function V.step(chain, hours, opts)
       end
     end
     -- Viscous conductances between cells, lagged at the current pressure (Picard).
-    local CV = V.C_VISC
+    local CV = geom.c_visc
     for i = 1, n - 1 do Cv[i] = CV * (P[i] + P[i + 1]) / 2 * chain[i].link end
     for _, s in ipairs(V.SPECIES) do
-      local cm, Ss, Us, Qs = V.C_MOL[s], S[s], U[s], Q[s]
+      local cm, Ss, Us, Qs = geom.c_mol[s], S[s], U[s], Q[s]
       local prev = 0
       for i = 1, n do
         local cell = chain[i]
@@ -447,11 +470,12 @@ V.MAX_CELLS = 300
 --[[
 tiles: the chain in order, each {key = unique id, unit = entity unit number,
   kind = "chamber" | "tube" | "pump", pump = pump entity unit (pump tiles), coated}.
+geom: the envelope's geometry, from V.geometry.
 Returns cells {first, last, m = tiles, kind, pump, volume, area, link}, where link
 is the factor on one tile's conductance to the next cell: the inverse of the
 distance between their centres in tiles. Chambers have no length.
 ]]
-function V.segment(tiles)
+function V.segment(tiles, geom)
   local tubes = 0
   for _, t in ipairs(tiles) do if t.kind == "tube" then tubes = tubes + 1 end end
   local k = math.max(1, math.ceil(tubes / V.MAX_CELLS))
@@ -474,11 +498,11 @@ function V.segment(tiles)
   flush()
   for i, c in ipairs(cells) do
     if c.kind == "chamber" then
-      c.volume, c.area = V.CHAMBER_VOLUME, V.CHAMBER_AREA
+      c.volume, c.area = geom.chamber_volume, geom.chamber_area
     elseif c.kind == "pump" then
-      c.volume, c.area = V.PUMP_VOLUME, V.PUMP_AREA
+      c.volume, c.area = geom.pump_volume, geom.pump_area
     else
-      c.volume, c.area = V.TUBE_VOLUME * c.m, V.TUBE_AREA * c.m
+      c.volume, c.area = geom.tube_volume * c.m, geom.tube_area * c.m
     end
     local nxt = cells[i + 1]
     if nxt then
@@ -525,14 +549,14 @@ end
 -- At high vacuum the slowest time constant is a few minutes of vacuum time (a cell's
 -- volume over its pump speed, or diffusion between pumps), so a few day-long implicit
 -- steps reach the steady state.
-function V.condition(chain, age_h, opts)
+function V.condition(chain, age_h, geom, opts)
   for _, c in ipairs(chain) do
     local st = c.state
     st.h2, st.h2o, st.n2 = 0, 0, 0
     st.coat_s, st.coat_h, st.heat = 0, 0, 0
     st.age = age_h
   end
-  for _ = 1, 4 do V.step(chain, 24, opts) end
+  for _ = 1, 4 do V.step(chain, 24, geom, opts) end
   for _, c in ipairs(chain) do c.state.age = age_h end
 end
 

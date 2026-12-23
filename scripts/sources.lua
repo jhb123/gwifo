@@ -563,6 +563,18 @@ P["turbo-pump"] = function(state)
   return c
 end
 
+-- The prototype's turbo pump: the same machine at a fiftieth of the speed, on the floor
+-- beside the chamber. Its amplitude, a hundredth of the station's, is a game choice.
+P["bench-turbo"] = function(state)
+  local c = {}
+  comb(c, S.F_MOTOR4, 3e-8, 1.2, 0.003, 12)
+  line(c, 4 * S.F_MOTOR4, 2e-8, 0.005)
+  line(c, S.F_EM, 5e-9, 0.001)
+  line(c, 1000, 4e-9, 0.0005)
+  smooth(c, function(f) return 2e-17 / (1 + (f / 200) ^ 2) end)
+  return c
+end
+
 S.PROFILES = P
 
 -- The component list for a profile, or nil.

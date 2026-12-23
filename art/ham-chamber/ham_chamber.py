@@ -18,6 +18,9 @@ Views:
   icon-tube       a 3/4 view of a tube piece for the item icon
   sprite-pumps    the five pump chambers, each along and across the screen
   icon-pump       a 3/4 view of one pump chamber (--pump turbo|ion|cryo|tsp|neg)
+  sprite-bench    the prototype's 1x1 parts (BENCH_PARTS)
+  sprite-bench-tubes  the 16 variants of the prototype's beam tube
+  icon-bench      a 3/4 view of one of the prototype's parts (--part, or beam-tube)
 
 Each sprite view writes OUT-main.png (the objects), OUT-shadow.png (only their shadow
 on the ground), OUT-glow.png (only the glowing parts: the arm lamps) and OUT.json (where each
@@ -55,7 +58,8 @@ for i in range(0, len(argv) - 1, 2):
     opts[argv[i].lstrip("-")] = argv[i + 1]
 VIEW = opts["view"]
 VIEWS = ("sprite-chamber", "sprite-tubes", "sprite-lamps", "sprite-pumps", "icon-chamber", "icon-tube",
-         "icon-pump")
+         "icon-pump", "sprite-bench", "sprite-bench-tubes", "icon-bench")
+BENCH_VIEW = "bench" in VIEW
 if VIEW not in VIEWS:
     sys.exit(f"unknown view {VIEW}; choose one of {', '.join(VIEWS)}")
 
@@ -537,7 +541,9 @@ TUBE_R = 0.6          # LIGO's beam tube is 1.2 m in diameter
 
 def tube_support(x):
     """A saddle support: a cradle under the tube on two legs and a base plate, with a
-    sliding pad so the tube can expand."""
+    sliding pad so the tube can expand. The prototype's tube has a clamp on a post."""
+    if BENCH_VIEW:
+        return bench_support(x)
     bottom = LINE_Z - TUBE_R
     # Every tile has a support, so they are dark steel, not paint, or a run of tube reads
     # as a comb.
@@ -810,7 +816,7 @@ def junction(arms):
     for p in ball.data.polygons:
         p.use_smooth = True
     for arm in arms:
-        along(arm, lambda arm=arm: (tube_run(0.4, edge(arm)), tube_flange(0.62), stiffener(HALF[arm])))
+        along(arm, lambda arm=arm: (tube_run(min(0.4, TUBE_R), edge(arm)), tube_flange(0.62), stiffener(HALF[arm])))
     tube_support(0)
 
 
@@ -1449,6 +1455,237 @@ def pump_cells():
     return cells
 
 
+# ---------------------------------------------------------------------------
+# The prototype (era 1): hand-built, 1x1 parts
+# ---------------------------------------------------------------------------
+
+# Bench hardware of the 1970s and 80s: small bell-jar tanks wrapped in foil for baking,
+# loose cables, and an instrument with a screen as the data box. Not modelled on any one
+# prototype. Drawn at the same metres per tile as the rest of the art, which is larger
+# than life: a prototype's tile stands for 1 m, and its tube is 0.1 m wide.
+BENCH_TUBE_R = 0.2
+BENCH_LINE_Z = 0.62
+BENCH_BAND = {"vertex": (0.05, 0.13, 0.4), "end": (0.6, 0.38, 0.02)}
+
+
+def bench_support(x):
+    """A clamp on a post with a foot."""
+    ring("tube clamp", TUBE_R + 0.03, TUBE_R - 0.01, 0.08, (x, 0, LINE_Z), M["steel_dark"],
+         rot=(0, math.pi / 2, 0), verts=48)
+    h = LINE_Z - TUBE_R
+    cyl("clamp post", 0.045, h, (x, 0, h / 2), M["steel_dark"], verts=16)
+    box("clamp foot", (0.24, 0.24, 0.04), (x, 0, 0.02), M["steel_dark"], bevel=0.006)
+
+
+def bench_materials():
+    if "foil" in M:
+        return
+    pump_materials("turbo")
+    foil = material("foil", (0.78, 0.78, 0.76), metallic=1.0, roughness=0.32)
+    nt = foil.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    coord = _node(nt, "ShaderNodeTexCoord")
+    crumple = nt.nodes.new("ShaderNodeTexVoronoi")
+    crumple.inputs["Scale"].default_value = 9.0
+    nt.links.new(coord.outputs["Object"], crumple.inputs["Vector"])
+    bump = _node(nt, "ShaderNodeBump", Strength=0.9, Distance=0.05)
+    nt.links.new(crumple.outputs["Distance"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+    M["foil"] = foil
+    M["case"] = gritty("instrument case", (0.5, 0.47, 0.38), roughness=0.5, paint=True, wear=0.4)
+    M["panel"] = gritty("instrument panel", (0.1, 0.11, 0.12), roughness=0.5, dirt=0.3)
+    M["knob"] = material("knob", (0.75, 0.75, 0.72), metallic=0.6, roughness=0.3)
+    M["glass"] = material("viewport glass", (0.02, 0.05, 0.06), roughness=0.05)
+    for name, colour in BENCH_BAND.items():
+        M["band " + name] = gritty("band " + name, colour, roughness=0.5, paint=True, wear=0.4)
+
+
+def bench_cable(points, r=0.022, mat=None):
+    """A loose cable through points, as a smooth curve."""
+    curve = bpy.data.curves.new("bench cable", "CURVE")
+    curve.dimensions = "3D"
+    curve.bevel_depth = r
+    curve.bevel_resolution = 3
+    s = curve.splines.new("NURBS")
+    s.points.add(len(points) - 1)
+    for p, co in zip(s.points, points):
+        p.co = (*co, 1)
+    s.use_endpoint_u = True
+    s.order_u = 3
+    o = bpy.data.objects.new("bench cable", curve)
+    link(o)
+    o.data.materials.append(mat or M["rubber"])
+
+
+def bench_tank(kind):
+    """A small vertical tank with a beam port on each side, wrapped in foil below its
+    lid. The vertex tank has a blue band and more viewports and cables, the end tank a
+    yellow band."""
+    bench_materials()
+    r, top = (0.56, 1.1) if kind == "vertex" else (0.48, 1.2)
+    box("tank base", (1.3, 1.5, 0.07), (0, 0, 0.035), M["steel_dark"], bevel=0.02)
+    wrap = cyl("foil wrap", r, top - 0.07, (0, 0, (top + 0.07) / 2), M["foil"], verts=128, bevel=0.0)
+    wrap.name = "foil wrap"
+    ring("tank band", r + 0.025, r - 0.02, 0.14, (0, 0, top - 0.13), M["band " + kind], verts=96)
+    for d in DIRS:
+        def port(d=d):
+            cyl("port foil", TUBE_R + 0.07, 0.3, (r + 0.05, 0, LINE_Z), M["foil"], rot=(0, math.pi / 2, 0), bevel=0.0)
+            tube_run(r - 0.05, HALF[d] + PAD, "port tube")
+            tube_flange(HALF[d] - 0.03)
+        along(d, port)
+    # The lid: a bolted flange, a plate, and what goes through it.
+    cyl("lid flange", r + 0.07, 0.07, (0, 0, top), M["steel_dark"], verts=96)
+    cyl("lid", r + 0.05, 0.05, (0, 0, top + 0.06), M["steel"], verts=96)
+    bolt_circle("lid", r + 0.01, 16, (0, 0, top + 0.095), "z", M["steel_dark"], head=0.03, depth=0.04)
+    z = top + 0.085
+    if kind == "vertex":
+        for a in (0.5, 2.6):
+            x, y = 0.27 * math.cos(a), 0.27 * math.sin(a)
+            cyl("viewport", 0.15, 0.08, (x, y, z + 0.03), M["steel_dark"], verts=40)
+            cyl("viewport glass", 0.105, 0.09, (x, y, z + 0.032), M["glass"], verts=40)
+        feeds = ((-0.12, -0.3), (0.14, -0.3), (0.02, -0.12))
+    else:
+        # The suspension's hanging point: a cap with an adjustment screw.
+        cyl("suspension cap", 0.2, 0.16, (0, 0.08, z + 0.07), M["steel"], verts=48)
+        cyl("adjuster", 0.05, 0.16, (0, 0.08, z + 0.22), M["copper"], verts=16)
+        feeds = ((0.2, -0.25),)
+    for i, (x, y) in enumerate(feeds):
+        cyl("feedthrough", 0.05, 0.12, (x, y, z + 0.05), M["copper"], verts=16)
+        side = -1 if i % 2 == 0 else 1
+        colour = (M["rubber"], M["pump paint turbo"], M["copper"])[i % 3]
+        bench_cable([(x, y, z + 0.1), (x, y - 0.06, z + 0.26), (x + side * 0.2, y - 0.32, z + 0.05),
+                     (x + side * 0.28, -r - 0.12, 0.6), (x + side * 0.3, -r - 0.14, 0.1),
+                     (side * 0.62, -r - 0.2, 0.03)], mat=colour)
+
+
+def bench_data_box():
+    """A signal analyser on a trolley: a round screen with a trace, knobs, and a strip of
+    chart paper."""
+    bench_materials()
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box("trolley leg", (0.06, 0.06, 0.42), (sx * 0.52, sy * 0.42, 0.25), M["steel_dark"])
+            cyl("trolley wheel", 0.06, 0.05, (sx * 0.52, sy * 0.42, 0.06), M["rubber"], rot=(math.pi / 2, 0, 0), verts=16)
+    box("trolley shelf", (1.16, 0.98, 0.05), (0, 0, 0.2), M["steel_dark"])
+    box("trolley top", (1.2, 1.0, 0.05), (0, 0, 0.47), M["steel_dark"])
+    box("analyser case", (1.1, 0.86, 0.72), (0, 0.03, 0.86), M["case"], bevel=0.03)
+    y = -0.41
+    box("analyser panel", (1.02, 0.03, 0.64), (0, y, 0.86), M["panel"], bevel=0.008)
+    box("screen bezel", (0.56, 0.05, 0.46), (-0.2, y - 0.015, 0.92), M["steel"], bevel=0.02)
+    box("screen", (0.46, 0.05, 0.36), (-0.2, y - 0.025, 0.92), glow("screen", (0.03, 0.22, 0.07), 0.5), bevel=0.015)
+    trace = glow("trace", (0.3, 1.0, 0.4), 2.5)
+    points = []
+    for i in range(41):
+        t = i / 40
+        fall = 0.13 * (2 * t - 1.1) ** 2
+        points.append((-0.41 + 0.42 * t, y - 0.056, 0.82 + fall + 0.02 * math.sin(i * 2.4) + (0.1 if i == 17 else 0)))
+    bench_cable(points, r=0.012, mat=trace)
+    for i in range(6):
+        cyl("knob", 0.045, 0.06, (0.24 + 0.15 * (i % 2), y - 0.03, 1.06 - 0.15 * (i // 2)), M["knob"],
+            rot=(math.pi / 2, 0, 0), verts=20)
+    for i in range(4):
+        cyl("socket", 0.025, 0.05, (-0.38 + 0.12 * i, y - 0.02, 0.61), M["copper"], rot=(math.pi / 2, 0, 0), verts=12)
+    # On top: a chart recorder with its paper.
+    box("recorder", (0.7, 0.5, 0.1), (0.05, 0.1, 1.27), M["panel"], bevel=0.02)
+    box("chart paper", (0.46, 0.44, 0.012), (0.0, 0.08, 1.325), material("paper", (0.8, 0.78, 0.68), roughness=0.9))
+    pen = [(-0.2 + 0.4 * i / 24, 0.08 + 0.09 * math.sin(i * 1.9) * math.sin(i * 0.5), 1.335) for i in range(25)]
+    bench_cable(pen, r=0.008, mat=material("ink", (0.45, 0.02, 0.02)))
+    bench_cable([(-0.38, y - 0.04, 0.61), (-0.4, y - 0.2, 0.5), (-0.52, y - 0.22, 0.15), (-0.7, y - 0.1, 0.03)])
+    bench_cable([(-0.14, y - 0.04, 0.61), (-0.16, y - 0.18, 0.4), (0.2, y - 0.25, 0.12), (0.7, y - 0.15, 0.03)],
+                mat=M["copper"])
+
+
+def bench_laser():
+    """An argon-ion laser: a long head on a small steel table, its aperture lit green,
+    with the hoses for its cooling water and its power supply below."""
+    bench_materials()
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box("table leg", (0.09, 0.09, 0.5), (sx * 0.58, sy * 0.36, 0.25), M["steel_dark"])
+    box("table top", (1.4, 0.96, 0.09), (0, 0, 0.53), M["steel"], bevel=0.012)
+    box("supply", (0.8, 0.6, 0.38), (0, 0.02, 0.21), M["cabinet"], bevel=0.02)
+    box("laser head", (1.14, 0.36, 0.3), (-0.06, 0.1, 0.76), M["pump paint turbo"], bevel=0.03)
+    for i in range(7):
+        box("laser vent", (0.035, 0.24, 0.012), (-0.4 + i * 0.09, 0.1, 0.915), M["panel"])
+    box("laser label", (0.2, 0.012, 0.13), (-0.38, -0.085, 0.77), M["hazard"], bevel=0.0)
+    cyl("aperture", 0.09, 0.1, (0.54, 0.1, 0.76), M["steel_dark"], rot=(0, math.pi / 2, 0), verts=24)
+    light = glow("argon", (0.12, 1.0, 0.35), 4.0)
+    cyl("beam", 0.022, 0.16, (0.62, 0.1, 0.76), light, rot=(0, math.pi / 2, 0), verts=12, bevel=0.0)
+    cyl("lamp", 0.035, 0.03, (0.3, 0.1, 0.92), light, verts=16)
+    # A steering mirror on a post.
+    cyl("mirror post", 0.025, 0.2, (0.6, -0.26, 0.66), M["steel_dark"], verts=12)
+    cyl("mirror", 0.085, 0.035, (0.6, -0.26, 0.8), M["knob"], rot=(math.pi / 2, 0, 0.6), verts=32)
+    for i, mat in enumerate((M["pump paint turbo"], M["rubber"], M["copper"])):
+        x = -0.5 + 0.1 * i
+        bench_cable([(x, -0.08, 0.68), (x, -0.36, 0.72), (x - 0.02, -0.6, 0.5), (x, -0.6, 0.12), (x - 0.12, -0.66, 0.03)],
+                    r=0.03, mat=mat)
+
+
+def bench_pump_turbo():
+    """A small turbo pump on a stand, backed by a rotary pump through a hose."""
+    bench_materials()
+    paint = M["pump paint turbo"]
+    box("pump board", (1.36, 1.3, 0.05), (0, 0, 0.025), M["steel_dark"], bevel=0.01)
+    x, y = -0.24, 0.12
+    for a in range(3):
+        t = a * 2 * math.pi / 3 + 0.5
+        box("stand leg", (0.06, 0.06, 0.32), (x + 0.24 * math.cos(t), y + 0.24 * math.sin(t), 0.2), M["steel_dark"])
+    cyl("turbo base", 0.33, 0.06, (x, y, 0.38), M["steel_dark"], verts=48)
+    cyl("turbo body", 0.27, 0.5, (x, y, 0.65), paint, verts=48, bevel=0.01)
+    for i in range(5):
+        ring("turbo fin", 0.31, 0.25, 0.025, (x, y, 0.5 + i * 0.08), M["steel_dark"], verts=48)
+    ring("turbo inlet", 0.37, 0.2, 0.07, (x, y, 0.93), M["steel"], verts=64)
+    bolt_circle("turbo inlet", 0.31, 12, (x, y, 0.97), "z", M["steel_dark"], head=0.024, depth=0.04)
+    cyl("inlet screen", 0.21, 0.02, (x, y, 0.93), M["panel"], verts=48)
+    # The rotary pump, and the hose between them.
+    box("rotary pump", (0.4, 0.5, 0.34), (0.4, -0.05, 0.24), paint, bevel=0.03)
+    cyl("rotary motor", 0.16, 0.36, (0.4, -0.38, 0.24), M["steel_dark"], rot=(math.pi / 2, 0, 0), verts=32, bevel=0.01)
+    cyl("rotary inlet", 0.06, 0.1, (0.4, 0.05, 0.45), M["steel"], verts=16)
+    bench_cable([(x + 0.26, y, 0.5), (x + 0.5, y, 0.5), (0.4, 0.1, 0.82), (0.4, 0.05, 0.7), (0.4, 0.05, 0.48)],
+                r=0.05, mat=M["steel"])
+    bench_cable([(x, y - 0.26, 0.45), (x, y - 0.5, 0.4), (x - 0.1, -0.6, 0.08), (-0.68, -0.62, 0.03)])
+
+
+def bench_pump_ion():
+    """A small ion pump: a steel body between magnet blocks, and its high-voltage lead."""
+    bench_materials()
+    paint = pump_materials("ion")
+    box("pump board", (1.2, 1.1, 0.05), (0, 0, 0.025), M["steel_dark"], bevel=0.01)
+    for sx in (-1, 1):
+        box("pump foot", (0.12, 0.6, 0.16), (sx * 0.36, 0, 0.13), M["steel_dark"])
+    box("ion body", (0.62, 0.56, 0.5), (0, 0, 0.46), M["steel"], bevel=0.02)
+    for sx in (-1, 1):
+        box("ion magnet", (0.17, 0.62, 0.56), (sx * 0.38, 0, 0.46), paint, bevel=0.02)
+    box("ion yoke", (0.95, 0.5, 0.07), (0, 0, 0.19), paint, bevel=0.015)
+    for i in range(5):
+        box("ion fin", (0.02, 0.6, 0.44), (-0.2 + 0.1 * i, 0, 0.46), M["steel_dark"], bevel=0.002)
+    cyl("ion neck", 0.16, 0.2, (0, 0.06, 0.8), M["steel"], verts=40)
+    ring("ion inlet", 0.27, 0.13, 0.07, (0, 0.06, 0.92), M["steel"], verts=48)
+    bolt_circle("ion inlet", 0.225, 8, (0, 0.06, 0.96), "z", M["steel_dark"], head=0.024, depth=0.04)
+    cyl("inlet screen", 0.14, 0.02, (0, 0.06, 0.92), M["panel"], verts=40)
+    red = material("HV lead", (0.55, 0.03, 0.02), roughness=0.5)
+    cyl("HV feedthrough", 0.05, 0.14, (0.16, -0.33, 0.55), M["copper"], rot=(math.pi / 2, 0, 0), verts=16)
+    bench_cable([(0.16, -0.38, 0.55), (0.16, -0.62, 0.55), (0.24, -0.66, 0.12), (0.66, -0.6, 0.03)], r=0.032, mat=red)
+
+
+BENCH_PARTS = {
+    "vertex-chamber": lambda: bench_tank("vertex"),
+    "end-chamber": lambda: bench_tank("end"),
+    "data-box": bench_data_box,
+    "laser": bench_laser,
+    "turbo-pump": bench_pump_turbo,
+    "ion-pump": bench_pump_ion,
+}
+
+
+def bench_tube_piece():
+    tube_run(-0.9, 0.9)
+    for x in (-0.9, 0.9):
+        tube_flange(x)
+    for x in (-0.45, 0.45):
+        bench_support(x)
+
+
 def screen_frame(objs, margin=0.12):
     """The screen rectangle (x0, x1, u0, u1) in metres that holds objs and their shadows,
     where u = (y + z) / sqrt(2) is screen-up."""
@@ -1570,13 +1807,16 @@ def icon_camera(objs):
 
 def build_sprites():
     import json
+    global TUBE_R, LINE_Z
+    if BENCH_VIEW:
+        TUBE_R, LINE_Z = BENCH_TUBE_R, BENCH_LINE_Z
     out = opts["out"]
     info = {"view": VIEW, "tile": TILE, "px_per_m": PX_PER_M, "supersample": SUPERSAMPLE,
             "chamber_size": CHAMBER_SIZE, "cells": {}}
     if VIEW == "sprite-chamber":
         objs = new_objects(build_sprite_chamber)
         info["cells"]["chamber"] = {"offset": [0, 0], "frame": screen_frame(objs)}
-    elif VIEW == "sprite-tubes":
+    elif VIEW in ("sprite-tubes", "sprite-bench-tubes"):
         only = opts.get("only")   # one variant, for a quick look
         for i, (name, builder) in enumerate(TUBE_VARIANTS.items()):
             if only and name != only:
@@ -1621,6 +1861,22 @@ def build_sprites():
                 o.visible_diffuse = False
             info["cells"][name] = {"offset": [offset[0], su],
                                    "frame": (f[0] - offset[0], f[1] - offset[0], f[2] - su, f[3] - su)}
+    elif VIEW == "sprite-bench":
+        only = opts.get("only")
+        for i, (name, builder) in enumerate(BENCH_PARTS.items()):
+            if only and name != only:
+                continue
+            offset = (i * CELL_X, 0)
+            objs = new_objects(builder)
+            transform(objs, 0.0, (offset[0], offset[1], 0))
+            f = screen_frame(objs)
+            for o in objs:
+                o.visible_glossy = False
+                o.visible_diffuse = False
+            info["cells"][name] = {"offset": list(offset), "frame": (f[0] - offset[0], f[1] - offset[0], f[2], f[3])}
+    elif VIEW == "icon-bench":
+        part = opts.get("part", "vertex-chamber")
+        icon_camera(new_objects(bench_tube_piece if part == "beam-tube" else BENCH_PARTS[part]))
     elif VIEW == "icon-pump":
         # Framed on the pump and its tee, so the pump reads at 64 px; the tube and deck
         # run out of the frame.
@@ -1691,7 +1947,8 @@ def setup_render():
     # gets an area light placed for it. The tubes and lamps, whose variants sit side by
     # side in one scene, get a directional light from the same side, so that each
     # variant is lit alike wherever it sits.
-    if VIEW in ("sprite-tubes", "sprite-lamps", "sprite-pumps") and opts.get("fill") != "area":
+    if VIEW in ("sprite-tubes", "sprite-lamps", "sprite-pumps", "sprite-bench",
+                "sprite-bench-tubes") and opts.get("fill") != "area":
         fill_data = bpy.data.lights.new("fill", "SUN")
         fill_data.energy = float(opts.get("fill", FILL_SUN))
         fill_data.angle = math.radians(30)

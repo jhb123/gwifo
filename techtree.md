@@ -78,14 +78,14 @@ Prerequisites still gate the order, so era 3 technologies wait behind `3.1`, whi
 
 Detectors produce strain data in three tiers.
 The tier depends on the sensitivity of the detector that produced the data rather than on the technology that unlocked the detector.
-The PoC writes a single item, `gw-strain-data`, at each detection.
-This document proposes three items in its place, named here by tier.
+A detector produces only one tier at a time.
+Tiers 1 and 2 exist as `gw-basic-strain-data` and `gw-intermediate-strain-data` (`shared/strain_data.lua`), and tier 3 is proposed.
 
-| Tier | Proposed name | Produced when | Used for |
+| Tier | Name | Produced when | Used for |
 | --- | --- | --- | --- |
-| 1 | Bench strain data | A Weber bar runs, or any detector holds lock | Era 1 research and era 2 entry technologies |
-| 2 | Observatory strain data | A detection comes from a detector with a binary neutron star (BNS) range of at least 10 Mpc | Era 2 research up to the A+ upgrade |
-| 3 | Cosmological strain data | A detection comes from a detector with a BNS range of at least 300 Mpc | The A# and Voyager upgrades in era 2, and all of era 3 |
+| 1 | Basic strain data | A Weber bar runs, or a detector with a binary neutron star (BNS) range below 10 Mpc holds lock | Era 1 research and era 2 entry technologies |
+| 2 | Intermediate strain data | A detection comes from a detector with a BNS range of at least 10 Mpc | Era 2 research up to the A+ upgrade |
+| 3 | Cosmological strain data (proposed) | A detection comes from a detector with a BNS range of at least 300 Mpc | The A# and Voyager upgrades in era 2, and all of era 3 |
 
 The thresholds are game choices.
 Initial LIGO reached a range of 15 Mpc in S5 and the A+ design range is 325 Mpc, so the first threshold rewards a working kilometre detector and the second rewards a detector near the A+ design.
@@ -196,10 +196,12 @@ flowchart LR
 
 Era 1 covers the bench and laboratory interferometers, from the first proposals to the reports that funded kilometre detectors.
 Its parts are hand-built and 1 by 1, and its vacuum is quick to pump down.
-Its beam tubes can be any length, but a prototype arm works best at a few tiles and gets worse as it grows.
-The penalty comes from the vacuum model rather than from a rule.
-Prototype pumps sit only at the chambers, and a tube pumped from its ends, with gas coming off its whole length, has a peak pressure that grows with the square of its length.
-Past some length the residual-gas noise rises faster than the longer arm reduces the strain noise, so a very long prototype arm is less sensitive than a short one.
+A longer prototype arm is more sensitive, but slower to pump down, and past about 100 m it never reaches the pressure it needs to lock.
+The limit comes from the vacuum model rather than from a rule.
+Prototype pumps sit only at the chambers, and a tube pumped from its ends, with water coming through the rubber seals along its whole length, has a peak pressure that grows with the square of its length.
+
+The 22 entries marked "Keep" are built, as `shared/techtree.lua` records with each entry's number.
+Until the prologue exists, `1.1` costs ordinary science instead of waiting for a Weber bar.
 
 | ID | Technology | Years | Strand | Prerequisites | Priority |
 | --- | --- | --- | --- | --- | --- |
@@ -435,14 +437,14 @@ flowchart LR
 
 - **Strand.** B. **Prerequisites.** `1.2`. **Priority.** Keep. (exists as `gw-ion-pumps`)
 - **History.** Sputter-ion pumps have no moving parts and hold ultrahigh vacuum without vibration. The LIGO proposal specified 2500 L/s ion pumps on the beam tube.
-- **Game.** Unlocks `gw-pump-ion`.
+- **Game.** Unlocks `gw-prototype-ion-pump`. The kilometre detector's `gw-pump-ion` comes with `1.9`.
 - **Sources.** Vogt et al. 1989.
 
 ### 1.25 Bakeout and ultrahigh vacuum
 
 - **Strand.** B. **Prerequisites.** `1.24`. **Priority.** Keep. (exists as `gw-ultra-high-vacuum`)
 - **History.** Water on the steel walls limits the pressure of an unbaked system. The LIGO proposal specified heating the system to drive it off.
-- **Game.** Sets `uhv`. Section 5.6 of the Weiss report puts the residual-gas limit at 1e-8 mm Hg.
+- **Game.** Sets `uhv`, for the kilometre detector's welded steel tube only: a prototype's rubber seals would not survive the bake. Section 5.6 of the Weiss report puts the residual-gas limit at 1e-8 mm Hg.
 - **Sources.** Weiss 1972; Vogt et al. 1989.
 
 ### 1.26 Local damping
@@ -1229,7 +1231,7 @@ flowchart LR
 ### KAGRA track milestones
 
 - **MK.1 O3GK.** After the third observing run (O3) stopped in March 2020, KAGRA and GEO600 observed together in April 2020, with a KAGRA BNS range of 0.6 to 0.7 Mpc. The milestone completes when a KAGRA-type detector observes alongside another detector for 100 hours. Sources. KAGRA Collaboration 2022.
-- **MK.2 Observatory strain data from a cryogenic detector.** A KAGRA-type detector reaches a BNS range of 10 Mpc and writes tier 2 strain data. This is a game target, not a historical result, because KAGRA's range in the first part of O4 in 2023 was 1.3 Mpc.
+- **MK.2 Intermediate strain data from a cryogenic detector.** A KAGRA-type detector reaches a BNS range of 10 Mpc and writes tier 2 strain data. This is a game target, not a historical result, because KAGRA's range in the first part of O4 in 2023 was 1.3 Mpc.
 
 ## Mapping to the current tree
 
@@ -1237,15 +1239,16 @@ Every technology and milestone in `shared/techtree.lua` maps to an entry here.
 
 | `shared/techtree.lua` name | Current epoch | This document | Change |
 | --- | --- | --- | --- |
-| `gw-interferometry` | Prototype | 1.2 | Revealed by the first strain data |
-| `gw-delay-lines-1` to `gw-delay-lines-3` | Weiss | 1.12 | None |
-| `gw-seismic-isolation-1`, `gw-seismic-isolation-2` | Weiss | 1.23 | None |
-| `gw-ultra-high-vacuum` | Weiss | 1.25 | None |
-| `gw-ion-pumps` | Weiss | 1.24 | None |
-| `gw-high-power-laser` | Weiss | 1.10 | Becomes the argon-ion laser at 0.5 W, as in the report |
-| `gw-pulsar-search` | Weiss | M2.2 | Moves to era 2, and becomes an upper limit |
-| `gw-fabry-perot-cavities` | Advanced LIGO | 1.13 | Moves to era 1 |
-| `gw-power-recycling` | Advanced LIGO | 1.16 | Moves to era 1 |
+| `gw-interferometry` | Prototype | 1.2 | Done; to be revealed by the first strain data |
+| `gw-delay-lines-1` to `gw-delay-lines-3` | Prototype | 1.12 | None |
+| `gw-seismic-isolation-1`, `gw-seismic-isolation-2` | Prototype | 1.23 | None |
+| `gw-ultra-high-vacuum` | Prototype | 1.25 | None |
+| `gw-ion-pumps` | Prototype | 1.24 | None |
+| `gw-nd-yag-laser` | Prototype | 1.17 | Done; was `gw-high-power-laser` |
+| `gw-pulsar-search` | Advanced LIGO | M2.2 | Moved to era 2; to become an upper limit |
+| `gw-fabry-perot-cavities` | Prototype | 1.13 | Done |
+| `gw-power-recycling` | Prototype | 1.16 | Done |
+| `gw-resonant-sideband-extraction` | Advanced LIGO | 2.25, 2.29 | Holds Advanced LIGO's finesse and recycling factor until 2.29 exists |
 | `gw-prestabilised-laser` | Advanced LIGO | 2.23 | Three levels, and the wavelength moves to 1.17 |
 | `gw-thermal-compensation` | Advanced LIGO | 2.19 | None |
 | `gw-output-mode-cleaner` | Advanced LIGO | 2.24 | Adds DC readout |
@@ -1271,13 +1274,15 @@ Every technology and milestone in `shared/techtree.lua` maps to an entry here.
 | `gw-newtonian-noise-subtraction-2` | Voyager | 2.33 | Second level |
 | `gw-km-filter-cavity` | Cosmic Explorer | 3.10 | None |
 | `gw-cosmic-explorer-vacuum` | Cosmic Explorer | 3.5 | None |
-| `gw-milestone-first-detection` | Prototype | M1.2, M2.3 | Split, because no prototype detected a wave |
+| `gw-milestone-prototype-lock`, `gw-milestone-strain-record` | Prototype | M1.1, M1.2 | Done |
+| `gw-milestone-first-detection` | Advanced LIGO | M2.3 | Moved to era 2 |
 | `gw-milestone-aligo` | Advanced LIGO | 2.29, M2.3 | Becomes a configuration and the first detection |
 | `gw-milestone-aplus` to `gw-milestone-voyager` | A+ to Voyager | M2.10 to M2.12 | None |
 | `gw-milestone-cosmic-explorer` | Cosmic Explorer | M3.1 | None |
 
 The PoC's A+, A#, and Voyager epochs fall in era 2, and its Cosmic Explorer epoch falls in era 3.
-Era 0 and the KAGRA track are new, as are 22 entries in era 1, 23 in era 2, and 8 in era 3.
+The other era 1 technologies carry their entry's number as `source` in `shared/techtree.lua`.
+Era 0 and the KAGRA track are still to be built, as are the 8 optional entries of era 1, 23 entries in era 2, and 8 in era 3.
 
 ## Cutting the tree
 
@@ -1317,7 +1322,7 @@ Some optional technologies merge into neighbours rather than disappearing.
 - **Initial LIGO range.** Confirm the S5 BNS range of 15 Mpc against Abbott et al. 2009 before it appears in game.
 - **KAGRA sources.** Find a primary source for the damage from the 2024 Noto earthquake in `K.15`. Check Kuroda et al. 1999, Akutsu et al. 2018, Hirose et al. 2014, Michimura et al. 2020, and Tomaru et al. 2004, which are cited from memory or from secondary listings.
 - **KAGRA range target.** `MK.2` asks a KAGRA-type detector for 10 Mpc, which KAGRA has not reached. Decide whether the track should reach tier 2 at all, and find KAGRA's design BNS range to set the ceiling.
-- **Strain data thresholds.** Calibrate the 10 Mpc and 300 Mpc thresholds with `just calibrate` once tier items exist.
+- **Strain data thresholds.** Calibrate the 300 Mpc threshold with `just calibrate` once the tier 3 item exists.
 
 ## References
 

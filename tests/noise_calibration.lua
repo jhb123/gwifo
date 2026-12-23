@@ -15,8 +15,8 @@ local function params_through(epoch)
 end
 
 local cases = {
-  {"Weiss demo, nothing researched", 0, {length = 27, stages = 1, pressure = 1e-8}},
-  {"Weiss, epoch 0 complete", 1, {length = 27, stages = 3, pressure = 1e-9}},
+  {"Kilometre tube, nothing researched", 0, {length = 27, stages = 1, pressure = 1e-8}},
+  {"Era 1 technology, 200 tiles", 1, {length = 200, stages = 3, pressure = 1e-9}},
   {"Advanced LIGO, 200 tiles", 2, {length = 200, stages = 4, pressure = 1e-9}},
   {"A+, 200 tiles", 3, {length = 200, stages = 4, pressure = 1e-9}},
   {"A#, 200 tiles", 4, {length = 200, stages = 4, pressure = 1e-9}},
@@ -36,8 +36,8 @@ for _, case in ipairs(cases) do
   for i, fr in ipairs(curve.freqs) do
     if math.abs(fr - 100) < 1 then i100 = i end
   end
-  -- CRAB_THRESHOLD in control.lua, with the noise at exactly 60.4 Hz as the game uses it.
-  local crab_seconds = 1.2e8 * N.total_at(N.CRAB_FREQ, p, c, curve.optics) ^ 2
+  -- With the noise at exactly 60.4 Hz as the game uses it.
+  local crab_seconds = N.CRAB_THRESHOLD * N.total_at(N.CRAB_FREQ, p, c, curve.optics) ^ 2
   results[#results + 1] = {case[1], r, term, f, curve.total[i100] * N.STRAIN_SCALE, curve.optics, crab_seconds}
 end
 local scale = 173 / results[3][2]

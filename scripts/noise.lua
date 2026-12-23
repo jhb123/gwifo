@@ -19,6 +19,10 @@ exactly the site-only curve.
 
 local N = {}
 
+-- The arm length in a configuration, c.length, is in kilometre-class tiles of this many
+-- metres, whatever the detector's own scale (shared/detectors.lua).
+N.LENGTH_UNIT_M = 20
+
 N.TERMS = {
   "shot", "radiation", "seismic", "newtonian", "suspension",
   "coating", "gas", "gas_damping", "frequency", "scatter", "env_seismic", "env_newtonian",
@@ -58,7 +62,7 @@ N.RANGE_SCALE = 0.002984     -- game range to Mpc: Advanced LIGO at 200 tiles gi
 -- is STRAIN_SCALE*20 m. The site's ground motion, 6e8/f^2 units, is then 3.1e-8/f^2
 -- m/sqrt(Hz): 3e-10 m/sqrt(Hz) at 10 Hz, a quiet surface site (Weiss 5.5 quotes
 -- 5e-9/f^2 for a deep mine and an order of magnitude more at the surface).
-N.METRES_PER_UNIT = N.STRAIN_SCALE * 20
+N.METRES_PER_UNIT = N.STRAIN_SCALE * N.LENGTH_UNIT_M
 N.SITE_GROUND = 6e8          -- site ground motion is SITE_GROUND/f^2 game units
 -- Newtonian coupling, test-mass displacement per ground displacement, times f^2.
 -- Rayleigh-wave gravity perturbations give x_m/x_g = 2 pi G rho gamma / (2 pi f)^2,
@@ -69,7 +73,9 @@ N.K_NN = 5 / N.SITE_GROUND
 N.WAVELENGTH_REF = 1.064e-6  -- m; scattered light is calibrated at the Nd:YAG wavelength
 -- The Crab pulsar (NP 0532) radiates at twice its 30.2 Hz rotation of 1972.
 N.CRAB_FREQ = 60.4
-local MIRROR_R = 0.995       -- delay-line mirror reflectivity, Weiss section 5.1
+-- Integrating 1/h^2 for this long detects it (game choice): ten minutes for a 4 km
+-- detector with the prototype era's technology.
+N.CRAB_THRESHOLD = 9e11
 local POLE_CONSTANT = 2.39e6 -- cavity pole (Hz) times arm tiles times optical gain:
                              -- 42 Hz for a 200-tile arm with finesse 446
 local BS_POWER_LIMIT = 500   -- W on the beam splitter without thermal compensation
@@ -79,7 +85,7 @@ local PI_POWER_LIMIT = 1e6   -- W in each arm without parametric instability dam
 local function optical_gain(p)
   if p.finesse > 0 then return 2 * p.finesse / math.pi end
   local b = p.passes
-  return b * math.exp(-b * (1 - MIRROR_R) / 2)
+  return b * math.exp(-b * (1 - p.mirror_r) / 2)
 end
 
 -- Derived optical quantities for a detector.
@@ -91,7 +97,10 @@ function N.optics(p, c)
   o.bs_power = p.laser_watts * c.laser_fraction * p.recycling
   if not p.tcs then o.bs_power = math.min(o.bs_power, BS_POWER_LIMIT) end
   o.arm_power = o.bs_power / 2 * o.gain
-  o.pole = POLE_CONSTANT / (c.length * o.gain)
+  -- Signal recycling (Meers, Phys. Rev. D 38, 2317, 1988) builds the signal up by a factor
+  -- and narrows the band by the same: the product of the two is fixed (Mizuno 1995).
+  o.signal_gain = p.rse and 1 or p.signal_recycling
+  o.pole = POLE_CONSTANT / (c.length * o.gain * o.signal_gain)
   o.pi_unstable = (not p.pi_damping) and o.arm_power > PI_POWER_LIMIT
   return o
 end
@@ -143,7 +152,7 @@ cross the beam in one period, is above 10 kHz.
 ]]
 function N.gas_phase(f, p, c)
   local gas = arm_gas(c)
-  local L = c.length * 2000                           -- cm: tiles of 20 m
+  local L = c.length * N.LENGTH_UNIT_M * 100          -- cm
   local lambda = (p.wavelength or N.WAVELENGTH_REF) * 100
   local b = p.finesse > 0 and 1 or math.max(1, p.passes)
   local k = 2 ^ 2.5 * math.pi ^ 1.25 / (math.sqrt(b) * lambda ^ 0.25 * L ^ 0.75)
@@ -199,9 +208,9 @@ function N.terms_at(f, p, c, o, i)
   local qe_power = math.max(1e-9, p.readout_eff * o.bs_power)
 
   -- Weiss 5.1: shot noise, dx^2 ~ 1 / (eta P b^2 e^{-b(1-R)}), rising above the cavity pole.
-  t.shot = 6.0 / (o.gain * math.sqrt(qe_power / 0.25)) * pole * sqz_shot
+  t.shot = 6.0 / (o.gain * o.signal_gain * math.sqrt(qe_power / 0.25)) * pole * sqz_shot
   -- Weiss 5.4: radiation-pressure noise, ~ sqrt(P_arm) / (m f^2).
-  t.radiation = 2e-4 * o.gain * math.sqrt(math.max(o.bs_power, 1e-9) / 0.5)
+  t.radiation = 2e-4 * o.gain * o.signal_gain * math.sqrt(math.max(o.bs_power, 1e-9) / 0.5)
     / (p.mass * f * f) / pole * sqz_rp
   -- Weiss 5.5: ground motion ~ 1/f^2, each suspension stage adds (f0/f)^2 with f0 = 1 Hz.
   local isolation = (1 / (f * f)) ^ c.stages

@@ -2,11 +2,21 @@
 Version: 0.2.0
 Date: 2026-12-22
   Features:
+    - The prototype era: a small interferometer built from 1x1 parts, with arms from 3 m, which is the first detector you can build. It has its own chambers, beam tube, laser, pumps, data box and art.
+    - Prototype technologies, from interferometric detection to the LIGO and Virgo proposals, which unlock the kilometre detector and reveal the rest of the tree.
+    - Two milestones for prototypes: holding lock for 10 minutes, and recording 100 units of basic strain data.
+    - Interferometers work together. They hear the same signals, and each one records more strain data for every partner that holds lock with it: up to 50% more for two, and 166% for ten. Distant and sensitive partners count for most. The status panel shows how the bonus is worked out.
+    - The /gw-demo-prototype command builds a complete prototype.
     - Pump chambers built in line with the beam tubes: turbo pumping stations, ion pumps, 80 K cryopumps, titanium sublimation pumps and getter pumps, each with its own research.
     - The vacuum follows hydrogen, water and air along the tubes, with pressure wells round each pump chamber. The residual-gas noise comes from LIGO's own formula, and gas in the test-mass chambers adds gas-damping noise.
     - Bakeout and low-hydrogen stainless steel research.
     - Labs have a noise profile of their own while researching: a storm of electric arcs, with thunder and Schumann resonances.
   Changes:
+    - The laser must touch the vertex chamber opposite an arm and in line with it, instead of standing within 3 tiles of it. Move any laser that does not.
+    - Strain data is now two items. A locked detector with a range below 10 Mpc records basic strain data steadily and detects nothing; one with a longer range gives intermediate strain data with each detection. Strain data you already have becomes intermediate.
+    - Fabry-Perot arm cavities and power recycling are prototype technologies with smaller effects, and Advanced LIGO's own cavities are a new technology. The high-power laser is now the Nd:YAG ring laser. Research that you have done keeps its effect.
+    - The thermal and radiation-pressure lines of the noise curve appear once you research the theory behind them.
     - The vacuum pump that sat beside the tubes is replaced by the turbo pumping station. Vacuum pumps already built are removed, and their items become turbo pumping stations: rebuild them in line with the tubes.
+    - A signal that several detectors hear counts as one detection.
   Bugfixes:
     - Beam tubes can no longer be built into corners or T-junctions.

@@ -21,7 +21,7 @@ local function params_through(epoch)
 end
 
 local detectors = {
-  {"Weiss, epoch 0 complete, 27 tiles", 1, 27, 3, 1e-9},
+  {"Era 1 technology, 27 tiles", 1, 27, 3, 1e-9},
   {"Advanced LIGO, 200 tiles", 2, 200, 4, 1e-9},
   {"A#, 200 tiles", 4, 200, 4, 1e-9},
 }

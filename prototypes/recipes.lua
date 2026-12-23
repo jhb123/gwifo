@@ -26,5 +26,13 @@ data:extend({
   recipe("gw-seismic-isolation-stack", {item("steel-plate", 10), item("iron-gear-wheel", 10)}, 5),
   recipe("gw-beam-splitter", {item("electronic-circuit", 2), item("copper-plate", 5)}, 4),
   recipe("gw-test-mass", {item("steel-plate", 10), item("copper-plate", 5)}, 4),
+  -- The prototype detector, from red and green science materials (a game choice).
+  recipe("gw-prototype-beam-tube", {item("pipe", 1), item("iron-plate", 1)}, 0.5),
+  recipe("gw-prototype-turbo-pump", {item("engine-unit", 1), item("electronic-circuit", 3), item("pipe", 2)}, 3),
+  recipe("gw-prototype-ion-pump", {item("steel-plate", 2), item("copper-cable", 10), item("electronic-circuit", 3)}, 3),
+  recipe("gw-prototype-laser", {item("electronic-circuit", 5), item("copper-cable", 10), item("iron-plate", 5)}, 5),
+  recipe("gw-prototype-vertex-chamber", {item("steel-plate", 4), item("pipe", 4)}, 3),
+  recipe("gw-prototype-end-chamber", {item("steel-plate", 3), item("pipe", 2)}, 3),
+  recipe("gw-prototype-data-box", {item("iron-chest", 1), item("electronic-circuit", 5)}, 2),
   recipe("gw-photodetector", {item("electronic-circuit", 10), item("copper-cable", 10)}, 4),
 })

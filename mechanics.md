@@ -71,7 +71,7 @@ Three sequences of milestones run through the interferometer strand.
 
 [techtree.md](techtree.md) lists 109 technologies, each marked "Keep", "Optional", or "Cut first", so that the tree can be cut to size.
 
-**Status.** `shared/techtree.lua` holds 31 technologies and 6 milestones, which [techtree.md](techtree.md#mapping-to-the-current-tree) maps to the new tree.
+**Status.** `shared/techtree.lua` holds 52 technologies and 8 milestones. The 22 entries of era 1 marked "Keep" are done, and the rest are the PoC's, which [techtree.md](techtree.md#mapping-to-the-current-tree) maps to the new tree.
 
 **Open questions.**
 - The final number of technologies.
@@ -89,7 +89,7 @@ After that the player sees the whole road ahead and can plan for it, while prere
 
 The reveals use Factorio's `research_trigger`, of types `craft-item` and `scripted`, and the `enabled` and `visible_when_disabled` flags of each technology.
 
-**Status.** Not built. The PoC already uses scripted research triggers for its milestones.
+**Status.** The third step is built: researching the LIGO and Virgo proposals reveals the rest of the tree. There is no prologue yet, so era 1 shows from the start and opens with ordinary science.
 
 ### Parallel track: KAGRA
 
@@ -107,12 +107,14 @@ A detector is a facility the player builds from separate parts, which are a lase
 Each detector is independent of each other and can be named.
 Each part sets one or more terms of the noise curve, so that upgrading a part shows up as a change in a specific term.
 
-- **Prototype arms.** A prototype arm can be any length, but it works best at a few tiles and gets worse as it grows. The penalty comes from the vacuum model rather than from a rule, because a tube pumped only from its ends has a peak pressure that grows with the square of its length. Kilometre beam tubes, with pumps along their length, remove it.
+- **Prototype arms.** A prototype arm can be any length from 3 tiles. A longer arm is more sensitive but slower to pump down: 10 m locks in two minutes, 40 m in eleven, 100 m in hours, and 150 m never. The limit comes from the vacuum model rather than from a rule, because water enters through the rubber seals along the whole tube and the pumps sit only at its ends. Kilometre beam tubes, welded and pumped along their length, remove it.
+- **What holds a prototype back.** A prototype shares its upgrades with the kilometre detector, but its parts limit what they can do: small mirrors, a tube that cannot be baked, three isolation stages, and a table-top laser. Its range stays below 6 Mpc whatever the player researches.
+- **Laser.** The laser must touch the main or vertex chamber on the side opposite an arm, in line with the beam, because its light goes through the beam splitter and straight down that arm. The data box can stand up to 3 tiles away.
 - **Detector types.** A detector built at the surface at room temperature follows the LIGO line. A detector built in tunnels with cryostats and Type-A towers is KAGRA-type. Both count towards the network.
 - **Upgrades in place.** From era 2, new hardware goes into existing facilities. For example, a filter cavity is a second, shorter beam tube of 15 tiles beside the vertex.
 - **Data box.** Each era has its own data box. The era 1 box resembles a laboratory signal analyser.
 
-**Status.** The PoC has `gw-beam-tube`, pump chambers, `gw-laser`, `gw-vertex-chamber`, `gw-end-station`, and `gw-data-recorder`, which the player places, and `gw-seismic-isolation-stack`, `gw-beam-splitter`, `gw-test-mass`, and `gw-photodetector`, which go inside the chambers. A detector locks when it has two perpendicular arms of at least 8 tubes and its vacuum is below 1e-6 Torr.
+**Status.** `shared/detectors.lua` describes two classes of detector. The prototype has 1 by 1 parts of its own, including its data box, and locks with two perpendicular arms of at least 3 tubes. For the kilometre detector, the PoC has `gw-beam-tube`, pump chambers, `gw-laser`, `gw-vertex-chamber`, `gw-end-station`, and `gw-data-recorder`, which the player places, and `gw-seismic-isolation-stack`, `gw-beam-splitter`, `gw-test-mass`, and `gw-photodetector`, which go inside the chambers. It locks when it has two perpendicular arms of at least 8 tubes and its vacuum is below 1e-6 Torr.
 
 **Open questions.**
 - Scale of components.
@@ -157,22 +159,23 @@ The figure of merit is the binary neutron star (BNS) range, the distance at whic
 
 Detectors produce strain data, which is the mod's science pack and the link to base-game research.
 It comes in three tiers, and the sensitivity of the detector that produced it sets the tier, not the point in the tech tree at which the detector became buildable.
+A detector produces only one tier at a time, so a good kilometre detector makes no basic data, while a poor one makes nothing else.
 
 | Tier | Produced when | Pays for |
 | --- | --- | --- |
-| 1 | A Weber bar runs, or any detector holds lock | Era 1, and era 2 entry technologies |
-| 2 | A detection by a detector with a BNS range of at least 10 Mpc | Era 2 up to the A+ upgrade |
+| 1 Basic | A Weber bar runs, or a detector with a BNS range below 10 Mpc holds lock | Era 1, and the era 2 technologies that lead to the first detection |
+| 2 Intermediate | A detection by a detector with a BNS range of at least 10 Mpc | Era 2 up to the A+ upgrade |
 | 3 | A detection by a detector with a BNS range of at least 300 Mpc | The A# and Voyager upgrades, and era 3 |
 
 Each era's entry technologies cost the tier below, so the player can start an era with the detector from the era before.
 Tier 1 strain data unlocks only science.
 Strain data goes to Factorio's labs, and labs from other mods accept it.
 
-**Status.** The PoC writes one item, `gw-strain-data`, into the data recorder at each detection.
+**Status.** Tiers 1 and 2 are built (`shared/strain_data.lua`). Basic data arrives steadily, 1 to 14 a minute depending on the range, and a detector below 10 Mpc detects nothing. The A# upgrades and later cost intermediate data until tier 3 exists.
 
 **Open questions.**
 - How strain data connects to base-game technologies beyond the lab rewards, for example as an ingredient in some vanilla research.
-- The two thresholds, which `just calibrate` must check.
+- The 300 Mpc threshold. `just calibrate-prototype` and `just check-tree` check the 10 Mpc one.
 
 ## Detections
 
@@ -201,7 +204,7 @@ In era 3 detections arrive in large numbers, and the player collects them for th
 The detection rates come from the third-generation design studies, through the same Poisson model as era 2.
 Signals not yet detected by real instruments, such as a galactic supernova, a continuous wave from a known pulsar, or a primordial background, appear only as upper limits.
 
-**Status.** Arrivals, the SNR distribution, and the BNS range exist in the PoC. Milestones complete themselves when a locked detector reaches a range.
+**Status.** Arrivals, the SNR distribution, and the BNS range exist in the PoC. All detectors share one stream of signals. Milestones complete themselves when a locked detector reaches a range.
 
 **Open questions.**
 - Whether the game fixes one rate in each interval or draws one at the start of each game.
@@ -213,14 +216,17 @@ Detectors work together passively, so that the player gains from building severa
 
 - **Same sky.** Each detector checks every signal against its own sensitivity, so detectors share detections.
 - **Network bonus.** A bonus grows with the number of locked detectors, with diminishing returns, so that two are worth building and more than ten add nothing. The game checks it live.
+  Each doubling of the network adds 50% to the strain data of every detector in it. The bonus comes on top of the data that each detector records for itself.
+- **Sensitivity.** A partner less sensitive than a detector counts for that detector in proportion to its range, because both have to hear an event. A row of prototypes adds nothing to a kilometre detector, but gains from having one as a partner.
 - **Separation.** Detectors far apart earn more, because separation is what locates a source on the sky. A triangle detector counts as two.
 - **Locked only.** A detector counts only while it holds lock, at its current sensitivity.
 - **Explained.** The metrics page shows how the bonus is computed.
 
-**Status.** Not built.
+**Status.** Built (`shared/network.lua`). A detector's network size is 1 plus the credit of its nine best partners, where credit is separation times sensitivity. Separation counts for 25% on the same site and rises to 100% at 1000 tiles, beyond which no machine or train is heard by both. Two equal, distant detectors get 50% each, three 79%, and ten 166%. There is no triangle detector to count as two yet, and the naming of detectors is not built.
 
 **Open questions.**
-- The shape of the bonus curve.
+- Whether 50% for each doubling is the right size, which playtesting will settle.
+- Whether two detectors of different range, both above about 25 Mpc, should hear a signal at different loudness. The cap of one detection a second makes them equal.
 - Whether a localised event reveals an area of the map, which would tie the network into exploration.
 
 ## Metrics pages
@@ -232,7 +238,7 @@ Each detector has its own metrics.
 - **BNS range.** The most important number in the field, with an explainer on why. A neutron star's equation of state joins nuclear physics, quantum physics, electrodynamics, thermodynamics, astrophysics, and cosmology, and binary mergers are the only laboratory that reaches it.
 - **Network.** The multi-detector bonus and how it is computed.
 
-**Status.** The status panel shows the noise curve and the range.
+**Status.** The status panel shows the noise curve, the range, and the network bonus with each partner's part in it.
 
 **Open questions.**
 - Whether the metrics page belongs to each detector or to the network.

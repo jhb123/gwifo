@@ -71,8 +71,9 @@ end
 
 local function log10(x) return math.log(x, 10) end
 
--- Draw (or redraw) the plot for one vertex from a curve made by noise.curve.
-function P.draw(unit, curve)
+-- Draw (or redraw) the plot for one vertex from a curve made by noise.curve. hidden: a set
+-- of terms to leave out (they still count in the total), or nil.
+function P.draw(unit, curve, hidden)
   P.clear(unit)
   local s = surface()
   local o = slot_origin(unit)
@@ -140,7 +141,9 @@ function P.draw(unit, curve)
       end
     end
   end
-  for _, k in ipairs(N.TERMS) do polyline(curve.terms[k], N.COLORS[k], 2) end
+  for _, k in ipairs(N.TERMS) do
+    if not (hidden and hidden[k]) then polyline(curve.terms[k], N.COLORS[k], 2) end
+  end
   polyline(curve.total, N.COLORS.total, 3)
 end
 
@@ -158,8 +161,8 @@ function P.profile_camera_target(unit)
 end
 
 --[[
-Draw the pressure along the vacuum envelope. profile: {x = {km from the vertex, one
-arm negative}, h2, h2o, n2, total = {Torr per cell}, pumps = {km of each pump},
+Draw the pressure along the vacuum envelope. profile: {x = {distance from the vertex, one
+arm negative}, unit = "km" or "m", h2, h2o, n2, total = {Torr per cell}, pumps = {x of each pump},
 limit = Torr, the lock requirement}.
 ]]
 function P.draw_profile(unit, profile)
@@ -226,7 +229,7 @@ function P.draw_profile(unit, profile)
   add(rendering.draw_text{surface = s, color = label, scale = 0.9, alignment = "center",
     text = "Pressure along the arms", target = {o.x + W / 2, o.y - 0.7}})
   add(rendering.draw_text{surface = s, color = label, scale = 0.85, alignment = "center",
-    text = "Distance from the vertex [km]", target = {o.x + W / 2, o.y + H + 0.75}})
+    text = "Distance from the vertex [" .. (profile.unit or "km") .. "]", target = {o.x + W / 2, o.y + H + 0.75}})
   add(rendering.draw_text{surface = s, color = label, scale = 0.85, alignment = "center", orientation = 0.75,
     text = "Pressure [Torr]", target = {o.x - LEFT + 0.15, o.y + H / 2}})
   for _, k in ipairs({"h2", "h2o", "n2", "total"}) do
@@ -242,7 +245,7 @@ end
 
 P.MARK_COLOUR = {1, 0.75, 0.2}
 
--- A vertical line on a vertex's pressure profile at x km, seen only by one player:
+-- A vertical line on a vertex's pressure profile at x, seen only by one player:
 -- where the pump chamber or tube section that player has open sits. Replaces that
 -- player's previous marker.
 function P.draw_profile_mark(unit, player, x)
