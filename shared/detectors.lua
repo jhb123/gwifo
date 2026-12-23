@@ -15,6 +15,11 @@ Pure data, shared by the control stage and the calibration scripts.
   permeation_per_tile  water coming through rubber seals, Torr L/s, or nil
   limits            the best value of a technology parameter that the class's parts can
                     use (shared/techtree.lua limit_params), or nil
+  free_stages       isolation stages the bare suspension gives, before any stack
+  detects           whether it can detect gravitational waves
+  lamps             whether status lamps are drawn along the arms
+  unit              what the pressure profile measures distance in, "km" or "m"
+  text              suffix of the messages worded for this class, or ""
   chamber_pumps     pumps that stand beside the chambers, or nil if they go in line
   pump_tee          volume and wall area of a pump chamber's tile, relative to a tube's
   chamber_volume    L
@@ -32,7 +37,8 @@ D.classes = {
   km = {
     vertex = "gw-vertex-chamber", end_station = "gw-end-station", tube = "gw-beam-tube",
     laser = "gw-laser", recorder = "gw-data-recorder",
-    metres_per_tile = 20,
+    metres_per_tile = 20, unit = "km", text = "",
+    free_stages = 0, detects = true, lamps = true,
     min_arm = 8,
     max_arm = 2000,          -- 40 km: Cosmic Explorer
     default_arm = 24,
@@ -60,7 +66,9 @@ D.classes = {
     vertex = "gw-prototype-vertex-chamber", end_station = "gw-prototype-end-chamber",
     tube = "gw-prototype-beam-tube", laser = "gw-prototype-laser",
     recorder = "gw-prototype-data-box",
-    metres_per_tile = 1,
+    metres_per_tile = 1, unit = "m", text = "-prototype",
+    free_stages = 1,         -- the pendulum
+    detects = false, lamps = false,
     min_arm = 3,
     max_arm = 2000,          -- the vacuum gives out long before this
     default_arm = 10,

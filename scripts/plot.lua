@@ -158,8 +158,8 @@ function P.profile_camera_target(unit)
 end
 
 --[[
-Draw the pressure along the vacuum envelope. profile: {x = {km from the vertex, one
-arm negative}, h2, h2o, n2, total = {Torr per cell}, pumps = {km of each pump},
+Draw the pressure along the vacuum envelope. profile: {x = {distance from the vertex, one
+arm negative}, unit = "km" or "m", h2, h2o, n2, total = {Torr per cell}, pumps = {x of each pump},
 limit = Torr, the lock requirement}.
 ]]
 function P.draw_profile(unit, profile)
@@ -226,7 +226,7 @@ function P.draw_profile(unit, profile)
   add(rendering.draw_text{surface = s, color = label, scale = 0.9, alignment = "center",
     text = "Pressure along the arms", target = {o.x + W / 2, o.y - 0.7}})
   add(rendering.draw_text{surface = s, color = label, scale = 0.85, alignment = "center",
-    text = "Distance from the vertex [km]", target = {o.x + W / 2, o.y + H + 0.75}})
+    text = "Distance from the vertex [" .. (profile.unit or "km") .. "]", target = {o.x + W / 2, o.y + H + 0.75}})
   add(rendering.draw_text{surface = s, color = label, scale = 0.85, alignment = "center", orientation = 0.75,
     text = "Pressure [Torr]", target = {o.x - LEFT + 0.15, o.y + H / 2}})
   for _, k in ipairs({"h2", "h2o", "n2", "total"}) do
@@ -242,7 +242,7 @@ end
 
 P.MARK_COLOUR = {1, 0.75, 0.2}
 
--- A vertical line on a vertex's pressure profile at x km, seen only by one player:
+-- A vertical line on a vertex's pressure profile at x, seen only by one player:
 -- where the pump chamber or tube section that player has open sits. Replaces that
 -- player's previous marker.
 function P.draw_profile_mark(unit, player, x)

@@ -46,7 +46,7 @@ local IS_TYPE = {}
 for _, t in ipairs(E.TYPES) do IS_TYPE[t] = true end
 -- Sources of other types, by name: the mod's own turbo pumping stations, which LIGO
 -- runs only to pump down because they shake the ground.
-E.NAMED = {["gw-pump-turbo"] = "turbo-pump"}
+E.NAMED = {["gw-pump-turbo"] = "turbo-pump", ["gw-prototype-turbo-pump"] = "bench-turbo"}
 
 -- Rocket launch sequence: how hard the engines push the ground in each phase.
 local LAUNCH_LEVEL
@@ -149,7 +149,7 @@ local function sample(rec)
       act = act * surface.count_entities_filtered{type = "unit-spawner", position = e.position,
                                                   radius = E.CHORUS_RADIUS}
     end
-  elseif kind == "turbo-pump" then
+  elseif kind == "turbo-pump" or kind == "bench-turbo" then
     -- Spinning whenever it has power.
     local cap = e.electric_buffer_size
     act = (cap and cap > 0 and e.energy / cap > 0.5) and 1 or 0

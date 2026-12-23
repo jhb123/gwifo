@@ -115,6 +115,16 @@ test-factory: _factorio (_sandbox "factory")
     @grep -oh "GWTEST.*" "{{build}}/factory/bench.log" "{{build}}/factory/write/factorio-current.log" | awk '!seen[$0]++'
     @grep -q "GWTEST PASS" "{{build}}/factory/bench.log" "{{build}}/factory/write/factorio-current.log"
 
+# Run the headless prototype test: L-shape rules, pumping down from air, lock, and no detections
+test-prototype: _factorio (_sandbox "prototype")
+    @rm -f "{{build}}/prototype/test.zip"
+    @"{{factorio_bin}}" -c "{{build}}/prototype/config.ini" --mod-directory "{{build}}/prototype/mods" --create "{{build}}/prototype/test.zip" > "{{build}}/prototype/create.log" 2>&1 \
+        || { grep -A4 -i "error" "{{build}}/prototype/create.log"; exit 1; }
+    @"{{factorio_bin}}" -c "{{build}}/prototype/config.ini" --mod-directory "{{build}}/prototype/mods" --benchmark "{{build}}/prototype/test.zip" --benchmark-ticks 45000 > "{{build}}/prototype/bench.log" 2>&1 \
+        || { grep -A4 -i "error" "{{build}}/prototype/bench.log" "{{build}}/prototype/write/factorio-current.log"; exit 1; }
+    @grep -oh "GWTEST.*" "{{build}}/prototype/bench.log" "{{build}}/prototype/write/factorio-current.log" | awk '!seen[$0]++'
+    @grep -q "GWTEST PASS" "{{build}}/prototype/bench.log" "{{build}}/prototype/write/factorio-current.log"
+
 # Run the demo-factory test with graphics and save screenshots to .build/factory/write/script-output/gwifo-factory
 screenshots-factory: test-factory
     @"{{just_executable()}}" _graphics "{{build}}/factory" 7500 gwifo-factory
@@ -277,6 +287,9 @@ _sandbox variant="":
     elif [ "{{variant}}" = "factory" ]; then
         dir="{{build}}/factory"
         harness="gwifo-test-factory"
+    elif [ "{{variant}}" = "prototype" ]; then
+        dir="{{build}}/prototype"
+        harness="gwifo-test-prototype"
     fi
     mkdir -p "$dir/mods" "$dir/write"
     printf '[path]\nread-data={{read_data}}\nwrite-data=%s\n' "$dir/write" > "$dir/config.ini"
