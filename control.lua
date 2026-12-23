@@ -879,37 +879,15 @@ local function add_pem(frame, line, v, ev)
   for i, caption in ipairs(rows) do line(frame, caption, i == 1 and "default-bold" or nil) end
 end
 
--- The detector's network: who observes with it, and how its bonus is worked out. Returns
--- the panel's captions, title first.
-local PARTNER_LINES = Network.MAX_SIZE - 1
+-- The detector's network bonus, as the panel's one line about the network. A detector
+-- out of lock has no network, and so no bonus.
 local function network_rows(v)
-  local net = v.network
-  if not net then return {{"gw.net-title", 0}, {"gw.net-unlocked"}} end
-  local rows = {{"gw.net-title", #net.partners + 1}}
-  local function pct(x) return string.format("%.0f", 100 * x) end
-  if #net.partners == 0 then
-    rows[2] = {"gw.net-alone", pct(Network.DOUBLING_BONUS), Network.FULL_SEPARATION}
-    return rows
-  end
-  rows[2] = {"gw.net-bonus", pct(net.bonus)}
-  for i, p in ipairs(net.partners) do
-    if i > PARTNER_LINES then
-      rows[#rows + 1] = {"gw.net-more", #net.partners - PARTNER_LINES}
-      break
-    end
-    rows[#rows + 1] = {"gw.net-partner", p.entity.valid and gps(p.entity) or "",
-      p.distance and {"gw.net-distance", string.format("%.0f", p.distance)} or {"gw.net-elsewhere"},
-      pct(p.separation), pct(p.sensitivity), string.format("%.2f", p.credit)}
-  end
-  rows[#rows + 1] = {"gw.net-size", string.format("%.2f", net.size), Network.MAX_SIZE,
-                     pct(Network.DOUBLING_BONUS)}
-  rows[#rows + 1] = {"gw.net-why", Network.FULL_SEPARATION}
-  return rows
+  local bonus = v.network and v.network.bonus or 0
+  return {{"gw.net-bonus", string.format("%.0f", 100 * bonus)}}
 end
 
 local function add_network(frame, line, v)
-  frame.add{type = "line"}
-  for i, caption in ipairs(network_rows(v)) do line(frame, caption, i == 1 and "default-bold" or nil) end
+  for _, caption in ipairs(network_rows(v)) do line(frame, caption) end
 end
 
 local function fmt_p(x) return string.format("%.1e", x) end
@@ -924,74 +902,8 @@ local function pump_status(pm)
   return "waiting"
 end
 
--- How many of an arm's pump chambers are in each state.
-local function pump_summary(ev, dir)
-  local counts = {}
-  for _, pm in pairs(ev.vacuum and ev.vacuum.pumps or {}) do
-    if pm.e.valid then
-      local d = pm.dir
-      if d == dir then
-        local key = pm.e.name
-        counts[key] = counts[key] or {n = 0, running = 0, regen = 0}
-        local c = counts[key]
-        c.n = c.n + 1
-        if pm.ps.regen and pm.ps.regen > 0 then c.regen = c.regen + 1
-        elseif pm.powered then c.running = c.running + 1 end
-      end
-    end
-  end
-  return counts
-end
-
 -- The vacuum: per arm, the mean pressure of each gas along the beam and the pumps;
 -- the test-mass chambers; and the pressure profile along the whole envelope.
-local function add_vacuum(player, frame, line, v, ev)
-  if not ev.vacuum then return end
-  line(frame, {"gw.vacuum-title"}, "default-bold")
-  for _, arm in ipairs(ev.arms or {}) do
-    local a = arm.vac
-    if a then
-      line(frame, {"gw.arm-line", DIR_NAMES[arm.dir], arm.length, fmt_p(Vac.sum(a.column)),
-                   fmt_p(a.column.h2), fmt_p(a.column.h2o), fmt_p(a.column.n2)})
-      for _, name in ipairs(Vac.PUMP_ORDER) do
-        local c = pump_summary(ev, arm.dir)[name]
-        if c then
-          line(frame, {"gw.pump-line", c.n, {"entity-name." .. name}, c.running, c.regen})
-        end
-      end
-    end
-  end
-  local ch = ev.vacuum.chamber
-  line(frame, {"gw.chamber-line", fmt_p(Vac.sum(ch)), fmt_p(ch.h2), fmt_p(ch.h2o), fmt_p(ch.n2)})
-  -- A prototype's pumps, over all its chambers.
-  local bench = {}
-  for _, pm in pairs(ev.vacuum.pumps) do
-    if pm.e.valid and Vac.PUMPS[pm.e.name].bench then
-      local c = bench[pm.e.name] or {n = 0, running = 0}
-      bench[pm.e.name] = c
-      c.n = c.n + 1
-      if pump_status(pm) == "pumping" then c.running = c.running + 1 end
-    end
-  end
-  for _, name in ipairs(Vac.BENCH_PUMP_ORDER) do
-    local c = bench[name]
-    if c then line(frame, {"gw.pump-line", c.n, {"entity-name." .. name}, c.running, 0}) end
-  end
-  local prof = vacuum_profile(v)
-  if prof and #prof.x > 1 then
-    Plot.draw_profile(v.unit, prof)
-    local surface_index, position = Plot.profile_camera_target(v.unit)
-    local cam = frame.add{type = "camera", surface_index = surface_index, position = position,
-                          zoom = Plot.CAMERA_ZOOM * player.display_scale}
-    cam.style.width = Plot.CAMERA_WIDTH
-    cam.style.height = Plot.CAMERA_HEIGHT
-    local legend = frame.add{type = "table", column_count = 4}
-    for _, k in ipairs({"h2", "h2o", "n2", "total"}) do
-      line(legend, {"gw.gas-" .. k}, nil, Plot.GAS_COLOURS[k])
-    end
-  end
-end
-
 local function build_panel(player, frame, v)
   frame.clear()
   local ev = v.last
@@ -1058,7 +970,6 @@ local function build_panel(player, frame, v)
   add_network(frame, line, v)
 
   frame.add{type = "line"}
-  add_vacuum(player, frame, line, v, ev)
   local index = v.entity.force.index
   line(frame, {"gw.total-line", storage.detections_by_force[index] or 0,
                storage.coincidences_by_force and storage.coincidences_by_force[index] or 0, v.detections or 0})
@@ -1796,6 +1707,8 @@ script.on_nth_tick(UPDATE_TICKS, update)
 script.on_event(defines.events.on_gui_opened, function(event)
   local e = event.entity
   if is_vertex(e) then
+    -- A /gw-gallery chamber is no detector, so it gets no status panel.
+    if Gallery.is_gallery(e) then return end
     register_vertex(e)
     open_panel(game.get_player(event.player_index), e)
   elseif vacuum_panel_target(e) then
