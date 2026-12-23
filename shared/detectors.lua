@@ -12,6 +12,10 @@ Pure data, shared by the control stage and the calibration scripts.
   default_arm       arm length of a demo or a kit when none is given
   tube_diameter     m
   leak_per_tile     air leaking in, Torr L/s
+  permeation_per_tile  water coming through rubber seals, Torr L/s, or nil
+  limits            the best value of a technology parameter that the class's parts can
+                    use (shared/techtree.lua limit_params), or nil
+  chamber_pumps     pumps that stand beside the chambers, or nil if they go in line
   pump_tee          volume and wall area of a pump chamber's tile, relative to a tube's
   chamber_volume    L
   chamber_area      gas-emitting surface in a chamber, cm^2
@@ -41,6 +45,17 @@ D.classes = {
   -- Laboratory prototypes: hand-built, 1x1 parts. The real ones had arms of 1.5 m (MIT)
   -- to 40 m (Caltech), so a tile is 1 m, the factory's own scale. The tube's width, and
   -- the chamber's volume and gas-emitting surface, are game choices.
+  --
+  -- Two things keep a prototype from rivalling a kilometre detector, however long it is.
+  -- 1. Its tube is bolted together with rubber O-rings, one a metre. Atmospheric water
+  --    permeates about 1e-7 mbar L/s through a Viton ring 6 cm across (Chiggiato,
+  --    "Outgassing properties of vacuum materials for particle accelerators",
+  --    arXiv:2006.07124, section 6.2): 4e-9 Torr L/s per cm of seal, for ever. Air is
+  --    taken as a tenth of that (game choice). A tube pumped only from its ends then has
+  --    a pressure that grows with the square of its length, whatever the pumps. The same
+  --    source limits a Viton seal to about 150 C, so the 200 C bake is not for it.
+  -- 2. Its small chambers hold only small mirrors (1.6 kg, a game choice), on simple
+  --    suspensions, without active platforms. Gas and light push a light mirror about.
   prototype = {
     vertex = "gw-prototype-vertex-chamber", end_station = "gw-prototype-end-chamber",
     tube = "gw-prototype-beam-tube", laser = "gw-prototype-laser",
@@ -50,7 +65,11 @@ D.classes = {
     max_arm = 2000,          -- the vacuum gives out long before this
     default_arm = 10,
     tube_diameter = 0.1,
-    leak_per_tile = 0,
+    leak_per_tile = 4e-10 * math.pi * 10,
+    permeation_per_tile = 4e-9 * math.pi * 10,
+    limits = {mass = 1.6, max_stages = 3, susp = 0.3, ground = 1, temperature = 300,
+              laser_watts = 5, uhv = false, neg_coating = false},
+    chamber_pumps = {"gw-prototype-turbo-pump", "gw-prototype-ion-pump"},
     pump_tee = 1,
     chamber_volume = 300,
     chamber_area = 3e4,

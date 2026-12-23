@@ -58,7 +58,7 @@ V.ATMOSPHERE = 760
 --   tube_volume, tube_area        L and cm^2; pump_volume and pump_area likewise for a
 --                                 pump chamber's tile, the tube plus its pump tee
 --   chamber_volume, chamber_area  a test-mass chamber
---   leak                          air, Torr L/s
+--   leak, permeation              air and water that come in through the seals, Torr L/s
 --   c_mol    molecular-flow conductance of one tile, L/s by gas: (pi/12) vbar d^3 / l
 --   c_visc   viscous (Poiseuille) conductance of one tile per Torr of mean pressure,
 --            L/s/Torr: pi d^4 p / (128 eta l), eta = 1.81e-5 Pa s for air
@@ -70,6 +70,7 @@ function V.geometry(class)
     chamber_volume = class.chamber_volume,
     chamber_area = class.chamber_area,
     leak = class.leak_per_tile,
+    permeation = class.permeation_per_tile or 0,
     c_mol = {},
     c_visc = math.pi * d ^ 4 / (128 * 1.81e-5 * l) * 133.322 * 1000,
   }
@@ -163,8 +164,19 @@ V.PUMPS = {
     cap = {surf = 20, h2 = 2000}, regen_h = 1, kw = 5, regen_kw = 500, passive = true,
     activate = true,
   },
+  -- The prototype's pumps stand beside its chambers instead (`bench`). A small turbo
+  -- station and a small ion pump, about 100 L/s each: catalogue sizes for a laboratory
+  -- chamber (game choice).
+  ["gw-prototype-turbo-pump"] = {
+    rough = 20, mol = {h2 = 80, h2o = 100, n2 = 100}, ult = {h2 = 2e-10},
+    kw = 2, noisy = true, bench = true,
+  },
+  ["gw-prototype-ion-pump"] = {
+    start = 1e-5, trip = 1e-4, mol = {h2 = 150, h2o = 100, n2 = 100}, kw = 1, bench = true,
+  },
 }
 V.PUMP_ORDER = {"gw-pump-turbo", "gw-pump-ion", "gw-pump-cryo", "gw-pump-tsp", "gw-pump-neg"}
+V.BENCH_PUMP_ORDER = {"gw-prototype-turbo-pump", "gw-prototype-ion-pump"}
 V.REGEN_BELOW = 0.2   -- regenerate when a saturating gas's speed falls below this fraction
 
 -- NEG-coated tube walls (TiZrV, Benvenuti et al., Vacuum 53, 219, 1999, as in CERN's
@@ -291,7 +303,7 @@ function V.outgassing(cell, area, geom, opts)
   if opts.bakeout and t > V.BAKE_HOURS then t_water = t + V.BAKE_EQUIVALENT_HOURS end
   return {
     h2 = area * (opts.q_h2 or V.Q_H2_STANDARD) / math.sqrt(t),
-    h2o = area * V.Q_H2O / t_water,
+    h2o = area * V.Q_H2O / t_water + geom.permeation * area / geom.tube_area,
     n2 = geom.leak * area / geom.tube_area,
   }
 end

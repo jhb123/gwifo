@@ -146,6 +146,10 @@ screenshots: check
 calibrate: _lua
     @"{{lua}}" "{{root}}/tests/noise_calibration.lua" "{{root}}"
 
+# Print the prototype's pump-down and range against arm length, and check it stays below 10 Mpc (needs lua)
+calibrate-prototype: _lua
+    @"{{lua}}" "{{root}}/tests/prototype_calibration.lua" "{{root}}"
+
 # Print the beam-tube vacuum model's pump-down and pressures against the LIGO proposal (needs lua)
 calibrate-vacuum: _lua
     @"{{lua}}" "{{root}}/tests/vacuum_calibration.lua" "{{root}}"

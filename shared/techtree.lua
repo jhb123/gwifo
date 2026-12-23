@@ -269,4 +269,16 @@ function M.detector_params(is_researched)
   return p
 end
 
+-- What a detector class's parts can make of those parameters. limits holds the best
+-- value of each that they can use; a false limit switches a feature off.
+function M.limit_params(p, limits)
+  for k, v in pairs(limits or {}) do
+    local rule = M.BETTER[k]
+    if rule == "max" then p[k] = math.min(p[k], v)
+    elseif rule == "min" then p[k] = math.max(p[k], v)
+    else p[k] = p[k] and v end
+  end
+  return p
+end
+
 return M
