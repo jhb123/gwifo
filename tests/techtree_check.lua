@@ -95,6 +95,35 @@ for i, e in ipairs(totals) do
   print(string.format("      epoch %d (%s): %d technologies, %d basic, %d intermediate strain data", i, T.epochs[i].key,
     e.n, e.basic, e.intermediate))
 end
+-- Pacing: one 10 m prototype pays for era 1 by itself, always buying the cheapest
+-- technology it can, and getting better as it does. Laboratory time is not counted.
+do
+  local done, now, order = {}, 0, {}
+  local function range()
+    local p = T.limit_params(T.detector_params(function(name) return done[name] end), class.limits)
+    return N.range(N.curve(p, {length = 11 * class.metres_per_tile / N.LENGTH_UNIT_M, stages = p.max_stages,
+      pressure = 3.4e-8, mismatch = 0, laser_fraction = 1}))
+  end
+  for _, t in ipairs(T.techs) do if t.data == false then done[t.name] = true end end
+  while true do
+    local best
+    for _, t in ipairs(T.techs) do
+      if t.epoch == 1 and not done[t.name] and (not best or t.count < best.count) then
+        local ready = true
+        for _, pre in ipairs(t.prerequisites) do if by_name[pre] and not done[pre] then ready = false end end
+        if ready then best = t end
+      end
+    end
+    if not best then break end
+    now = now + best.count / S.basic_rate(range())
+    done[best.name] = true
+    order[#order + 1] = string.format("%s %.0f", best.name:gsub("^gw%-", ""), now / 60)
+  end
+  print("      one 10 m prototype pays for era 1, in minutes: " .. table.concat(order, ", "))
+  -- mechanics.md aims for 30 minutes a technology.
+  check(done[T.GATE] and now / #order < 1800,
+    string.format("one prototype pays for era 1 in %.1f h, %.0f minutes a technology", now / 3600, now / 60 / #order))
+end
 for _, r in ipairs({7e-6, 1e-3, 1e-2, 0.1, 1, 9.9}) do
   print(string.format("      a detector with a range of %7.2g Mpc writes %4.1f basic data a minute", r, 60 * S.basic_rate(r)))
 end
