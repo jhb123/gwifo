@@ -5,6 +5,7 @@
 local root = arg[1] or "."
 package.path = root .. "/?.lua;" .. package.path
 local V = require("scripts.vacuum")
+local G = V.GEOMETRY.km
 
 local TILES = 100
 
@@ -12,7 +13,7 @@ local function module_chain(opts)
   opts = opts or {}
   local chain = {}
   for i = 1, TILES do
-    chain[i] = {state = V.air_cell(0), volume = V.TUBE_VOLUME, area = V.TUBE_AREA, link = 1, pumps = {}}
+    chain[i] = {state = V.air_cell(0), volume = G.tube_volume, area = G.tube_area, link = 1, pumps = {}}
   end
   local function add(i, name)
     chain[i].pumps[#chain[i].pumps + 1] = {ps = V.new_pump(name), share = 1, powered = true}
@@ -32,7 +33,7 @@ local function run(chain, hours, opts, every)
   local t = 0
   local step = 1 / V.HOURS_PER_SECOND      -- one game update = one second
   while t < hours do
-    local took = V.step(chain, step, opts)
+    local took = V.step(chain, step, G, opts)
     for _, cell in ipairs(chain) do
       for _, pm in ipairs(cell.pumps) do V.pump_after(pm.ps, took[pm.ps] or {}, step, pm.powered) end
     end
@@ -46,7 +47,7 @@ local function fmt(m)
 end
 
 print(string.format("Tube tile: %.0f L, %.3g cm^2; conductance per tile: H2 %.0f, H2O %.0f, N2 %.0f L/s;"
-  .. " viscous %.3g L/s per Torr", V.TUBE_VOLUME, V.TUBE_AREA, V.C_MOL.h2, V.C_MOL.h2o, V.C_MOL.n2, V.C_VISC))
+  .. " viscous %.3g L/s per Torr", G.tube_volume, G.tube_area, G.c_mol.h2, G.c_mol.h2o, G.c_mol.n2, G.c_visc))
 print()
 
 -- 1. Pump-down and conditioning, unbaked, low-hydrogen steel: the proposal's design.

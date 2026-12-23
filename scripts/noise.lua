@@ -19,6 +19,10 @@ exactly the site-only curve.
 
 local N = {}
 
+-- The arm length in a configuration, c.length, is in kilometre-class tiles of this many
+-- metres, whatever the detector's own scale (shared/detectors.lua).
+N.LENGTH_UNIT_M = 20
+
 N.TERMS = {
   "shot", "radiation", "seismic", "newtonian", "suspension",
   "coating", "gas", "gas_damping", "frequency", "scatter", "env_seismic", "env_newtonian",
@@ -58,7 +62,7 @@ N.RANGE_SCALE = 0.002984     -- game range to Mpc: Advanced LIGO at 200 tiles gi
 -- is STRAIN_SCALE*20 m. The site's ground motion, 6e8/f^2 units, is then 3.1e-8/f^2
 -- m/sqrt(Hz): 3e-10 m/sqrt(Hz) at 10 Hz, a quiet surface site (Weiss 5.5 quotes
 -- 5e-9/f^2 for a deep mine and an order of magnitude more at the surface).
-N.METRES_PER_UNIT = N.STRAIN_SCALE * 20
+N.METRES_PER_UNIT = N.STRAIN_SCALE * N.LENGTH_UNIT_M
 N.SITE_GROUND = 6e8          -- site ground motion is SITE_GROUND/f^2 game units
 -- Newtonian coupling, test-mass displacement per ground displacement, times f^2.
 -- Rayleigh-wave gravity perturbations give x_m/x_g = 2 pi G rho gamma / (2 pi f)^2,
@@ -143,7 +147,7 @@ cross the beam in one period, is above 10 kHz.
 ]]
 function N.gas_phase(f, p, c)
   local gas = arm_gas(c)
-  local L = c.length * 2000                           -- cm: tiles of 20 m
+  local L = c.length * N.LENGTH_UNIT_M * 100          -- cm
   local lambda = (p.wavelength or N.WAVELENGTH_REF) * 100
   local b = p.finesse > 0 and 1 or math.max(1, p.passes)
   local k = 2 ^ 2.5 * math.pi ^ 1.25 / (math.sqrt(b) * lambda ^ 0.25 * L ^ 0.75)
