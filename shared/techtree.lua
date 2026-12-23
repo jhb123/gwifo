@@ -26,7 +26,10 @@ local M = {}
 M.defaults = {
   passes = 1,            -- delay-line passes per arm (Weiss section 4)
   finesse = 0,           -- arm cavity finesse; 0 means no Fabry-Perot cavities
+  mirror_r = 0.995,      -- mirror reflectivity; limits the useful passes (Weiss section 5.1)
   recycling = 1,         -- power recycling factor
+  signal_recycling = 1,  -- signal gain of a mirror at the dark port, over a band as much narrower
+  rse = false,           -- that mirror set for resonant sideband extraction instead
   laser_watts = 0.5,     -- Weiss: 0.5 W at 5000 Angstrom
   wavelength = 5e-7,     -- m; longer light upconverts less scattered-light noise
   readout_eff = 0.5,     -- Weiss: photodetector quantum efficiency 50%
@@ -51,7 +54,7 @@ M.defaults = {
 
 -- Which direction is better for each numeric parameter.
 M.BETTER = {
-  passes = "max", finesse = "max", recycling = "max", laser_watts = "max",
+  passes = "max", finesse = "max", mirror_r = "max", signal_recycling = "max", recycling = "max", laser_watts = "max",
   readout_eff = "max", squeeze_db = "max", max_stages = "max", mass = "max",
   wavelength = "max", ground = "min", susp = "min", coating = "min", temperature = "min",
   nn = "min", freq = "min", scatter = "min", h2_outgassing = "min",
@@ -89,9 +92,34 @@ M.techs = {
   {name = "gw-pendulum-suspension", epoch = 1, icon = "steel-axe", prerequisites = {"gw-interferometry"},
    count = 40, data = false, detector = {mass = 10}, recipes = {"gw-test-mass"}, source = "1.22", rewards = {}},
 
+  -- Hardware for a better prototype, paid in basic strain data.
+  {name = "gw-fused-silica", epoch = 1, icon = "low-density-structure", prerequisites = {"gw-pendulum-suspension"},
+   count = 40, detector = {susp = 0.5}, source = "1.27", rewards = {reward("laboratory-speed", 0.05)}},
+  {name = "gw-low-loss-mirrors", epoch = 1, icon = "solar-energy", prerequisites = {"gw-fused-silica"},
+   count = 50, detector = {mirror_r = 0.9999}, source = "1.28", rewards = {reward("laboratory-speed", 0.05)}},
+  {name = "gw-mode-cleaner", epoch = 1, icon = "fluid-handling", prerequisites = {"gw-fringe-lock"},
+   count = 30, detector = {freq = 0.3}, source = "1.15",
+   rewards = {reward("character-mining-speed", 0.2)}},
+  {name = "gw-fabry-perot-cavities", epoch = 1, icon = "effect-transmission",
+   prerequisites = {"gw-fringe-lock", "gw-low-loss-mirrors"},
+   count = 60, detector = {finesse = 150}, source = "1.13", rewards = {reward("laboratory-speed", 0.1)}},
+  {name = "gw-pound-drever-hall", epoch = 1, icon = "advanced-combinators",
+   prerequisites = {"gw-fabry-perot-cavities"},
+   count = 60, detector = {freq = 0.01}, source = "1.14", rewards = {reward("character-crafting-speed", 0.1)}},
+  {name = "gw-nd-yag-laser", epoch = 1, icon = "laser-turret",
+   prerequisites = {"gw-argon-laser", "gw-pound-drever-hall"},
+   count = 60, detector = {laser_watts = 5, wavelength = 1.064e-6}, source = "1.17",
+   rewards = {reward("character-mining-speed", 0.5)}},
+  {name = "gw-power-recycling", epoch = 1, icon = "electric-energy-distribution-2",
+   prerequisites = {"gw-pound-drever-hall"},
+   count = 80, detector = {recycling = 10}, source = "1.16", rewards = {reward("worker-robot-speed", 0.1)}},
+  {name = "gw-signal-recycling", epoch = 1, icon = "electric-energy-distribution-1",
+   prerequisites = {"gw-power-recycling"},
+   count = 80, detector = {signal_recycling = 1.5}, source = "1.19", rewards = {reward("laboratory-speed", 0.1)}},
+
   -- The gate to the kilometre detectors.
   {name = "gw-observatory-proposals", epoch = 1, icon = "production-science-pack",
-   prerequisites = {"gw-delay-lines-3", "gw-seismic-isolation-2", "gw-ultra-high-vacuum"},
+   prerequisites = {"gw-power-recycling", "gw-seismic-isolation-2", "gw-ultra-high-vacuum"},
    count = 150, recipes = {"gw-vertex-chamber", "gw-end-station", "gw-beam-tube", "gw-pump-turbo",
                            "gw-pump-ion", "gw-laser", "gw-data-recorder"},
    source = "1.9", rewards = {reward("laboratory-speed", 0.1)}},
@@ -118,9 +146,6 @@ M.techs = {
   {name = "gw-ion-pumps", epoch = 1, icon = "electric-energy-distribution-1", prerequisites = {"gw-interferometry"},
    count = 50, detector = {}, recipes = {"gw-prototype-ion-pump"}, source = "m890001-iv-c",
    rewards = {reward("character-running-speed", 0.1)}},
-  {name = "gw-high-power-laser", epoch = 1, icon = "laser-turret", prerequisites = {"gw-delay-lines-1"},
-   count = 60, detector = {laser_watts = 2}, source = "weiss-5-1",
-   rewards = {reward("character-mining-speed", 0.5)}},
   {name = "gw-pulsar-search", epoch = 1, icon = "radar",
    prerequisites = {"gw-observatory-proposals"},
    count = 200, detector = {pulsar = true}, source = "weiss-6",
@@ -129,24 +154,23 @@ M.techs = {
   ---------------------------------------------------------------------------
   -- Epoch 2: Advanced LIGO (white paper, "Achieving Advanced LIGO Design Sensitivity")
   ---------------------------------------------------------------------------
-  {name = "gw-fabry-perot-cavities", epoch = 2, icon = "effect-transmission",
-   prerequisites = {"gw-delay-lines-3", "gw-milestone-first-detection", "chemical-science-pack"},
-   count = 200, detector = {finesse = 446}, source = "ins-1-1",
-   rewards = {reward("laboratory-speed", 0.2)}},
-  {name = "gw-power-recycling", epoch = 2, icon = "electric-energy-distribution-2",
-   prerequisites = {"gw-fabry-perot-cavities"},
-   count = 200, detector = {recycling = 43}, source = "ins-1-1",
-   rewards = {reward("worker-robot-speed", 0.2)}},
+  -- The mirror at the dark port moves from signal recycling, which deepens the response
+  -- over a narrow band, to resonant sideband extraction, which widens it. The noise model's
+  -- shot noise is Advanced LIGO's as it stands, so this turns the signal-recycling factor off.
+  {name = "gw-resonant-sideband-extraction", epoch = 2, icon = "effect-transmission",
+   prerequisites = {"gw-observatory-proposals", "gw-signal-recycling", "chemical-science-pack"},
+   count = 200, detector = {finesse = 446, recycling = 43, rse = true}, source = "ins-1-1",
+   rewards = {reward("laboratory-speed", 0.2), reward("worker-robot-speed", 0.1)}},
   {name = "gw-prestabilised-laser", epoch = 2, icon = "laser",
-   prerequisites = {"gw-high-power-laser", "gw-fabry-perot-cavities"},
+   prerequisites = {"gw-nd-yag-laser", "gw-observatory-proposals", "chemical-science-pack"},
    count = 200, detector = {laser_watts = 125, freq = 0.001, wavelength = 1.064e-6}, source = "ins-5-1",
    rewards = {reward("character-crafting-speed", 0.25)}},
   {name = "gw-thermal-compensation", epoch = 2, icon = "nuclear-power",
-   prerequisites = {"gw-prestabilised-laser", "gw-power-recycling"},
+   prerequisites = {"gw-prestabilised-laser", "gw-resonant-sideband-extraction"},
    count = 250, detector = {tcs = true}, source = "ins-5-5",
    rewards = {reward("laboratory-productivity", 0.05)}},
   {name = "gw-output-mode-cleaner", epoch = 2, icon = "processing-unit",
-   prerequisites = {"gw-fabry-perot-cavities"},
+   prerequisites = {"gw-mode-cleaner", "gw-resonant-sideband-extraction"},
    count = 150, detector = {readout_eff = 0.9}, source = "ins-1-4",
    rewards = {reward("inserter-stack-size-bonus", 1)}},
   {name = "gw-cryopumps", epoch = 2, icon = "fluid-wagon",

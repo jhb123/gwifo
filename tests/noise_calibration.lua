@@ -15,8 +15,8 @@ local function params_through(epoch)
 end
 
 local cases = {
-  {"Weiss demo, nothing researched", 0, {length = 27, stages = 1, pressure = 1e-8}},
-  {"Weiss, epoch 0 complete", 1, {length = 27, stages = 3, pressure = 1e-9}},
+  {"Kilometre tube, nothing researched", 0, {length = 27, stages = 1, pressure = 1e-8}},
+  {"Era 1 technology, 200 tiles", 1, {length = 200, stages = 3, pressure = 1e-9}},
   {"Advanced LIGO, 200 tiles", 2, {length = 200, stages = 4, pressure = 1e-9}},
   {"A+, 200 tiles", 3, {length = 200, stages = 4, pressure = 1e-9}},
   {"A#, 200 tiles", 4, {length = 200, stages = 4, pressure = 1e-9}},

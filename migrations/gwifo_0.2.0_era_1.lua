@@ -9,5 +9,9 @@ for _, force in pairs(game.forces) do
       techs[name].researched = true
     end
   end
+  -- These two used to give Advanced LIGO's cavities, which are now a technology of their own.
+  if techs["gw-fabry-perot-cavities"].researched and techs["gw-power-recycling"].researched then
+    techs["gw-resonant-sideband-extraction"].researched = true
+  end
   force.reset_technology_effects()
 end

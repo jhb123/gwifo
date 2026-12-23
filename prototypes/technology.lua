@@ -14,7 +14,8 @@ end
 
 local function fmt(v)
   if type(v) == "boolean" then return "" end
-  if v >= 1 then return string.format("%g", v) end
+  if v >= 1 or v > 0.99 then return string.format("%g", v) end
+  if v < 1e-5 then return string.format("%.3e", v) end
   return string.format("%.2g", v)
 end
 
