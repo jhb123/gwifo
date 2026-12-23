@@ -62,7 +62,7 @@ M.BETTER = {
 
 M.epochs = {
   {key = "prototype", data = Strain.BASIC, ingredients = {"automation-science-pack", "logistic-science-pack"}},
-  {key = "aligo", data = Strain.BASIC, ingredients = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack"}},
+  {key = "aligo", data = Strain.INTERMEDIATE, ingredients = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack"}},
   {key = "aplus", data = Strain.INTERMEDIATE, ingredients = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack"}},
   {key = "asharp", data = Strain.INTERMEDIATE, ingredients = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack", "production-science-pack"}},
   {key = "voyager", data = Strain.INTERMEDIATE, ingredients = {"automation-science-pack", "logistic-science-pack", "chemical-science-pack", "production-science-pack", "utility-science-pack"}},
@@ -146,49 +146,51 @@ M.techs = {
   {name = "gw-ion-pumps", epoch = 1, icon = "electric-energy-distribution-1", prerequisites = {"gw-interferometry"},
    count = 50, detector = {}, recipes = {"gw-prototype-ion-pump"}, source = "m890001-iv-c",
    rewards = {reward("character-running-speed", 0.1)}},
-  {name = "gw-pulsar-search", epoch = 1, icon = "radar",
-   prerequisites = {"gw-observatory-proposals"},
-   count = 200, detector = {pulsar = true}, source = "weiss-6",
-   rewards = {reward("laboratory-productivity", 0.1)}},
 
   ---------------------------------------------------------------------------
   -- Epoch 2: Advanced LIGO (white paper, "Achieving Advanced LIGO Design Sensitivity")
   ---------------------------------------------------------------------------
+  -- Those that bring a detector towards its first detections, at 10 Mpc, cost basic data;
+  -- tests/techtree_check.lua checks that they get there.
   -- The mirror at the dark port moves from signal recycling, which deepens the response
   -- over a narrow band, to resonant sideband extraction, which widens it. The noise model's
   -- shot noise is Advanced LIGO's as it stands, so this turns the signal-recycling factor off.
   {name = "gw-resonant-sideband-extraction", epoch = 2, icon = "effect-transmission",
    prerequisites = {"gw-observatory-proposals", "gw-signal-recycling", "chemical-science-pack"},
-   count = 200, detector = {finesse = 446, recycling = 43, rse = true}, source = "ins-1-1",
+   count = 200, data = Strain.BASIC, detector = {finesse = 446, recycling = 43, rse = true}, source = "ins-1-1",
    rewards = {reward("laboratory-speed", 0.2), reward("worker-robot-speed", 0.1)}},
   {name = "gw-prestabilised-laser", epoch = 2, icon = "laser",
    prerequisites = {"gw-nd-yag-laser", "gw-observatory-proposals", "chemical-science-pack"},
-   count = 200, detector = {laser_watts = 125, freq = 0.001, wavelength = 1.064e-6}, source = "ins-5-1",
+   count = 200, data = Strain.BASIC, detector = {laser_watts = 125, freq = 0.001, wavelength = 1.064e-6}, source = "ins-5-1",
    rewards = {reward("character-crafting-speed", 0.25)}},
   {name = "gw-thermal-compensation", epoch = 2, icon = "nuclear-power",
-   prerequisites = {"gw-prestabilised-laser", "gw-resonant-sideband-extraction"},
+   prerequisites = {"gw-prestabilised-laser", "gw-resonant-sideband-extraction", "gw-milestone-first-detection"},
    count = 250, detector = {tcs = true}, source = "ins-5-5",
    rewards = {reward("laboratory-productivity", 0.05)}},
   {name = "gw-output-mode-cleaner", epoch = 2, icon = "processing-unit",
-   prerequisites = {"gw-mode-cleaner", "gw-resonant-sideband-extraction"},
+   prerequisites = {"gw-mode-cleaner", "gw-resonant-sideband-extraction", "gw-milestone-first-detection"},
    count = 150, detector = {readout_eff = 0.9}, source = "ins-1-4",
    rewards = {reward("inserter-stack-size-bonus", 1)}},
   {name = "gw-cryopumps", epoch = 2, icon = "fluid-wagon",
-   prerequisites = {"gw-ion-pumps", "gw-milestone-first-detection", "chemical-science-pack"},
-   count = 150, detector = {}, recipes = {"gw-pump-cryo"}, source = "c960963",
+   prerequisites = {"gw-ion-pumps", "gw-observatory-proposals", "chemical-science-pack"},
+   count = 150, data = Strain.BASIC, detector = {}, recipes = {"gw-pump-cryo"}, source = "c960963",
    rewards = {reward("laboratory-speed", 0.1)}},
   {name = "gw-low-hydrogen-steel", epoch = 2, icon = "steel-processing",
-   prerequisites = {"gw-ultra-high-vacuum", "gw-milestone-first-detection", "chemical-science-pack"},
-   count = 150, detector = {h2_outgassing = 1e-12}, source = "m890001-iv-d",
+   prerequisites = {"gw-ultra-high-vacuum", "gw-observatory-proposals", "chemical-science-pack"},
+   count = 150, data = Strain.BASIC, detector = {h2_outgassing = 1e-12}, source = "m890001-iv-d",
    rewards = {reward("mining-drill-productivity-bonus", 0.05)}},
   {name = "gw-active-seismic-isolation", epoch = 2, icon = "advanced-material-processing-2",
-   prerequisites = {"gw-seismic-isolation-2", "gw-milestone-first-detection", "chemical-science-pack"},
-   count = 200, detector = {ground = 0.01}, source = "ins-4-1",
+   prerequisites = {"gw-seismic-isolation-2", "gw-observatory-proposals", "chemical-science-pack"},
+   count = 200, data = Strain.BASIC, detector = {ground = 0.01}, source = "ins-4-1",
    rewards = {reward("mining-drill-productivity-bonus", 0.1)}},
   {name = "gw-quadruple-suspensions", epoch = 2, icon = "robotics",
-   prerequisites = {"gw-active-seismic-isolation"},
+   prerequisites = {"gw-active-seismic-isolation", "gw-milestone-first-detection"},
    count = 250, detector = {max_stages = 4, mass = 40, susp = 0.1}, source = "ins-4-1",
    rewards = {reward("worker-robot-storage", 1)}},
+  {name = "gw-pulsar-search", epoch = 2, icon = "radar",
+   prerequisites = {"gw-milestone-first-detection"},
+   count = 200, detector = {pulsar = true}, source = "weiss-6",
+   rewards = {reward("laboratory-productivity", 0.1)}},
 
   ---------------------------------------------------------------------------
   -- Epoch 3: A+ (white paper INS-1.1)
@@ -283,7 +285,7 @@ M.techs = {
 -- The Advanced LIGO, A+, and Voyager ranges are the white paper's design figures.
 -- The A# and Cosmic Explorer ranges are game targets: the white paper gives none.
 M.milestones = {
-  {name = "gw-milestone-first-detection", epoch = 1, icon = "radar",
+  {name = "gw-milestone-first-detection", epoch = 2, icon = "radar",
    prerequisites = {"gw-observatory-proposals"}, first_detection = true,
    rewards = {reward("laboratory-speed", 0.1)}},
   {name = "gw-milestone-aligo", epoch = 2, icon = "laser", range = 173,

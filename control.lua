@@ -69,10 +69,9 @@ local SOURCES = {
   {weight = 8,  name = {"gw.source-burst"}},
 }
 
--- Crab pulsar (NP 0532) at 60.4 Hz: integrate 1/h^2 until the threshold. A fully
--- upgraded 1972-style detector with 24-tube arms takes about 10 minutes.
+-- Crab pulsar (NP 0532) at 60.4 Hz: integrate 1/h^2 until the threshold.
 local CRAB_FREQ = N.CRAB_FREQ
-local CRAB_THRESHOLD = 1.2e8
+local CRAB_THRESHOLD = N.CRAB_THRESHOLD
 
 -- Small transients from the enemy, in kg TNT-equivalent of ground shaking (game choice).
 local SPAWN_KG = 0.05       -- a biter born from a nest

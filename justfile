@@ -160,6 +160,10 @@ calibrate: _lua
 calibrate-prototype: _lua
     @"{{lua}}" "{{root}}/tests/prototype_calibration.lua" "{{root}}"
 
+# Check the technology tree: prerequisites, that nothing deadlocks, and what each epoch costs (needs lua)
+check-tree: _lua
+    @"{{lua}}" "{{root}}/tests/techtree_check.lua" "{{root}}"
+
 # Print the beam-tube vacuum model's pump-down and pressures against the LIGO proposal (needs lua)
 calibrate-vacuum: _lua
     @"{{lua}}" "{{root}}/tests/vacuum_calibration.lua" "{{root}}"

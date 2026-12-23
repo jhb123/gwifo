@@ -73,6 +73,9 @@ N.K_NN = 5 / N.SITE_GROUND
 N.WAVELENGTH_REF = 1.064e-6  -- m; scattered light is calibrated at the Nd:YAG wavelength
 -- The Crab pulsar (NP 0532) radiates at twice its 30.2 Hz rotation of 1972.
 N.CRAB_FREQ = 60.4
+-- Integrating 1/h^2 for this long detects it (game choice): ten minutes for a 4 km
+-- detector with the prototype era's technology.
+N.CRAB_THRESHOLD = 9e11
 local POLE_CONSTANT = 2.39e6 -- cavity pole (Hz) times arm tiles times optical gain:
                              -- 42 Hz for a 200-tile arm with finesse 446
 local BS_POWER_LIMIT = 500   -- W on the beam splitter without thermal compensation
