@@ -30,8 +30,9 @@ SLOTS = {
     "tan": (205, 181, 123),
     "green": (1, 200, 92),
 }
-# The size each kind of icon is shown at: a technology in the tree, an item in a slot.
-SHOWN = {"technology": 64, "item": 32}
+# The size each kind of icon is shown at: a technology in the tree, an item in a slot, an
+# item group on its tab.
+SHOWN = {"technology": 64, "item": 32, "group": 64}
 LOST = 70
 MAX_LOST = 0.2
 CELL = 96
@@ -40,6 +41,7 @@ root, out = sys.argv[1], sys.argv[2]
 files = sorted(glob.glob(os.path.join(root, "graphics/technology/*.png")))
 files += sorted(glob.glob(os.path.join(root, "graphics/icons/*.png")))
 files += sorted(glob.glob(os.path.join(root, "graphics/parts/*/icon.png")))
+files += sorted(glob.glob(os.path.join(root, "graphics/item-group/*.png")))
 
 sheet = Image.new("RGBA", (CELL * len(SLOTS) + 260, CELL * len(files)), (36, 36, 40, 255))
 draw = ImageDraw.Draw(sheet)
@@ -48,7 +50,7 @@ for row, f in enumerate(files):
     icon = Image.open(f).convert("RGBA")
     small = icon.resize((CELL - 16, CELL - 16), Image.LANCZOS)
     name = os.path.relpath(f, root)
-    kind = "technology" if "/technology/" in name else "item"
+    kind = "technology" if "/technology/" in name else "group" if "/item-group/" in name else "item"
     worst = (0, "")
     for col, (slot, rgb) in enumerate(SLOTS.items()):
         tile = Image.new("RGBA", (CELL - 4, CELL - 4), rgb + (255,))

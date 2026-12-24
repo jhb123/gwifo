@@ -19,6 +19,7 @@ Date: 2026-12-24
     - The prologue's nine technologies have icons of their own.
     - Icons have a dark outline, so that they stand out on the technology tree's red, yellow and green slots.
     - /gw-gallery shows every part with art of its own, starting with the Weber bar.
+    - The mod has its own tab in the crafting menu and Factoriopedia, with the Weber bar as its icon: strain data, the parts, the prototype and the kilometre detector, in the order the player meets them.
   Changes:
     - Advanced LIGO is a technology, not a milestone; the first milestone of era 2 is initial LIGO, at 15 Mpc.
     - The pulsar search is now the Crab pulsar milestone, which initial LIGO's search completes. It sets an upper limit instead of claiming a detection.

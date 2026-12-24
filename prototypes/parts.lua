@@ -10,7 +10,7 @@
 local Parts = require("shared.parts")
 
 data:extend({
-  {type = "item-subgroup", name = "gw-parts", group = "production", order = "z[gw]-b"},
+  {type = "item-subgroup", name = "gw-parts", group = "gwifo", order = "b"},
 })
 
 local function base_icon(name, tint)
