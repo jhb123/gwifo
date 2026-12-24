@@ -11,19 +11,15 @@ local N = require("scripts.noise")
 local G = require("scripts.ground")
 local S = require("scripts.sources")
 
-local function params_through(epoch)
-  return T.detector_params(function(name)
-    for _, t in ipairs(T.techs) do
-      if t.name == name then return t.epoch <= epoch end
-    end
-    return false
-  end)
+-- Detector parameters at a step of the tree: a key of T.REFERENCES.
+local function params_through(ref)
+  return T.detector_params(T.researched_at(ref))
 end
 
 local detectors = {
-  {"Era 1 technology, 27 tiles", 1, 27, 3, 1e-9},
-  {"Advanced LIGO, 200 tiles", 2, 200, 4, 1e-9},
-  {"A#, 200 tiles", 4, 200, 4, 1e-9},
+  {"Era 1 technology, 27 tiles", "era1", 27, 3, 1e-9},
+  {"Advanced LIGO, 200 tiles", "aligo", 200, 4, 1e-9},
+  {"A#, 200 tiles", "asharp", 200, 4, 1e-9},
 }
 
 -- Sprite cycles measured by data-final-fixes.lua in Factorio 2.1 (see `just sprites`).
@@ -124,7 +120,7 @@ print(string.format("Ground: Rayleigh waves at %d m/s, Q = %d; 1 tile = 1 m. e-f
 print("")
 for _, det in ipairs(detectors) do
   local p = params_through(det[2])
-  local quiet = N.range(N.curve(p, config(det))) * 173 / N.range(N.curve(params_through(2), config(detectors[2])))
+  local quiet = N.range(N.curve(p, config(det))) * 173 / N.range(N.curve(params_through("aligo"), config(detectors[2])))
   print(string.format("%s: %.4g Mpc quiet. Distance beyond an end station at which one source costs", det[1], quiet))
   print(string.format("  %-32s %8s %8s %6s", "source", "1%", "10%", "lines"))
   for _, src in ipairs(sources) do

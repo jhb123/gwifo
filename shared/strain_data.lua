@@ -5,6 +5,7 @@ only ever produces one kind at a time (game choices throughout):
 
   below DETECTION_RANGE     basic data, written steadily, and no detections
   at or above it            intermediate data, a batch for each detection
+  at or above COSMOLOGICAL_RANGE   cosmological data, a batch for each detection
 
 Pure functions, no game API.
 ]]
@@ -13,9 +14,15 @@ local S = {}
 
 S.BASIC = "gw-basic-strain-data"
 S.INTERMEDIATE = "gw-intermediate-strain-data"
+S.COSMOLOGICAL = "gw-cosmological-strain-data"
+-- In order of tier.
+S.TIERS = {S.BASIC, S.INTERMEDIATE, S.COSMOLOGICAL}
 
 -- Mpc. Initial LIGO reached about 15 in its fifth science run (techtree.md).
 S.DETECTION_RANGE = 10
+-- Mpc. Near the A+ design range, 325 Mpc, and above the game's Advanced LIGO, 173 Mpc
+-- (techtree.md, "Strain data"). TODO(balance): calibrate it (techtree.md, open questions).
+S.COSMOLOGICAL_RANGE = 300
 
 -- Detections go as range cubed, the volume of space surveyed: 4 a minute at
 -- DETECTION_RANGE, up to a cap that a range of about 25 Mpc reaches.
@@ -27,6 +34,7 @@ S.RATE_CAP = 1
 S.BASIC_CAP = 1000
 
 function S.kind(range)
+  if range >= S.COSMOLOGICAL_RANGE then return S.COSMOLOGICAL end
   return range >= S.DETECTION_RANGE and S.INTERMEDIATE or S.BASIC
 end
 

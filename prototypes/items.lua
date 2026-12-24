@@ -135,7 +135,9 @@ local red = data.raw.tool and data.raw.tool["automation-science-pack"]
   or data.raw.item["automation-science-pack"]
 local Strain = require("shared.strain_data")
 for _, d in ipairs({{Strain.BASIC, "z[gw-strain-data]-a", {0.55, 0.8, 1.0}, "B"},
-                    {Strain.INTERMEDIATE, "z[gw-strain-data]-b", {0.3, 1.0, 0.6}, "G"}}) do
+                    {Strain.INTERMEDIATE, "z[gw-strain-data]-b", {0.3, 1.0, 0.6}, "G"},
+                    -- TODO(art): icons of their own for the three tiers.
+                    {Strain.COSMOLOGICAL, "z[gw-strain-data]-c", {0.85, 0.45, 1.0}, "C"}}) do
   local strain = table.deepcopy(red)
   strain.name = d[1]
   strain.localised_name = nil

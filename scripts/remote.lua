@@ -1,0 +1,165 @@
+--[[
+The remote interface "gwifo", which the headless tests (tests/gwifo-test*/) use to build
+detectors and read their state.
+]]
+
+local T = require("shared.techtree")
+local Plot = require("scripts.plot")
+local Env = require("scripts.environment")
+local Factory = require("scripts.demo_factory")
+local Gallery = require("scripts.gallery")
+local Vac = require("scripts.vacuum")
+local Strain = require("shared.strain_data")
+local Demos = require("scripts.demos")
+local Envelope = require("scripts.detector.envelope")
+local StatusPanel = require("scripts.gui.status_panel")
+local VacuumPanel = require("scripts.gui.vacuum_panel")
+local TechRuntime = require("scripts.tech_runtime")
+local Sequence = require("scripts.sequence")
+local PartsRuntime = require("scripts.parts_runtime")
+local S = require("scripts.detector.state")
+local class_of = S.class_of
+
+-- The largest value of a curve term, for tests.
+local function term_max(curve, k)
+  local m = 0
+  for _, h in ipairs(curve.terms[k]) do m = math.max(m, h) end
+  return m
+end
+
+remote.add_interface("gwifo", {
+  -- Build the art gallery with its corner at (x, y); returns how many entities and
+  -- render objects it made, and which placements failed.
+  gallery_build = function(surface_index, x, y)
+    local g, blocker = Gallery.build(game.surfaces[surface_index], {x = x, y = y}, game.forces.player)
+    if not g then return {blocked = blocker.name} end
+    return {entities = #g.entities, renders = #g.renders, failed = g.failed}
+  end,
+  gallery_clear = function() return Gallery.clear() end,
+  kit_contents = function(arm_tubes) return Demos.kit_contents(arm_tubes) end,
+  research_all = function(force_name) Demos.research_all(game.forces[force_name or "player"]) end,
+  build_demo = function(surface_index, x, y, arm_tubes)
+    local vertex = Demos.build(game.surfaces[surface_index], {x = x, y = y}, game.forces.player, arm_tubes)
+    return vertex.unit_number
+  end,
+  build_prototype_demo = function(surface_index, x, y, arm_tubes, from_air)
+    local vertex = Demos.build_prototype(game.surfaces[surface_index], {x = x, y = y}, game.forces.player,
+                                        arm_tubes, from_air)
+    return vertex and vertex.unit_number
+  end,
+  -- Draw a vertex's plot without a player, for tests and screenshots.
+  draw_plot = function(unit)
+    local v = storage.vertices[unit]
+    if not (v and v.last and v.last.curve) then return nil end
+    Plot.draw(unit, v.last.curve, v.last.hidden)
+    local surface_index, position = Plot.camera_target(unit)
+    return {surface_index = surface_index, position = position, zoom = Plot.CAMERA_ZOOM,
+            camera_width = Plot.CAMERA_WIDTH, camera_height = Plot.CAMERA_HEIGHT,
+            objects = #storage.plot_objects[unit]}
+  end,
+  status = function()
+    local out = {}
+    for id, v in pairs(storage.vertices) do
+      local ev = v.last
+      out[id] = ev and {
+        locked = v.locked,
+        class = class_of(v).key,
+        problems = #ev.problems,
+        hidden = ev.hidden,
+        lock_seconds = v.lock_seconds,
+        pressure = ev.pressure,
+        range = ev.range,
+        rate = ev.rate,
+        basic_rate = ev.basic_rate,
+        basic = ev.recorder and ev.recorder.valid and ev.recorder.get_item_count(Strain.BASIC),
+        intermediate = ev.recorder and ev.recorder.valid and ev.recorder.get_item_count(Strain.INTERMEDIATE),
+        cosmological = ev.recorder and ev.recorder.valid and ev.recorder.get_item_count(Strain.COSMOLOGICAL),
+        limit = ev.limit,
+        stages = ev.stages,
+        arm_power = ev.curve and ev.curve.optics.arm_power,
+        env_seismic = ev.curve and term_max(ev.curve, "env_seismic"),
+        env_newtonian = ev.curve and term_max(ev.curve, "env_newtonian"),
+        scatter = ev.curve and term_max(ev.curve, "scatter"),
+        v_rms = ev.env and ev.env.v_rms,
+        top = ev.env and ev.env.top[1] and ev.env.top[1].label,
+        relocking = game.tick < v.relock_until,
+        detections = v.detections or 0,
+        bonus = v.network and v.network.bonus,
+        network_size = v.network and v.network.size,
+        partners = v.network and #v.network.partners,
+        gas = ev.config and ev.config.gas,
+        chamber = ev.vacuum and ev.vacuum.chamber,
+        gas_term = ev.curve and term_max(ev.curve, "gas"),
+        gas_damping = ev.curve and term_max(ev.curve, "gas_damping"),
+      } or {}
+    end
+    return {vertices = out, detections = storage.detections,
+            coincidences = storage.coincidences_by_force or {}, env = Env.stats()}
+  end,
+  -- The vacuum along a vertex's envelope, for tests: the profile, and each pump
+  -- chamber's local total pressure and state.
+  vacuum = function(unit)
+    local v = storage.vertices[unit]
+    if not (v and v.last and v.last.vacuum) then return nil end
+    local pumps = {}
+    for u, pm in pairs(v.last.vacuum.pumps) do
+      local p = 0
+      for _, c in ipairs(pm.cells) do p = p + Vac.total(c.state) / #pm.cells end
+      pumps[u] = {name = pm.e.valid and pm.e.name, pressure = p, running = pm.ps.running,
+                  regen = pm.ps.regen, powered = pm.powered, dir = pm.dir}
+    end
+    return {profile = Envelope.vacuum_profile(v), pumps = pumps, arms = v.last.vacuum.arms,
+            chamber = v.last.vacuum.chamber, cells = #v.vac.cells}
+  end,
+  -- What a pump chamber's or beam tube's vacuum panel shows, by its unit number.
+  vacuum_info = function(unit)
+    local e = game.get_entity_by_unit_number(unit)
+    return e and e.valid and VacuumPanel.info(e) or nil
+  end,
+  -- The status panel's environment rows for a vertex, for tests.
+  pem = function(unit)
+    local v = storage.vertices[unit]
+    return v and v.last and StatusPanel.pem_rows(v, v.last)
+  end,
+  -- The status panel's network rows for a vertex, for tests.
+  network = function(unit)
+    local v = storage.vertices[unit]
+    return v and StatusPanel.network_rows(v)
+  end,
+  -- Set off a blast of `kg` TNT-equivalent, as if an explosion had happened there.
+  build_factory_demo = function(surface_index, x, y, arm_tubes)
+    local vertex = Demos.build_factory(game.surfaces[surface_index], {x = x, y = y}, game.forces.player, arm_tubes)
+    return vertex and vertex.unit_number
+  end,
+  factory_running = function(running) return Factory.set_running(running) end,
+  factory_status = function() return Factory.status() end,
+  -- The tech tree as the tests see it: each technology's state for a force, and /gw-next.
+  techs = function(force_name)
+    local force = game.forces[force_name or "player"]
+    local out = {}
+    for _, t in ipairs(T.all) do
+      local tech = force.technologies[t.name]
+      out[t.name] = {enabled = tech.enabled, researched = tech.researched}
+    end
+    return out
+  end,
+  tech_stats = function(force_name) return TechRuntime.stats(game.forces[force_name or "player"]) end,
+  sequence = function(force_name, arg)
+    local lines = {}
+    Sequence.command(game.forces[force_name or "player"], {print = function(m) lines[#lines + 1] = m end}, arg)
+    return lines
+  end,
+  event = function(force_name, arg)
+    local lines = {}
+    Sequence.event(game.forces[force_name or "player"], {print = function(m) lines[#lines + 1] = m end}, arg)
+    return lines
+  end,
+  parts_gallery = function(surface_index, x, y)
+    local g, blocker = PartsRuntime.build(game.surfaces[surface_index], {x = x, y = y}, game.forces.player, PartsRuntime.list)
+    if not g then return {blocked = blocker.name} end
+    return {entities = #g.entities, renders = #g.renders}
+  end,
+  blast = function(surface_index, x, y, kg)
+    Env.add_blast(surface_index, {x = x, y = y}, kg, "explosion")
+  end,
+})

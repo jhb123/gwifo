@@ -11,7 +11,7 @@ local T = require("__gwifo__/shared/techtree")
 -- `just test-max` also enables the empty marker mod gwifo-test-max, which switches
 -- this test to 2000-tube arms and expects the Cosmic Explorer milestone too.
 local ARM_TUBES = 220
-local EXPECT_DONE = {"gw-milestone-first-detection", "gw-milestone-aligo", "gw-milestone-aplus",
+local EXPECT_DONE = {"gw-milestone-first-detection", "gw-milestone-initial-ligo", "gw-milestone-aplus",
                      "gw-milestone-asharp", "gw-milestone-voyager"}
 local EXPECT_NOT_DONE = {"gw-milestone-cosmic-explorer"}
 if script.active_mods["gwifo-test-max"] then
@@ -405,14 +405,20 @@ script.on_event(defines.events.on_tick, function(e)
       return fail(string.format("before research: %s basic, %s intermediate strain data", tostring(v.basic), tostring(v.intermediate)))
     end
     storage.basic_range = v.range
-    -- The tree beyond the prototypes is out of sight until the proposals are researched.
+    -- A new game shows only the prologue (era 0): each era is out of sight until the
+    -- technology before it is researched (techtree.md, "Occlusion and reveals").
     local function shown(name) return force.technologies[name].enabled end
-    if not shown("gw-observatory-proposals") then return fail("the prototype era is hidden") end
-    if shown("gw-cryopumps") or shown("gw-milestone-aligo") then return fail("the later tree is not hidden") end
+    if not shown("gw-general-relativity") then return fail("the prologue is hidden") end
+    for _, name in ipairs({"gw-interferometry", "gw-observatory-proposals", "gw-cryopumps", "gw-milestone-initial-ligo"}) do
+      if shown(name) then return fail(name .. " is visible in a new game") end
+    end
     storage.h2_turbo = v.gas.h2
     remote.call("gwifo", "research_all", "player")
-    if not (shown("gw-cryopumps") and shown("gw-milestone-aligo")) then return fail("the proposals did not reveal the later tree") end
-    log("GWTEST researched every technology, which revealed the later tree")
+    for _, name in ipairs({"gw-interferometry", "gw-observatory-proposals", "gw-cryopumps", "gw-milestone-initial-ligo",
+                           "gw-kagra-interferometer", "gw-milestone-cosmic-explorer"}) do
+      if not shown(name) then return fail("researching everything did not reveal " .. name) end
+    end
+    log("GWTEST researched every technology, which revealed every era")
     -- Swap the turbo stations for getter pumps, as LIGO stops its noisy pumps once
     -- the tubes are down. The pump tees' gate valves keep the vacuum.
     local swapped, n = swap_pumps("gw-pump-turbo", "gw-pump-neg")
@@ -435,9 +441,12 @@ script.on_event(defines.events.on_tick, function(e)
   elseif t == 7800 then
     local s, v, id = status()
     if not v.locked then return fail("lost lock after research") end
-    if (v.intermediate or 0) < 1 then return fail("detections wrote no intermediate strain data") end
+    -- Above 300 Mpc, detections write cosmological strain data in place of intermediate.
+    local tier = v.range >= 300 and "cosmological" or "intermediate"
+    if (v[tier] or 0) < 1 then return fail("detections wrote no " .. tier .. " strain data") end
     if v.basic_rate > 0 then return fail("a sensitive detector still writes basic strain data") end
-    log(string.format("GWTEST strain data: %d basic before research, %d intermediate after", v.basic, v.intermediate))
+    log(string.format("GWTEST strain data: %d basic before research, %d intermediate and %d cosmological after",
+      v.basic, v.intermediate or 0, v.cosmological or 0))
     if not (v.range > storage.basic_range * 1000) then
       return fail(string.format("range did not rise enough: %.3g -> %.3g Mpc", storage.basic_range, v.range))
     end

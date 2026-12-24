@@ -71,7 +71,7 @@ Three sequences of milestones run through the interferometer strand.
 
 [techtree.md](techtree.md) lists 109 technologies, each marked "Keep", "Optional", or "Cut first", so that the tree can be cut to size.
 
-**Status.** `shared/techtree.lua` holds 52 technologies and 8 milestones. The 22 entries of era 1 marked "Keep" are done, and the rest are the PoC's, which [techtree.md](techtree.md#mapping-to-the-current-tree) maps to the new tree.
+**Status.** All 109 technologies and 18 milestones are in the game, one file each in `tech/`, which `shared/techtree.lua` loads. 55 are done, 26 partly done, and 47 not started, counting each level of a levelled technology once; `just status` lists the unfinished ones with what each needs. Technologies that are not done say so in their description. The game adds 2.9a, titanium sublimation pumps, beside the document's entries.
 
 **Open questions.**
 - The final number of technologies.
@@ -89,7 +89,7 @@ After that the player sees the whole road ahead and can plan for it, while prere
 
 The reveals use Factorio's `research_trigger`, of types `craft-item` and `scripted`, and the `enabled` and `visible_when_disabled` flags of each technology.
 
-**Status.** The third step is built: researching the LIGO and Virgo proposals reveals the rest of the tree. There is no prologue yet, so era 1 shows from the start and opens with ordinary science.
+**Status.** All three steps are built (`scripts/tech_runtime.lua`). Each technology names the technology that reveals it in `hidden_until`, and the era sets the default. The Weber bar is a machine whose fixed recipe writes basic strain data, and crafting the first unit researches interferometric detection through a `craft-item` trigger.
 
 ### Parallel track: KAGRA
 
@@ -100,6 +100,8 @@ Its research completes some era 2 and era 3 technologies, such as underground si
 
 **Open questions.**
 - KAGRA's BNS range in 2023 was 1.3 Mpc. Decide whether a KAGRA-type detector should reach tier 2 strain data at all.
+
+**Status.** The 16 technologies and 2 milestones of the track are in the tree, and its convergence technologies complete underground siting, cryogenic suspensions, and cryogenic sapphire test masses through `completes`. The tunnel, cryocooler, cryostat, Type-A tower, and sapphire test mass are placeholder parts (`parts/`), and no KAGRA-type detector class exists yet, so the track's detector parameters (`class_detector`) affect nothing.
 
 ## The detector
 
@@ -171,7 +173,7 @@ Each era's entry technologies cost the tier below, so the player can start an er
 Tier 1 strain data unlocks only science.
 Strain data goes to Factorio's labs, and labs from other mods accept it.
 
-**Status.** Tiers 1 and 2 are built (`shared/strain_data.lua`). Basic data arrives steadily, 1 to 14 a minute depending on the range, and a detector below 10 Mpc detects nothing. The A# upgrades and later cost intermediate data until tier 3 exists.
+**Status.** All three tiers are built (`shared/strain_data.lua`). Basic data arrives steadily, 1 to 14 a minute depending on the range, and a detector below 10 Mpc detects nothing. `just check-tree` checks that the technologies paid in each tier take a detector past the range of the next. Basic data takes 200-tile arms to 53 Mpc, and intermediate data takes them to 344 Mpc. The 300 Mpc threshold of tier 3 is a game choice that needs playtesting.
 
 **Open questions.**
 - How strain data connects to base-game technologies beyond the lab rewards, for example as an ingredient in some vanilla research.
@@ -204,7 +206,7 @@ In era 3 detections arrive in large numbers, and the player collects them for th
 The detection rates come from the third-generation design studies, through the same Poisson model as era 2.
 Signals not yet detected by real instruments, such as a galactic supernova, a continuous wave from a known pulsar, or a primordial background, appear only as upper limits.
 
-**Status.** Arrivals, the SNR distribution, and the BNS range exist in the PoC. All detectors share one stream of signals. Milestones complete themselves when a locked detector reaches a range.
+**Status.** Arrivals, the SNR distribution, and the BNS range exist in the PoC. All detectors share one stream of signals. Milestones complete themselves when a locked detector reaches a range, or after detections of a kind, at an SNR, or heard by several detectors (`scripts/tech_runtime.lua`). The mass gap and LISA milestones have no condition in the game yet.
 
 **Open questions.**
 - Whether the game fixes one rate in each interval or draws one at the start of each game.

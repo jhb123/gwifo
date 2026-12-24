@@ -125,6 +125,16 @@ test-prototype: _factorio (_sandbox "prototype")
     @grep -oh "GWTEST.*" "{{build}}/prototype/bench.log" "{{build}}/prototype/write/factorio-current.log" | awk '!seen[$0]++'
     @grep -q "GWTEST PASS" "{{build}}/prototype/bench.log" "{{build}}/prototype/write/factorio-current.log"
 
+# Run the headless tech-tree test: /gw-next through every technology, reveals, completions, /gw-event milestones, the parts gallery
+test-sequence: _factorio (_sandbox "sequence")
+    @rm -f "{{build}}/sequence/test.zip"
+    @"{{factorio_bin}}" -c "{{build}}/sequence/config.ini" --mod-directory "{{build}}/sequence/mods" --create "{{build}}/sequence/test.zip" > "{{build}}/sequence/create.log" 2>&1 \
+        || { grep -A4 -i "error" "{{build}}/sequence/create.log"; exit 1; }
+    @"{{factorio_bin}}" -c "{{build}}/sequence/config.ini" --mod-directory "{{build}}/sequence/mods" --benchmark "{{build}}/sequence/test.zip" --benchmark-ticks 300 > "{{build}}/sequence/bench.log" 2>&1 \
+        || { grep -A4 -i "error" "{{build}}/sequence/bench.log" "{{build}}/sequence/write/factorio-current.log"; exit 1; }
+    @grep -oh "GWTEST.*" "{{build}}/sequence/bench.log" "{{build}}/sequence/write/factorio-current.log" | awk '!seen[$0]++'
+    @grep -q "GWTEST PASS" "{{build}}/sequence/bench.log" "{{build}}/sequence/write/factorio-current.log"
+
 # Run the headless detector-array test: shared detections, and the network bonus
 test-network: _factorio (_sandbox "network")
     @rm -f "{{build}}/network/test.zip"
@@ -166,7 +176,7 @@ screenshots: check
         exit 1; }
     ls "$out"
 
-# Print the inspiral range and limiting noise of each epoch's reference detector (needs lua)
+# Print the inspiral range and limiting noise of each step's reference detector (needs lua)
 calibrate: _lua
     @"{{lua}}" "{{root}}/tests/noise_calibration.lua" "{{root}}"
 
@@ -174,9 +184,13 @@ calibrate: _lua
 calibrate-prototype: _lua
     @"{{lua}}" "{{root}}/tests/prototype_calibration.lua" "{{root}}"
 
-# Check the technology tree: prerequisites, that nothing deadlocks, and what each epoch costs (needs lua)
+# Check the technology tree: structure, packs, strain data tiers, locale, pacing, and what each era costs (needs lua)
 check-tree: _lua
     @"{{lua}}" "{{root}}/tests/techtree_check.lua" "{{root}}"
+
+# List the unfinished technologies and parts with their todo lists; give a status (todo, partial, placeholder) or an id to filter (needs lua)
+status filter="": _lua
+    @"{{lua}}" "{{root}}/tests/status.lua" "{{root}}" {{filter}}
 
 # Check the detector array's model: the bonus by number and distance, and the shared signals (needs lua)
 check-network: _lua
@@ -354,6 +368,9 @@ _sandbox variant="":
     elif [ "{{variant}}" = "network" ]; then
         dir="{{build}}/network"
         harness="gwifo-test-network"
+    elif [ "{{variant}}" = "sequence" ]; then
+        dir="{{build}}/sequence"
+        harness="gwifo-test-sequence"
     fi
     mkdir -p "$dir/mods" "$dir/write"
     printf '[path]\nread-data={{read_data}}\nwrite-data=%s\n' "$dir/write" > "$dir/config.ini"
