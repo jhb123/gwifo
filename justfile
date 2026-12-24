@@ -45,6 +45,10 @@ doctor:
     if command -v harper-cli > /dev/null; then echo "ok      harper-cli, for just lint-docs"; else echo "note    harper-cli missing, needed only for just lint-docs: cargo install harper-cli"; fi
     exit $status
 
+# Start the prologue scenario in the game, with this folder linked as the mod
+play-prologue: link
+    "{{factorio_bin}}" --load-scenario "{{mod_name}}/prologue"
+
 # Symlink this folder into Factorio's mods folder, so the game loads the working copy
 link:
     #!/usr/bin/env bash
@@ -124,6 +128,13 @@ test-bars: _factorio (_sandbox "bars")
         || { grep -A4 -i "error" "{{build}}/bars/bench.log" "{{build}}/bars/write/factorio-current.log"; exit 1; }
     @grep -oh "GWTEST.*" "{{build}}/bars/bench.log" "{{build}}/bars/write/factorio-current.log" | awk '!seen[$0]++'
     @grep -q "GWTEST PASS" "{{build}}/bars/bench.log" "{{build}}/bars/write/factorio-current.log"
+
+# Load the prologue scenario headless and check that its starter factory runs and researches
+test-scenario: _factorio (_sandbox "scenario")
+    @"{{factorio_bin}}" -c "{{build}}/scenario/config.ini" --mod-directory "{{build}}/scenario/mods" --test-scenario "{{mod_name}}/prologue" --test-arg check --test-ticks 6000 > "{{build}}/scenario/test.log" 2>&1 \
+        || { grep -h -E "PROLOGUE|Error|error" "{{build}}/scenario/test.log" "{{build}}/scenario/write/factorio-current.log" | awk '!seen[$0]++'; exit 1; }
+    @grep -oh "PROLOGUE.*" "{{build}}/scenario/test.log" "{{build}}/scenario/write/factorio-current.log" | awk '!seen[$0]++'
+    @grep -q "PROLOGUE PASS" "{{build}}/scenario/test.log" "{{build}}/scenario/write/factorio-current.log"
 
 # Run the headless prototype test: L-shape rules, pumping down from air, lock, and no detections
 test-prototype: _factorio (_sandbox "prototype")
@@ -451,10 +462,16 @@ _sandbox variant="":
     elif [ "{{variant}}" = "sequence" ]; then
         dir="{{build}}/sequence"
         harness="gwifo-test-sequence"
+    elif [ "{{variant}}" = "scenario" ]; then
+        dir="{{build}}/scenario"
+        harness=""
     fi
     mkdir -p "$dir/mods" "$dir/write"
     printf '[path]\nread-data={{read_data}}\nwrite-data=%s\n' "$dir/write" > "$dir/config.ini"
     "{{just_executable()}}" _symlink "{{root}}" "$dir/mods/{{mod_name}}"
-    "{{just_executable()}}" _symlink "{{root}}/tests/$harness" "$dir/mods/$harness"
     if [ -n "$extra" ]; then "{{just_executable()}}" _symlink "{{root}}/tests/gwifo-test-max" "$dir/mods/gwifo-test-max"; fi
-    printf '{"mods":[{"name":"base","enabled":true},{"name":"%s","enabled":true},{"name":"%s","enabled":true}%s]}\n' "{{mod_name}}" "$harness" "$extra" > "$dir/mods/mod-list.json"
+    if [ -n "$harness" ]; then
+        "{{just_executable()}}" _symlink "{{root}}/tests/$harness" "$dir/mods/$harness"
+        extra=',{"name":"'"$harness"'","enabled":true}'"$extra"
+    fi
+    printf '{"mods":[{"name":"base","enabled":true},{"name":"%s","enabled":true}%s]}\n' "{{mod_name}}" "$extra" > "$dir/mods/mod-list.json"

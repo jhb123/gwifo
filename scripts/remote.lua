@@ -1,6 +1,7 @@
 --[[
 The remote interface "gwifo", which the headless tests (tests/gwifo-test*/) use to build
-detectors and read their state.
+detectors and read their state, and the prologue scenario (scenarios/prologue/) uses to
+build its starter factory.
 ]]
 
 local T = require("shared.techtree")
@@ -17,6 +18,7 @@ local VacuumPanel = require("scripts.gui.vacuum_panel")
 local TechRuntime = require("scripts.tech_runtime")
 local Sequence = require("scripts.sequence")
 local PartsRuntime = require("scripts.parts_runtime")
+local PrologueStart = require("scripts.prologue_start")
 local S = require("scripts.detector.state")
 local class_of = S.class_of
 
@@ -36,6 +38,10 @@ remote.add_interface("gwifo", {
     return {entities = #g.entities, renders = #g.renders, failed = g.failed, names = g.names}
   end,
   gallery_clear = function() return Gallery.clear() end,
+  -- Build the prologue scenario's starter factory around (x, y) (scripts/prologue_start.lua).
+  build_prologue_start = function(surface_index, x, y, force_name, opts)
+    return PrologueStart.build(game.surfaces[surface_index], game.forces[force_name or "player"], {x = x, y = y}, opts)
+  end,
   kit_contents = function(arm_tubes) return Demos.kit_contents(arm_tubes) end,
   research_all = function(force_name) Demos.research_all(game.forces[force_name or "player"]) end,
   build_demo = function(surface_index, x, y, arm_tubes)
