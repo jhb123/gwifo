@@ -10,8 +10,7 @@ return {
   era = 0,
   strand = "Spine",
   priority = "keep",
-  status = "partial",
-  icon = "research-speed",  -- TODO(art): an icon of its own
+  status = "done",
   hidden_until = false,  -- visible from the start
   prerequisites = {"automation-science-pack"},
   count = 10,
@@ -19,7 +18,8 @@ return {
   data = false,
   time = 15,
   rewards = {{type = "laboratory-speed", modifier = 0.02}},
-  todo = {
+  factoriopedia = true,  -- [gw-factoriopedia] in locale/en/tech-era0.cfg
+  done = {
     "Write its Factoriopedia entry, which introduces strain as stretched space.",
   },
 }

@@ -13,9 +13,9 @@ The mod is under development.
 Every technology of the tech tree is in the game, but many do only part of what they should, and most of the parts they unlock are placeholders.
 
 <!-- progress -->
-**47.6% complete** `██████████░░░░░░░░░░`
+**47.9% complete** `██████████░░░░░░░░░░`
 
-Technologies: 55 of 128 done and 26 partly done. Parts: 0 of 16 working and 1 partly working. [TODO.md](TODO.md) lists everything, with 331 ✅ and 366 ❌.
+Technologies: 56 of 128 done and 25 partly done. Parts: 0 of 16 working and 1 partly working. [TODO.md](TODO.md) lists everything, with 334 ✅ and 363 ❌.
 <!-- /progress -->
 
 ## Documents

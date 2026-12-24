@@ -289,6 +289,37 @@ render-lasers samples="48":
     done
     python3 -I "{{root}}/art/ham-chamber/make_sprites.py" "$out" "{{root}}"
 
+# Render the technology and strain data icons that art/icons/icons.py models, or only those named: just render-icons gw-weber-bar
+render-icons *names:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    [ -n "{{blender}}" ] || { echo "Blender not found: set BLENDER to its executable"; exit 1; }
+    out="{{build}}/icons"
+    rm -rf "$out" && mkdir -p "$out"
+    model="{{root}}/art/icons/icons.py"
+    list=$("{{blender}}" -b -P "$model" -- --icon list 2>/dev/null | grep '^ICON ' | cut -d' ' -f2-)
+    if [ -n "{{names}}" ]; then
+        list=$(for n in {{names}}; do echo "$list" | grep " $n\$" || { echo "no icon $n" >&2; exit 1; }; done)
+    fi
+    # A render that runs out of GPU memory is tried once more.
+    once() { "{{blender}}" -b -P "$model" -- --icon "$2" --out "$out/$1--$2" --samples 48 > "$out/$1--$2.log" 2>&1; }
+    render() { echo "rendering $2"; once "$@" || once "$@" || { echo "failed: $2"; tail -20 "$out/$1--$2.log"; exit 1; }; }
+    # Two at a time: Blender's start-up is most of the time, and more at once can run an
+    # 8 GB GPU out of memory.
+    pids=()
+    while read -r kind name; do
+        render "$kind" "$name" & pids+=($!)
+        if [ ${#pids[@]} -ge 2 ]; then wait "${pids[0]}"; pids=("${pids[@]:1}"); fi
+    done <<< "$list"
+    for pid in "${pids[@]}"; do wait "$pid"; done
+    python3 -I "{{root}}/art/icons/finish_icons.py" "$out" "{{root}}"
+    "{{just_executable()}}" check-icons
+
+# Check every icon against the tech tree's red, yellow, tan and green slots, and draw them all on each in .build/icon-check.png
+check-icons:
+    @mkdir -p "{{build}}"
+    @python3 -I "{{root}}/art/icons/check_icons.py" "{{root}}" "{{build}}/icon-check.png"
+
 _lua:
     @[ -x "{{lua}}" ] || command -v "{{lua}}" > /dev/null || { echo "This needs Lua: brew install lua, or winget install DEVCOM.Lua"; exit 1; }
 

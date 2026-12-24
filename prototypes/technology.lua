@@ -8,8 +8,11 @@
 
 local T = require("shared.techtree")
 
-local function icon(name)
-  return "__base__/graphics/technology/" .. name .. ".png"
+-- A technology's own icon, rendered by art/icons/icons.py (just render-icons), or the
+-- base-game icon that its file borrows until it has one.
+local function icon(t)
+  if t.icon then return "__base__/graphics/technology/" .. t.icon .. ".png" end
+  return "__gwifo__/graphics/technology/" .. t.name:gsub("^gw%-", "") .. ".png"
 end
 
 local function fmt(v)
@@ -92,7 +95,7 @@ for i, t in ipairs(T.all) do
   local proto = {
     type = "technology",
     name = t.name,
-    icon = icon(t.icon),
+    icon = icon(t),
     icon_size = 256,
     prerequisites = t.prerequisites,
     effects = effects,
@@ -101,6 +104,10 @@ for i, t in ipairs(T.all) do
     visible_when_disabled = false,
     order = string.format("g-gw-%d-%03d", T.era[t.era].order, i),
   }
+  -- A technology with `factoriopedia` has its own page text (tech/README.md).
+  if t.factoriopedia then
+    proto.factoriopedia_description = {"gw-factoriopedia." .. (t.locale_key or t.name)}
+  end
   if t.scripted then
     proto.research_trigger = {type = "scripted", trigger_description = trigger_text(t)}
   elseif t.research_trigger then
