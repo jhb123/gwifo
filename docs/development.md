@@ -42,6 +42,8 @@ Only three commands need more than macOS and Factorio.
 | `just sprites` | Lists the animation cycle measured for each noisy machine at the data stage |
 | `just render-art` | Renders the beam tube, chamber, and icon art in Blender, and rebuilds `graphics/` and `prototypes/sprite_data.lua`; takes about 10 minutes |
 | `just render-bench` | Renders only the prototype's sprites and icons; takes about 3 minutes |
+| `just render-icons` | Renders the technology and strain data icons that `art/icons/icons.py` models into `graphics/technology/` and `graphics/icons/`, or only those named, such as `just render-icons gw-weber-bar`; takes about 5 seconds an icon |
+| `just check-icons` | Checks every icon against the technology tree's red, yellow, tan and green slots at the size the game shows it, and draws them all on each colour in `.build/icon-check.png`. `just render-icons` runs it at the end |
 | `just render-lasers` | Renders the kilometre detector's laser and the era 3 laser with their icons in Blender, and rebuilds `graphics/entity/laser/` and `prototypes/laser_sprite_data.lua`; takes about a minute |
 | `just package` | Builds `dist/gwifo_<version>.zip` without the docs, tests, or plan |
 | `just log` | Shows gwifo lines and errors from the game's last log |
@@ -90,6 +92,7 @@ With the Steam copy, Steam quits the first window and relaunches the game, and t
 - `graphics/`: the rendered sprites and icons. `prototypes/sprite_data.lua` gives each sprite's size and offset; `just render-art` writes both, so do not edit them by hand.
 - `art/ham-chamber/ham_chamber.py`: the Blender model of the HAM chamber, its seismic isolation, and the beam tube, after Matichard et al. 2015 and `LIGO-D0901094`. It models only what the game shows, so the chamber's insides are left out, and renders every game sprite with its shadow, and the arm lamps with their glow. `make_sprites.py` cuts the renders into game sprites. The package leaves `art/` out.
 - `art/laser/laser.py`: the Blender models of the lasers, one for each era. The argon-ion laser for era 1 covers one tile. The Mephisto for era 2 covers 2 by 2 tiles, and the high-power laser for era 3, a water-cooled design made up for the game, covers 3 by 3. The Mephisto follows the mechanical drawing in its datasheet. The script borrows the materials and render passes of `ham_chamber.py`. Only the Mephisto is in the game so far, on `gw-laser`.
+- `art/icons/icons.py`: the Blender scenes for the technology and strain data icons, one function each. `finish_icons.py` trims each render, gives it the dark outline of `outline.py`, and scales it to the game's icon size. `check_icons.py` is `just check-icons`.
 - `tests/gwifo-test/`: the test harness, a separate mod used only by `just test`, `just test-max`, and `just screenshots`.
 - `tests/gwifo-test-max/`: an empty marker mod that switches the test harness to 2000-tube arms.
 - `tests/gwifo-test-factory/`: the demo-factory test, a separate mod used only by `just test-factory` and `just screenshots-factory`.

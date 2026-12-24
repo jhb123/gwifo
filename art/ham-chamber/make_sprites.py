@@ -26,6 +26,10 @@ import sys
 
 from PIL import Image
 
+sys.dont_write_bytecode = True   # no __pycache__ in art/icons
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "icons"))
+from outline import outline  # noqa: E402
+
 TILE_PX = 64
 
 render_dir, mod_root = sys.argv[1], sys.argv[2]
@@ -107,9 +111,12 @@ def icon(stem, name):
     im = Image.open(os.path.join(render_dir, stem + ".png")).convert("RGBA")
     bbox = im.getchannel("A").point(lambda v: 255 if v > 2 else 0).getbbox()
     im = im.crop(bbox)
-    side = max(im.size)
+    side = round(max(im.size) * 1.1)
     square = Image.new("RGBA", (side, side), (0, 0, 0, 0))
     square.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
+    # A dark outline about 1.5 px wide at 32 px, the size of an item slot, so the icon
+    # stands out on the game's coloured slots (art/icons/check_icons.py).
+    square = outline(square, 1.5 * side / 32)
     path = os.path.join(mod_root, f"graphics/icons/{name}.png")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     square.resize((64, 64), Image.LANCZOS).save(path, optimize=True)

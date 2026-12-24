@@ -238,6 +238,22 @@ do
 end
 
 ------------------------------------------------------------------------------
+-- Art: a technology that borrows no base-game icon has its own
+------------------------------------------------------------------------------
+
+do
+  local problems = {}
+  for _, t in ipairs(T.all) do
+    if not t.icon then
+      local path = "graphics/technology/" .. t.name:gsub("^gw%-", "") .. ".png"
+      local fh = io.open(root .. "/" .. path, "rb")
+      if fh then fh:close() else problems[#problems + 1] = t.name .. ": " .. path end
+    end
+  end
+  check(#problems == 0, "every technology without a base-game icon has its own (just render-icons)", problems)
+end
+
+------------------------------------------------------------------------------
 -- Locale
 ------------------------------------------------------------------------------
 
@@ -270,6 +286,7 @@ do
       end
     end
     for k in pairs(t.detector or {}) do need("gw-effect." .. k) end
+    if t.factoriopedia then need("gw-factoriopedia." .. key, t.name .. ": ") end
     for _, level in ipairs(t.levels or {}) do
       for k in pairs(level.detector or {}) do need("gw-effect." .. k) end
     end
