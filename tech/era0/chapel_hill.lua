@@ -11,7 +11,6 @@ return {
   strand = "Spine",
   priority = "keep",
   status = "done",
-  icon = "toolbelt",  -- TODO(art): an icon of its own
   prerequisites = {"gw-quadrupole-formula"},
   count = 30,
   packs = 1,

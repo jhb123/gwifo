@@ -11,7 +11,6 @@ return {
   strand = "B",
   priority = "cut first",
   status = "done",
-  icon = "fluid-handling",  -- TODO(art): an icon of its own
   hidden_until = "gw-interferometric-detection",
   prerequisites = {"gw-independent-bars", "gw-interferometry"},
   count = 40,

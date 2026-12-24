@@ -20,8 +20,9 @@ import os
 import random
 import sys
 
+import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Euler, Matrix, Vector
 
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -45,9 +46,15 @@ M.update({
     "disc_hot": H.glow("hot disc", (1.0, 0.7, 0.35), 1.6),
     "disc": H.glow("accretion disc", (1.0, 0.3, 0.03), 1.1),
     "photon": H.glow("photon ring", (1.0, 0.9, 0.7), 3.0),
+    "wave": H.glow("wave", (0.2, 0.7, 1.0), 0.8),
     "star_blue": H.glow("blue star", (0.4, 0.6, 1.0), 2.0),
     "paper": H.material("paper", (0.86, 0.84, 0.76), roughness=0.85),
+    "type": H.material("typescript", (0.08, 0.08, 0.1), roughness=0.7),
     "red": H.gritty("red ink", (0.6, 0.03, 0.03), roughness=0.4, dirt=0.05),
+    "bead": H.gritty("bead", (0.55, 0.42, 0.12), metallic=0.8, roughness=0.3, dirt=0.1),
+    "hot": H.glow("hot spot", (1.0, 0.3, 0.03), 3.0),
+    "frost": H.gritty("frost", (0.82, 0.86, 0.9), metallic=0.3, roughness=0.5, dirt=0.1, grain=1.2),
+    "helium": H.glow("liquid helium", (0.3, 0.7, 1.0), 1.0),
     "pulse": H.glow("pulse", (1.0, 0.65, 0.1), 2.0),
     "flat": H.glow("quiet trace", (0.2, 1.0, 0.3), 1.2),
     # The strain data's three tiers, in the colours of their science-pack tints.
@@ -108,6 +115,22 @@ def torus(name, major, minor, loc, mat, rot=(0, 0, 0), scale=(1, 1, 1)):
     return o
 
 
+def text(name, body, size, loc, mat, rot=(math.pi / 2, 0, 0), extrude=0.05, align="CENTER"):
+    curve = bpy.data.curves.new(name, "FONT")
+    curve.body = body
+    curve.size = size
+    curve.extrude = extrude
+    curve.bevel_depth = extrude * 0.2
+    curve.align_x = align
+    curve.align_y = "CENTER"
+    o = bpy.data.objects.new(name, curve)
+    H.link(o)
+    o.location = loc
+    o.rotation_euler = rot
+    o.data.materials.append(mat)
+    return o
+
+
 def surface_grid(f, half=3.0, lines=11, steps=80, r=0.05, mat=None, z0=0.0):
     """Grid lines over a surface z = f(x, y), as on a picture of curved spacetime."""
     mat = mat or M["grid"]
@@ -134,6 +157,21 @@ def ellipse(name, a, b, z, mat, r=0.02, rot=0.0, cx=0.0, cy=0.0, n=96):
         x, y = a * math.cos(t), b * math.sin(t)
         pts.append((cx + x * math.cos(rot) - y * math.sin(rot), cy + x * math.sin(rot) + y * math.cos(rot), z))
     return line(name, pts, r, mat)
+
+
+def sheet(name, w, h, loc, rot=(0, 0, 0), mat=None, lines=14, typed=True):
+    """A typed page lying in its local xy plane."""
+    box(name, (w, h, 0.006), loc, mat or M["paper"], bevel=0, rot=rot)
+    if not typed:
+        return
+    rnd = random.Random(name)
+    # Lines of typescript as thin dark bars in the page's frame.
+    m = Matrix.Translation(loc) @ Euler(rot).to_matrix().to_4x4()
+    for i in range(lines):
+        length = w * (0.75 if i % 5 != 4 else rnd.uniform(0.3, 0.6))
+        y = h / 2 - h * 0.12 - i * (h * 0.76 / lines)
+        p = m @ Vector((-w * 0.4 + length / 2, y, 0.004))
+        box("typescript", (length, h * 0.012, 0.002), tuple(p), M["type"], bevel=0, rot=rot)
 
 
 def bar_only(cx, cy, cz, scale=1.0, crystals=True, ends=None):
@@ -207,6 +245,31 @@ def icon_quadrupole_formula():
     ellipse("binary orbit", 0.5, 0.5, 0.05, M["orbit"], r=0.035)
 
 
+def icon_do_waves_exist():
+    """0.4: Einstein and Rosen's withdrawn paper, under a referee's question mark."""
+    sheet("paper 1", 2.1, 2.9, (0.15, -0.1, 0.0), rot=(0, 0, math.radians(-8)))
+    sheet("paper 2", 2.1, 2.9, (-0.1, 0.1, 0.012), rot=(0, 0, math.radians(5)))
+    text("referee question", "?", 2.6, (0.1, -0.2, 1.2), M["red"], rot=(math.radians(70), 0, math.radians(-10)),
+         extrude=0.18)
+    # A pencil of the referee's.
+    cyl("pencil", 0.05, 1.8, (0.9, -1.0, 0.07), M["tier1"], rot=(0, math.pi / 2, math.radians(30)), verts=6)
+
+
+def icon_chapel_hill():
+    """0.5: Feynman's sticky bead, a bead rubbing on a rod as a wave passes."""
+    cyl("rod", 0.12, 4.0, (0, 0, 0), M["steel"], rot=AXIS_X, verts=32, bevel=0)
+    for x, hot in ((-1.0, False), (1.0, True)):
+        torus("bead", 0.26, 0.13, (x, 0, 0), M["bead"], rot=AXIS_X)
+        if hot:
+            torus("friction", 0.17, 0.08, (x - 0.2, 0, 0), M["hot"], rot=AXIS_X)
+    # The passing wave, as rings round the rod.
+    for i, x in enumerate((-1.6, -0.5, 0.5, 1.6)):
+        s = 0.55 + 0.25 * math.sin(i * 1.7)
+        torus("wave ring", s, 0.04, (x * 0.9, 0, 0), M["wave"], rot=(0, math.pi / 2, 0))
+    for sx in (-1, 1):
+        cyl("rod cap", 0.16, 0.08, (sx * 2.0, 0, 0), M["steel"], rot=AXIS_X, verts=32)
+
+
 def icon_weber_bar():
     """0.6: the Weber bar on its wire."""
     clamp = W.frame(0.0, top=2.6)
@@ -238,6 +301,41 @@ def icon_independent_bars():
         box("stand", (1.6, 0.6, 0.35), (x, y, 0.17), M["steel_dark"], bevel=0.02)
         pts = [(x + 1.6 + 0.02 * j, y, 1.2 + 0.04 * math.sin(j * 1.9 + i)) for j in range(40)]
         line("quiet trace", pts, 0.015, M["flat"])
+
+
+def icon_cryogenic_bars():
+    """0.9: a bar in an opened cryostat, cold with liquid helium."""
+    r, length = bar_only(0, 0, 1.2, scale=0.8)
+    # The cryostat's lower half, cut open along its length.
+    bm = bmesh.new()
+    seg = 64
+    R1, L = 1.0, length + 0.8
+    bmesh.ops.create_cone(bm, cap_ends=False, segments=seg, radius1=R1, radius2=R1, depth=L)
+    # Keep only the lower half of the shell, so the bar shows.
+    # The shell lies along x with its local y upwards, once rotated below.
+    gone = [v for v in bm.verts if v.co.y > 0.02]
+    bmesh.ops.delete(bm, geom=gone, context="VERTS")
+    me = bpy.data.meshes.new("cryostat")
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new("cryostat", me)
+    H.link(o)
+    o.rotation_euler = (math.pi / 2, 0, math.pi / 2)
+    o.location = (0, 0, 1.2)
+    sol = o.modifiers.new("thickness", "SOLIDIFY")
+    sol.thickness = 0.08
+    o.data.materials.append(M["frost"])
+    for p in o.data.polygons:
+        p.use_smooth = True
+    for sx in (-1, 1):
+        ring("cryostat flange", R1 + 0.08, R1 - 0.02, 0.1, (sx * L / 2, 0, 1.2), M["steel"], rot=AXIS_X)
+    # The liquid helium in the trough, round the bar's lower side.
+    box("helium", (L - 0.1, 1.8, 0.02), (0, 0, 0.85), M["helium"], bevel=0)
+    for sx in (-1, 1):
+        cyl("cryostat leg", 0.1, 0.5, (sx * L * 0.35, 0, 0.25), M["steel_dark"], verts=24)
+    cyl("helium port", 0.14, 0.9, (0.6, 0.6, 2.0), M["steel"], verts=32)
+    for i in range(5):
+        sphere("vapour", 0.08 + 0.03 * i, (0.6 + 0.05 * i, 0.6, 2.5 + 0.2 * i), M["frost"], segments=16)
 
 
 # ---------------------------------------------------------------------------
@@ -303,9 +401,12 @@ ICONS = {
     "gw-general-relativity": (icon_general_relativity, "technology", (0.3, -1, 0.75)),
     "gw-schwarzschild-solution": (icon_schwarzschild_solution, "technology", (0.2, -1, 0.35)),
     "gw-quadrupole-formula": (icon_quadrupole_formula, "technology", (0.3, -1, 0.9)),
+    "gw-do-waves-exist": (icon_do_waves_exist, "technology", (0.25, -1, 1.2)),
+    "gw-chapel-hill": (icon_chapel_hill, "technology", (0.35, -1, 0.5)),
     "gw-weber-bar": (icon_weber_bar, "technology", (0.55, -1, 0.75)),
     "gw-bar-coincidence": (icon_bar_coincidence, "technology", (0.55, -1, 0.85)),
     "gw-independent-bars": (icon_independent_bars, "technology", (0.7, -1, 0.85)),
+    "gw-cryogenic-bars": (icon_cryogenic_bars, "technology", (0.45, -1, 0.7)),
     "gw-basic-strain-data": (icon_basic_strain_data, "item", (0.45, -1, 0.9)),
     "gw-intermediate-strain-data": (icon_intermediate_strain_data, "item", (0.3, -1, 1.0)),
     "gw-cosmological-strain-data": (icon_cosmological_strain_data, "item", (0.45, -1, 0.9)),

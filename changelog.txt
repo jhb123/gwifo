@@ -16,6 +16,7 @@ Date: 2026-12-24
     - A prologue scenario, "gwifo: the prologue", starts era 0 from a small running factory.
     - The Weber bar has a model of its own: the aluminium bar on its wire, its crystals, the isolation stacks and the chart recorder, whose lamp lights while it records.
     - The three tiers of strain data have icons of their own: a chart roll, a tape reel and a tape cartridge.
+    - The prologue's nine technologies have icons of their own.
     - Icons have a dark outline, so that they stand out on the technology tree's red, yellow and green slots.
     - /gw-gallery shows every part with art of its own, starting with the Weber bar.
   Changes:
