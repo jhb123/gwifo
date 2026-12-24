@@ -10,15 +10,16 @@ return {
   era = 0,
   strand = "Spine",
   priority = "cut first",
-  status = "todo",
-  icon = "night-vision-equipment",  -- TODO(art): an icon of its own
+  status = "done",
   prerequisites = {"gw-general-relativity"},
   count = 10,
   packs = 1,
   data = false,
   time = 15,
   rewards = {{type = "character-running-speed", modifier = 0.05}},
-  todo = {
+  factoriopedia = true,
+  tip = true,
+  done = {
     "Unlock a Factoriopedia entry on black holes, the sources of the first detection.",
   },
 }

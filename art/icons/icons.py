@@ -37,6 +37,11 @@ M.update({
     "sun": H.glow("star", (1.0, 0.55, 0.15), 2.2),
     "planet": H.gritty("planet", (0.45, 0.35, 0.28), roughness=0.7, dirt=0.3),
     "orbit": H.glow("orbit", (1.0, 0.7, 0.25), 1.0),
+    "void": H.material("event horizon", (0.0, 0.0, 0.0), roughness=1.0),
+    "disc_hot": H.glow("hot disc", (1.0, 0.7, 0.35), 1.6),
+    "disc": H.glow("accretion disc", (1.0, 0.3, 0.03), 1.1),
+    "photon": H.glow("photon ring", (1.0, 0.9, 0.7), 3.0),
+    "star_blue": H.glow("blue star", (0.4, 0.6, 1.0), 2.0),
 })
 
 
@@ -137,12 +142,45 @@ def icon_general_relativity():
            M["planet"])
 
 
+def black_hole(cx=0.0, cy=0.0, cz=0.0, r=0.6, tilt=math.radians(14)):
+    sphere("horizon", r, (cx, cy, cz), M["void"])
+    torus("photon ring", r * 1.08, r * 0.025, (cx, cy, cz), M["photon"], rot=(math.radians(70), 0, 0))
+    ring("disc inner", r * 1.9, r * 1.25, 0.02, (cx, cy, cz), M["disc_hot"], rot=(tilt, 0, 0), verts=96)
+    ring("disc outer", r * 3.0, r * 1.9, 0.015, (cx, cy, cz), M["disc"], rot=(tilt, 0, 0), verts=96)
+
+
+def icon_schwarzschild_solution():
+    """0.2: a black hole, its photon ring and its accretion disc, over its well."""
+    f = well(2.2, 0.55)
+    surface_grid(lambda x, y: max(f(x, y), -1.8), half=3.0, mat=M["grid"], z0=-0.4)
+    black_hole(0, 0, 0.6, 0.6)
+
+
+def ripples(x, y, k=3.2, amp=0.22):
+    r = math.hypot(x, y)
+    if r < 0.6:
+        return -0.35
+    ang = math.atan2(y, x)
+    # A quadrupole pattern: two arms of a spiral wave, falling off with distance.
+    return -0.35 * math.exp(-(r - 0.6) * 2) + amp * math.cos(2 * ang - k * r) / (1 + 0.5 * r)
+
+
+def icon_quadrupole_formula():
+    """0.3: a binary star's spiral wave in spacetime."""
+    surface_grid(ripples, half=3.2, lines=13, steps=120, r=0.045)
+    for sx, mat, rad in ((1, M["sun"], 0.4), (-1, M["star_blue"], 0.32)):
+        sphere("star", rad, (sx * 0.5, 0, rad * 0.3), mat)
+    ellipse("binary orbit", 0.5, 0.5, 0.05, M["orbit"], r=0.035)
+
+
 # ---------------------------------------------------------------------------
 
 ICONS = {
     # name: (builder, kind, view): kind is "technology" or "item"; view the camera's
     # direction, from the scene towards the camera.
     "gw-general-relativity": (icon_general_relativity, "technology", (0.3, -1, 0.75)),
+    "gw-schwarzschild-solution": (icon_schwarzschild_solution, "technology", (0.2, -1, 0.35)),
+    "gw-quadrupole-formula": (icon_quadrupole_formula, "technology", (0.3, -1, 0.9)),
 }
 
 
