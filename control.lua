@@ -13,6 +13,7 @@ interferometer after Weiss (1972), Fig. 1:
   scripts/tech_runtime.lua  the tech tree at run time: reveals, completions, milestones and
                           each technology's hooks (tech/)
   scripts/parts_runtime.lua the parts that technologies unlock (parts/)
+  scripts/weber_bars.lua  the Weber bars of the prologue: noise, partners and the trickle
   scripts/gui/            the status panel and the vacuum panel
   scripts/sequence.lua    /gw-next: every event of the mod in order
   scripts/commands.lua    console commands
@@ -34,6 +35,7 @@ local PartsRuntime = require("scripts.parts_runtime")
 local TubeRules = require("scripts.tube_rules")
 local StatusPanel = require("scripts.gui.status_panel")
 local VacuumPanel = require("scripts.gui.vacuum_panel")
+local Bars = require("scripts.weber_bars")
 
 require("scripts.commands")
 require("scripts.remote")
@@ -51,6 +53,7 @@ local function on_built(event)
   if TubeRules.check(event, e) then return end
   S.register_vertex(e)
   Env.register(e)
+  Bars.register(e)
   PartsRuntime.on_built(e)
 end
 
@@ -129,9 +132,11 @@ script.on_event(defines.events.on_forces_merged, function(event) TechRuntime.syn
 
 script.on_init(function()
   S.init_storage()
+  Bars.init()
   TechRuntime.sync_all_reveals()
   S.scan_all_vertices()
   Env.scan_all()
+  Bars.scan_all()
 end)
 
 script.on_configuration_changed(function()
@@ -148,9 +153,14 @@ script.on_configuration_changed(function()
   end
   S.scan_all_vertices()
   Env.scan_all()
+  Bars.init()
+  Bars.scan_all()
 end)
 
-script.on_nth_tick(S.UPDATE_TICKS, update)
+script.on_nth_tick(S.UPDATE_TICKS, function()
+  update()
+  Bars.update()
+end)
 
 ------------------------------------------------------------------------------
 -- GUI

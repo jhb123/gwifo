@@ -45,6 +45,8 @@ It shows the prototype's parts, the chambers, the two lasers, beam tubes with th
 `/gw-next` researches the next technology or milestone in order and prints what it does and what it still has to do, and `/gw-event` makes the detections that milestones wait for ([tech/README.md](../tech/README.md) lists both).
 Without the commands, start with "General relativity", which needs only red science, and research your way to the Weber bar.
 The Weber bar writes basic strain data slowly, and the first unit researches "Interferometric detection", which opens [the prototype](#the-prototype) era.
+Build it at least 12 tiles from running machines, because it stops while they shake the ground near its 1660 Hz resonance, and its status names the loudest.
+With "Coincidence between distant bars", a second bar 1000 tiles away doubles what both write, and a bar beside it adds a quarter.
 
 ![The corner of a demo interferometer with 220-tube arms, with pumps and substations along each arm](images/demo-site.jpg)
 

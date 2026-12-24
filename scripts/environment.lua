@@ -47,6 +47,9 @@ for _, t in ipairs(E.TYPES) do IS_TYPE[t] = true end
 -- Sources of other types, by name: the mod's own turbo pumping stations, which LIGO
 -- runs only to pump down because they shake the ground.
 E.NAMED = {["gw-pump-turbo"] = "turbo-pump", ["gw-prototype-turbo-pump"] = "bench-turbo"}
+-- Machines that make no noise of their own: a Weber bar is a quiet instrument
+-- (scripts/weber_bars.lua), not a press.
+E.QUIET = {["gw-weber-bar"] = true}
 
 -- Rocket launch sequence: how hard the engines push the ground in each phase.
 local LAUNCH_LEVEL
@@ -84,6 +87,7 @@ end
 function E.kind_of(entity)
   local t, name, proto = entity.type, entity.name, entity.prototype
   if E.NAMED[name] then return E.NAMED[name] end
+  if E.QUIET[name] then return nil end
   if t == "assembling-machine" then
     if name:find("^assembling%-machine") then return "assembler" end
     if name == "chemical-plant" or name == "oil-refinery" then return name end
@@ -604,6 +608,29 @@ function E.spectrum(vunit, window)
   end
   info.peak = math.max(blast_peak, launch_peak)
   return env, info
+end
+
+-- Ground displacement (m/sqrt(Hz)) at one frequency at a detector's first station, in
+-- any direction, from the machines that are running, and the group of the loudest. The
+-- Weber bars use it (scripts/weber_bars.lua): they ring far above the band of trains and
+-- blasts, so only machines count.
+function E.band(vunit, f)
+  local s = storage.env
+  local V = s.vertices[vunit]
+  if not V then return 0, nil end
+  local k = 1
+  for i, fi in ipairs(G.FREQS) do
+    if math.abs(math.log(fi / f)) < math.abs(math.log(G.FREQS[k] / f)) then k = i end
+  end
+  local total, loud, loud_p = 0, nil, 0
+  for key, row in pairs(V.wu[1]) do
+    local psd = group_spectrum(key).psd[k]
+    local p = 0
+    for b, w in pairs(row) do p = p + w * psd * G.T2[b][k] end
+    total = total + p
+    if p > loud_p then loud, loud_p = key, p end
+  end
+  return math.sqrt(total), loud and s.groups[loud]
 end
 
 -- The loudest source of a group near a detector, for a [gps] tag in the panel.

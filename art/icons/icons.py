@@ -1,9 +1,10 @@
 """
-Procedural Blender models for the mod's icons. Each icon is one function in ICONS, a
-small scene lit and drawn like the buildings (ham_chamber.py).
+Procedural Blender models for the mod's icons: the technologies and the strain data.
+Each icon is one function in ICONS, a small scene lit and drawn like the buildings
+(ham_chamber.py), and the prologue's icons reuse the Weber bar (art/parts/weber_bar.py).
 
 Run through just render-icons, or one icon at a time:
-  blender -b -P art/icons/icons.py -- --icon gw-general-relativity --out OUT
+  blender -b -P art/icons/icons.py -- --icon gw-weber-bar --out OUT
 With --icon list, it prints each icon's kind and name instead.
 
 Each run writes OUT.png, a square render on a transparent background.
@@ -16,6 +17,7 @@ Units are metres, z up. A scene is framed by its bounding box, so its size is fr
 
 import math
 import os
+import random
 import sys
 
 import bpy
@@ -24,13 +26,15 @@ from mathutils import Vector
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "ham-chamber"))
+sys.path.insert(0, os.path.join(HERE, "..", "parts"))
 import ham_chamber as H  # noqa: E402  (builds the materials and reads the arguments)
+import weber_bar as W  # noqa: E402
 
 box, cyl, ring = H.box, H.cyl, H.ring
 AXIS_X = (0, math.pi / 2, 0)
 AXIS_Y = (math.pi / 2, 0, 0)
 
-M = dict(H.M)
+M = dict(W.M)
 M.update({
     "grid": H.glow("spacetime grid", (0.15, 0.6, 1.0), 0.9),
     "grid_dim": H.glow("faint grid", (0.06, 0.25, 0.7), 0.35),
@@ -42,6 +46,18 @@ M.update({
     "disc": H.glow("accretion disc", (1.0, 0.3, 0.03), 1.1),
     "photon": H.glow("photon ring", (1.0, 0.9, 0.7), 3.0),
     "star_blue": H.glow("blue star", (0.4, 0.6, 1.0), 2.0),
+    "paper": H.material("paper", (0.86, 0.84, 0.76), roughness=0.85),
+    "red": H.gritty("red ink", (0.6, 0.03, 0.03), roughness=0.4, dirt=0.05),
+    "pulse": H.glow("pulse", (1.0, 0.65, 0.1), 2.0),
+    "flat": H.glow("quiet trace", (0.2, 1.0, 0.3), 1.2),
+    # The strain data's three tiers, in the colours of their science-pack tints.
+    "tier1": H.gritty("tier 1 plastic", (0.12, 0.35, 0.85), roughness=0.35, dirt=0.15),
+    "tier2": H.gritty("tier 2 plastic", (0.08, 0.6, 0.25), roughness=0.3, dirt=0.15),
+    "tier3": H.gritty("tier 3 plastic", (0.22, 0.03, 0.45), roughness=0.3, dirt=0.15),
+    "tape": H.gritty("magnetic tape", (0.12, 0.07, 0.04), roughness=0.35, dirt=0.05),
+    "label": H.material("label", (0.9, 0.9, 0.86), roughness=0.7),
+    "chirp": H.glow("chirp", (0.8, 0.4, 1.0), 2.0),
+    "steel": H.gritty("bright steel", (0.6, 0.6, 0.62), metallic=1.0, roughness=0.3, dirt=0.15),
 })
 
 
@@ -120,6 +136,24 @@ def ellipse(name, a, b, z, mat, r=0.02, rot=0.0, cx=0.0, cy=0.0, n=96):
     return line(name, pts, r, mat)
 
 
+def bar_only(cx, cy, cz, scale=1.0, crystals=True, ends=None):
+    """A bare Weber bar, scale times the game's drawing size."""
+    r, length = W.BAR_R * scale, W.BAR_L * scale
+    cyl("bar", r, length, (cx, cy, cz), M["aluminium"], rot=AXIS_X, verts=96, bevel=0.01)
+    for sx in (-1, 1):
+        ring("bar end chamfer", r - 0.01, r - 0.08 * scale, 0.02, (cx + sx * length / 2, cy, cz),
+             ends or M["aluminium"], rot=AXIS_X, verts=96)
+    if crystals:
+        n = 14
+        for row in (-0.2, 0.2):
+            for i in range(n):
+                a = 2 * math.pi * (i + 0.5 * (row > 0)) / n
+                box("crystal", (0.16 * scale, 0.14 * scale, 0.03 * scale),
+                    (cx + row * length / 2, cy + r * math.cos(a), cz + r * math.sin(a)), M["piezo"], bevel=0.003,
+                    rot=(a - math.pi / 2, 0, 0))
+    return r, length
+
+
 # ---------------------------------------------------------------------------
 # Era 0: the prologue
 # ---------------------------------------------------------------------------
@@ -173,6 +207,94 @@ def icon_quadrupole_formula():
     ellipse("binary orbit", 0.5, 0.5, 0.05, M["orbit"], r=0.035)
 
 
+def icon_weber_bar():
+    """0.6: the Weber bar on its wire."""
+    clamp = W.frame(0.0, top=2.6)
+    cz = W.bar(0, 0, 1.35)
+    W.suspension(0, 0, cz, clamp)
+
+
+def coincidence_link(a, b, mat):
+    mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, max(a[2], b[2]) + 1.4)
+    line("link", [a, mid, b], 0.035, mat, smooth=True)
+
+
+def icon_bar_coincidence():
+    """0.7: two bars far apart, joined by the line that counts coincidences."""
+    for cx, cy in ((-2.4, 2.4), (2.4, -2.4)):
+        box("pad", (3.6, 1.8, 0.1), (cx, cy, 0.05), M["deck"], bevel=0.02)
+        bar_only(cx, cy, 0.85, scale=0.9)
+        sphere("event", 0.14, (cx, cy, 1.55), M["pulse"])
+    coincidence_link((-2.4, 2.4, 1.55), (2.4, -2.4, 1.55), M["pulse"])
+
+
+def icon_independent_bars():
+    """0.8: four groups' bars side by side, each with a quiet trace."""
+    ends = [M["tier1"], M["red"], M["tier2"], M["tier3"]]
+    for i in range(4):
+        y = -2.4 + i * 1.6
+        x = -0.6 + 0.4 * i
+        bar_only(x, y, 0.75, scale=0.6 + 0.05 * (i % 2), crystals=True, ends=ends[i])
+        box("stand", (1.6, 0.6, 0.35), (x, y, 0.17), M["steel_dark"], bevel=0.02)
+        pts = [(x + 1.6 + 0.02 * j, y, 1.2 + 0.04 * math.sin(j * 1.9 + i)) for j in range(40)]
+        line("quiet trace", pts, 0.015, M["flat"])
+
+
+# ---------------------------------------------------------------------------
+# Strain data
+# ---------------------------------------------------------------------------
+
+def icon_basic_strain_data():
+    """Tier 1: a roll of strip-chart paper from a Weber bar's recorder, partly unrolled."""
+    cyl("roll", 0.6, 1.6, (0, 0.6, 0.6), M["paper"], rot=AXIS_X, verts=64)
+    for sx in (-1, 1):
+        cyl("roll flange", 0.68, 0.06, (sx * 0.83, 0.6, 0.6), M["tier1"], rot=AXIS_X, verts=64)
+    cyl("roll core", 0.15, 1.8, (0, 0.6, 0.6), M["tier1"], rot=AXIS_X, verts=32)
+    # The unrolled strip, with its trace, lying towards the viewer.
+    box("strip", (1.5, 2.2, 0.01), (0, -0.55, 0.005), M["paper"], bevel=0)
+    rnd = random.Random(1)
+    pts = []
+    for j in range(80):
+        y = 0.5 - 2.1 * j / 79
+        burst = math.exp(-((j - 50) / 5) ** 2)
+        pts.append((0.08 * rnd.uniform(-1, 1) + 0.5 * burst * math.sin(j * 2.2), y, 0.015))
+    line("trace", pts, 0.02, M["red"])
+    for k in range(5):
+        box("chart rule", (0.006, 2.2, 0.002), (-0.6 + 0.3 * k, -0.55, 0.011), M["tier1"], bevel=0)
+
+
+def icon_intermediate_strain_data():
+    """Tier 2: an open reel of magnetic tape, the tape showing between the reel's spokes."""
+    cyl("tape pack", 1.15, 0.42, (0, 0, 0.3), M["tape"], verts=96)
+    cyl("reel back", 1.45, 0.04, (0, 0, 0.07), M["tier2"], verts=96, bevel=0.005)
+    ring("reel rim", 1.45, 1.3, 0.04, (0, 0, 0.53), M["tier2"], verts=96)
+    cyl("hub", 0.45, 0.5, (0, 0, 0.3), M["tier2"], verts=64)
+    for i in range(3):
+        a = 2 * math.pi * i / 3 + math.pi / 6
+        box("reel spoke", (0.95, 0.3, 0.04), (0.87 * math.cos(a), 0.87 * math.sin(a), 0.53), M["tier2"],
+            bevel=0.01, rot=(0, 0, a))
+    cyl("spindle hole", 0.12, 0.6, (0, 0, 0.3), M["steel_dark"], verts=32)
+    box("reel label", (0.5, 0.25, 0.01), (0, 0, 0.555), M["label"], bevel=0)
+    # A loose end of tape.
+    box("tape end", (0.9, 0.02, 0.38), (0.6, -1.15, 0.3), M["tape"], bevel=0)
+
+
+def icon_cosmological_strain_data():
+    """Tier 3: a tape cartridge, its label marked with a chirp."""
+    box("cartridge", (2.0, 2.1, 0.45), (0, 0, 0.225), M["tier3"], bevel=0.05)
+    box("cartridge shell", (2.02, 2.12, 0.08), (0, 0, 0.3), M["steel_dark"], bevel=0.02)
+    box("label", (1.3, 0.05, 0.3), (0, -1.06, 0.22), M["label"], bevel=0)
+    box("write protect", (0.15, 0.1, 0.1), (0.8, -1.06, 0.37), M["red"], bevel=0.01)
+    box("door", (0.5, 0.06, 0.32), (-0.75, 1.06, 0.22), M["steel"], bevel=0.01)
+    pts = []
+    for j in range(60):
+        t = j / 59
+        f = 3 + 22 * t ** 3
+        pts.append((-0.6 + 1.2 * t, -1.1, 0.22 + 0.11 * math.sin(f * t * 2 * math.pi) * (0.3 + 0.7 * t)))
+    line("chirp", pts, 0.012, M["chirp"])
+    cyl("hub", 0.35, 0.05, (0, 0, 0.47), M["steel"], verts=48)
+
+
 # ---------------------------------------------------------------------------
 
 ICONS = {
@@ -181,6 +303,12 @@ ICONS = {
     "gw-general-relativity": (icon_general_relativity, "technology", (0.3, -1, 0.75)),
     "gw-schwarzschild-solution": (icon_schwarzschild_solution, "technology", (0.2, -1, 0.35)),
     "gw-quadrupole-formula": (icon_quadrupole_formula, "technology", (0.3, -1, 0.9)),
+    "gw-weber-bar": (icon_weber_bar, "technology", (0.55, -1, 0.75)),
+    "gw-bar-coincidence": (icon_bar_coincidence, "technology", (0.55, -1, 0.85)),
+    "gw-independent-bars": (icon_independent_bars, "technology", (0.7, -1, 0.85)),
+    "gw-basic-strain-data": (icon_basic_strain_data, "item", (0.45, -1, 0.9)),
+    "gw-intermediate-strain-data": (icon_intermediate_strain_data, "item", (0.3, -1, 1.0)),
+    "gw-cosmological-strain-data": (icon_cosmological_strain_data, "item", (0.45, -1, 0.9)),
 }
 
 

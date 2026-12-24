@@ -10,20 +10,15 @@ return {
   era = 0,
   strand = "Spine",
   priority = "optional",
-  status = "todo",
-  icon = "circuit-network",  -- TODO(art): an icon of its own
+  status = "done",
   prerequisites = {"gw-bar-coincidence"},
   count = 20,
   packs = 1,
   data = "basic",
   time = 15,
   rewards = {{type = "character-crafting-speed", modifier = 0.05}},
-  todo = {
+  -- Its effect is in scripts/weber_bars.lua: the bars run one second in five.
+  done = {
     "Set the Weber bars' tier 1 output to a trickle once era 1 opens.",
   },
-
-  -- Runtime hooks (control stage).
-  on_researched = function(force)
-    -- TODO(game): Turn the Weber bars' output down to a trickle once era 1 opens.
-  end,
 }

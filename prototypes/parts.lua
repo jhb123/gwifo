@@ -3,8 +3,9 @@
 --
 -- A part without art of its own borrows a base-game sprite, tinted, and a placeholder
 -- building is a chest scaled to its size, so that each part can be built, seen and picked up
--- before it does anything. When a part's art is rendered, set its `graphics` to the folder
--- that holds icon.png (and, later, its sprites), and the item uses it.
+-- before it does anything. A part whose art is rendered (art/parts/, just render-parts) sets
+-- its `graphics` to the folder that holds its icon.png and sprites, and its sprite sizes are
+-- in prototypes/part_sprites/<file>.lua, named after its file in parts/.
 
 local Parts = require("shared.parts")
 
@@ -19,6 +20,23 @@ end
 local function icons_of(part)
   if part.graphics then return {{icon = "__gwifo__/" .. part.graphics .. "icon.png", icon_size = 64}} end
   return base_icon(part.placeholder.icon, part.placeholder.tint)
+end
+
+-- One layer of a rendered sprite. kind is nil for the picture, or "shadow" or "glow".
+local function layer(l, kind)
+  return {
+    filename = "__gwifo__/" .. l.filename, priority = "extra-high",
+    width = l.width, height = l.height, scale = 0.5, shift = l.shift,
+    draw_as_shadow = kind == "shadow" or nil,
+    draw_as_glow = kind == "glow" or nil,
+    blend_mode = kind == "glow" and "additive" or nil,
+  }
+end
+
+-- The rendered sprite sizes of a part with art, or nil.
+local function sprites_of(part)
+  if not part.graphics then return nil end
+  return require("prototypes.part_sprites." .. part.module:gsub("^parts%.", ""))
 end
 
 -- A placeholder part says so in its description.
@@ -85,7 +103,16 @@ local function machine(part)
   e.crafting_speed = 1
   e.module_slots = 0
   e.allowed_effects = nil
-  restyle(e.graphics_set, part.placeholder.tint)
+  local d = sprites_of(part)
+  if d then
+    -- The rendered machine stands still; its glowing parts light up while it works.
+    e.graphics_set = {animation = {layers = {layer(d.main), layer(d.shadow, "shadow")}}}
+    if d.glow then
+      e.graphics_set.working_visualisations = {{fadeout = true, animation = layer(d.glow, "glow")}}
+    end
+  else
+    restyle(e.graphics_set, part.placeholder.tint)
+  end
   return {
     e,
     {type = "recipe-category", name = m.category},

@@ -16,7 +16,9 @@ MOD_ROOT/prototypes/pump_sprite_data.lua, so they can be rendered on their own:
 just render-pumps. The prototype's parts (the sprite-bench, sprite-bench-tubes and
 icon-bench views) go to MOD_ROOT/prototypes/bench_sprite_data.lua: just render-bench.
 The lasers, which art/laser/laser.py renders, go to
-MOD_ROOT/prototypes/laser_sprite_data.lua: just render-lasers. Each file is written
+MOD_ROOT/prototypes/laser_sprite_data.lua: just render-lasers. The parts that
+art/parts/ models go to MOD_ROOT/graphics/parts/<name>/ and
+MOD_ROOT/prototypes/part_sprites/<name>.lua: just render-parts. Each file is written
 only if its renders are in RENDER_DIR.
 """
 
@@ -117,7 +119,9 @@ def icon(stem, name):
     # A dark outline about 1.5 px wide at 32 px, the size of an item slot, so the icon
     # stands out on the game's coloured slots (art/icons/check_icons.py).
     square = outline(square, 1.5 * side / 32)
-    path = os.path.join(mod_root, f"graphics/icons/{name}.png")
+    # A name with a folder in it, such as graphics/parts/weber-bar/icon, is a path from the
+    # mod's root; a bare name goes in graphics/icons.
+    path = os.path.join(mod_root, (name if "/" in name else f"graphics/icons/{name}") + ".png")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     square.resize((64, 64), Image.LANCZOS).save(path, optimize=True)
 
@@ -186,6 +190,29 @@ if any(os.path.exists(os.path.join(render_dir, f"laser-{k}.json")) for k in LASE
             icon(f"icon-laser-{kind}", f"laser-{kind}")
     write_lua("laser_sprite_data.lua", lasers)
     print("Wrote", len(lasers), "lasers")
+
+# The parts that art/parts/<name>.py renders, such as the Weber bar: each goes to
+# graphics/parts/<name>/ and MOD_ROOT/prototypes/part_sprites/<name>.lua, named after
+# its file in parts/.
+for stem in sorted(f[len("part-"):-len(".json")] for f in os.listdir(render_dir)
+                   if f.startswith("part-") and f.endswith(".json")):
+    info, main, shadow, glow = load("part-" + stem)
+    cell = next(iter(info["cells"].values()))
+    folder = "graphics/parts/" + stem.replace("_", "-") + "/"
+    entry = {"tiles": info["tiles"]}
+    for layer, image in (("main", main), ("shadow", shadow), ("glow", glow)):
+        if image is None:
+            continue
+        path = folder + ("sprite.png" if layer == "main" else f"sprite-{layer}.png")
+        d = cut(info, image, cell["frame"], cell["offset"], os.path.join(mod_root, path))
+        if d:
+            d["filename"] = path
+            entry[layer] = d
+    if os.path.exists(os.path.join(render_dir, f"icon-part-{stem}.png")):
+        icon(f"icon-part-{stem}", folder + "icon")
+    os.makedirs(os.path.join(mod_root, "prototypes", "part_sprites"), exist_ok=True)
+    write_lua(os.path.join("part_sprites", stem + ".lua"), entry)
+    print("Wrote part", stem)
 
 if not os.path.exists(os.path.join(render_dir, "tubes.json")):
     sys.exit(0)
