@@ -11,10 +11,10 @@ Its header names the section of `techtree.md` that describes the technology, wit
 
 ## Working on a technology
 
-1. Run `just status` to list the unfinished technologies and parts with their `todo` lists, or `just status 1.13` for one technology.
+1. Pick a task from [TODO.md](../TODO.md), or run `just status 1.13` to see one technology's tasks.
 2. Open the technology's file and read its `todo` list.
 3. Write the game effect in the file's hooks, or in the module the `todo` list names.
-4. Remove each `todo` line as you finish it, and set `status` to `"done"` once the list is empty.
+4. Move each `todo` line to `done` as you finish it, set `status` to `"done"` once the list is empty, and run `just todo` to update `TODO.md` and the progress in the README.
 5. Start a game and run `/gw-next 1.13` to research the technology and everything before it. `/gw-next` prints the technology's `todo` list as it researches it.
 6. Run `just check-tree` and `just test-sequence`.
 
@@ -46,7 +46,8 @@ To add a technology, write its file, add its line to `index.lua`, and add its na
 | `hidden_until` | The technology whose research reveals this one. The era sets the default (`shared/techtree.lua`, `ERAS`). `false` means visible from the start |
 | `research_trigger` | A Factorio research trigger in place of science packs. Interferometric detection (1.1) uses it, so that crafting the first unit of basic strain data researches it |
 | `levels` | A technology in levels. Each entry is a table of fields that override the file's own, and must give its own `name`. The levels share the file's name and description |
-| `todo` | What is still to do, one line each. `just status` and `/gw-next` print it |
+| `todo` | What is still to do, one line each. `TODO.md` shows each line with ❌, and `just status` and `/gw-next` print them |
+| `done` | Tasks that are finished, moved here from `todo`. `TODO.md` shows each line with ✅ |
 
 ## Milestones
 

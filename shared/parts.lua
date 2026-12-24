@@ -11,6 +11,7 @@ for _, module in ipairs(require("parts.index")) do
   local part = require(module)
   part.module = module
   part.todo = part.todo or {}
+  part.done = part.done or {}
   P.list[#P.list + 1] = part
   P.by_name[part.name] = part
 end

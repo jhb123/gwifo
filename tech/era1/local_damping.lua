@@ -23,6 +23,6 @@ return {
 
   -- Runtime hooks (control stage).
   on_researched = function(force)
-    -- TODO(game): Shorten the time a prototype takes to relock after a disturbance (RELOCK_TICKS in scripts/detector/observe.lua).
+    -- TODO(game): Shorten the time a prototype takes to relock after a disturbance (RELOCK_TICKS in scripts/detector/update.lua).
   end,
 }

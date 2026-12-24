@@ -18,7 +18,7 @@ local VacuumPanel = require("scripts.gui.vacuum_panel")
 local DT = S.DT
 
 -- Time to reacquire lock after a parametric instability or a large disturbance.
--- TODO(game): local damping (tech/era1/local_damping.lua) should shorten it for prototypes.
+-- Local damping (tech/era1/local_damping.lua) is to shorten it for prototypes.
 local RELOCK_TICKS = 600
 local PI_LOCK_LOSS_RATE = 1 / 60
 

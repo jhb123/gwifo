@@ -188,6 +188,14 @@ calibrate-prototype: _lua
 check-tree: _lua
     @"{{lua}}" "{{root}}/tests/techtree_check.lua" "{{root}}"
 
+# Write TODO.md, every task left, and the progress line in README.md (needs lua and git)
+todo: _lua
+    @"{{lua}}" "{{root}}/tests/todo.lua" "{{root}}"
+
+# Fail if TODO.md or README.md's progress line is out of date (needs lua and git)
+todo-check: _lua
+    @"{{lua}}" "{{root}}/tests/todo.lua" "{{root}}" check
+
 # List the unfinished technologies and parts with their todo lists; give a status (todo, partial, placeholder) or an id to filter (needs lua)
 status filter="": _lua
     @"{{lua}}" "{{root}}/tests/status.lua" "{{root}}" {{filter}}
@@ -305,6 +313,9 @@ log:
 lint-docs:
     @command -v harper-cli > /dev/null || { echo "lint-docs needs harper-cli: cargo install harper-cli"; exit 1; }
     harper-cli lint README.md --dialect uk -u harper-dictionary.txt --ignore UseTitleCase
+    harper-cli lint AGENTS.md --dialect uk -u harper-dictionary.txt --ignore UseTitleCase
+    harper-cli lint docs/guide.md --dialect uk -u harper-dictionary.txt --ignore UseTitleCase
+    harper-cli lint docs/development.md --dialect uk -u harper-dictionary.txt --ignore UseTitleCase
     harper-cli lint PLAN.md --dialect uk -u harper-dictionary.txt --ignore UseTitleCase
 
 # Delete build output

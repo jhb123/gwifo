@@ -1,6 +1,6 @@
 --[[
 The mod's console commands. /gw-next and /gw-event step through the mod's events
-(scripts/sequence.lua); the rest build demos and help try the mod (README.md, "Try it").
+(scripts/sequence.lua); the rest build demos and help try the mod (docs/guide.md, "Try it").
 ]]
 
 local Gallery = require("scripts.gallery")
