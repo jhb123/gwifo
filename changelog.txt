@@ -10,6 +10,14 @@ Date: 2026-12-24
     - Placeholder parts for the technologies that need them: the input test mass, recycling mirrors, mode cleaner, superattenuator, squeezer, cryostat and more. They can be built, but do nothing yet.
     - /gw-next steps through every technology and milestone in order, and says what each does and what it still has to do. /gw-event makes the detections and events that milestones wait for.
     - /gw-gallery parts lays out the placeholder parts, and /gw-gallery <part> one of them alone.
+    - The Weber bar listens to the ground. It stops while running machines within about 12 tiles shake it near its 1660 Hz resonance, and its status names the loudest.
+    - Coincidence between distant bars: a second bar far away doubles what both write. Independent bars slows the bars once the prototypes open.
+    - General relativity, the Schwarzschild solution and the quadrupole formula have Factoriopedia text, and the last two unlock Tips and Tricks entries on black holes and on strain.
+    - A prologue scenario, "gwifo: the prologue", starts era 0 from a small running factory.
+    - The Weber bar has a model of its own: the aluminium bar on its wire, its crystals, the isolation stacks and the chart recorder, whose lamp lights while it records.
+    - The three tiers of strain data have icons of their own: a chart roll, a tape reel and a tape cartridge.
+    - Icons have a dark outline, so that they stand out on the technology tree's red, yellow and green slots.
+    - /gw-gallery shows every part with art of its own, starting with the Weber bar.
   Changes:
     - Advanced LIGO is a technology, not a milestone; the first milestone of era 2 is initial LIGO, at 15 Mpc.
     - The pulsar search is now the Crab pulsar milestone, which initial LIGO's search completes. It sets an upper limit instead of claiming a detection.

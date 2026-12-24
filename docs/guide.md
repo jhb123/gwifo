@@ -16,6 +16,16 @@ On macOS that folder is `~/Library/Application Support/factorio/mods`.
 4. Open the vertex chamber, the large chamber on a hazard-striped deck at the corner of the L shape.
    The panel beside its inventory shows the noise curve, the vacuum along both arms, and the lock, and then detections start. The demo is built with its vacuum established, as if its arms had been pumped down and conditioned for a year, so it locks at once.
 
+### The prologue scenario
+
+To play era 0 from a small factory that already runs, run `just play-prologue`, or pick "gwifo: the prologue" from the game's scenarios.
+A steam plant powers a line that makes automation science packs for four labs, an iron mine feeds three furnaces, and the labs start on "General relativity" at once.
+You start with the parts for two Weber bars, poles, a car, and a spare steam plant for a second bar far away.
+Biters are peaceful.
+The prologue takes about 20 minutes, and ends when the first strain data opens era 1.
+
+### Commands
+
 `/gw-demo-prototype` builds the detector you start with, a small prototype with 10 m arms.
 `/gw-demo-prototype 40` gives it 40 m arms.
 

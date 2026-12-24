@@ -26,6 +26,8 @@ Only three commands need more than macOS and Factorio.
 | `just test-max` | Runs the same test with 2000-tube arms, which must complete every milestone including Cosmic Explorer |
 | `just test-prototype` | Runs `tests/gwifo-test-prototype`, which checks the prototype's shape rules, that it pumps down from air and locks, that a 150 m one never does, and that it writes basic data and detects nothing |
 | `just test-bars` | Runs `tests/gwifo-test-bars`, which builds two Weber bars 1000 tiles apart and checks that each writes data alone, that coincidence doubles it, that a running assembler beside a bar stops it, and that Independent bars slows them to a trickle |
+| `just test-scenario` | Loads the prologue scenario headless with `--test-scenario` and checks that its steam plant, science line, labs, and furnaces run and that the player has the kit |
+| `just play-prologue` | Links the mod and starts the prologue scenario in the game |
 | `just test-factory` | Runs `tests/gwifo-test-factory`, which builds the demo factory and checks that every machine runs, its noise reaches the curve, and `/gw-factory off` removes it |
 | `just test-network` | Runs `tests/gwifo-test-network`, which builds four detectors and checks that they share detections, that each one's bonus follows from its partners, and that one out of lock does not count |
 | `just test-sequence` | Runs `tests/gwifo-test-sequence`, which checks that each era appears in turn, steps through every technology with `/gw-next`, completes milestones with `/gw-event`, and lays out every part |
@@ -85,6 +87,8 @@ With the Steam copy, Steam quits the first window and relaunches the game, and t
 - `scripts/ground.lua`, `scripts/sources.lua`: the ground transfer function and every noise source's spectrum. Plain Lua, like the noise model.
 - `scripts/environment.lua`: tracks the factory's noise sources and sums them at each detector.
 - `scripts/weber_bars.lua`: the Weber bars of the prologue. It stops a bar while machines nearby shake the ground, adds the data a distant partner earns, and slows the bars once era 1 opens.
+- `scripts/prologue_start.lua`: builds the prologue scenario's starter factory. It places pumps, boilers, engines and inserters by trying each position and direction and keeping the one that connects.
+- `scenarios/prologue/`: the prologue scenario. Its `control.lua` calls `build_prologue_start`, gives the player a kit, and with `--test-arg check` checks the factory.
 - `scripts/demo_factory.lua`: builds the demo factory for `/gw-demo-factory`, drives its train, and starts and stops it for `/gw-factory`.
 - `data-final-fixes.lua`: measures each machine's animation cycle and gives explosions a script trigger and a yield.
 - `control.lua` wires the game's events to the modules in `scripts/`.

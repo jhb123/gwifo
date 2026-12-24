@@ -42,7 +42,7 @@ In a game, `/gw-next 1.13` researches 1.13 and everything before it and prints i
 | The noise model, detector parameters or tech values | `just calibrate`, `just calibrate-prototype` and `just check-tree` |
 | Anything in the data stage (`data*.lua`, `prototypes/`) | `just check` |
 | Anything in the control stage (`control.lua`, `scripts/`, hooks) | `just check`, `just test` and `just test-sequence` |
-| Prototypes, networks, the demo factory, or the Weber bars | Also `just test-prototype`, `just test-network`, `just test-factory`, or `just test-bars` |
+| Prototypes, networks, the demo factory, the Weber bars, or the prologue scenario | Also `just test-prototype`, `just test-network`, `just test-factory`, `just test-bars`, or `just test-scenario` |
 | Any art: `art/`, `graphics/`, or a part's `graphics` | `just check-icons`, and look at `.build/icon-check.png`; `just test`, which checks the gallery |
 | Documentation | `just lint-docs` |
 
