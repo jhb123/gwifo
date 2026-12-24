@@ -137,7 +137,10 @@ end
 
 local function effects_of(t, levels)
   if t.trigger and not t.trigger.custom then item(true, "Completes itself when " .. trigger_text(t.trigger)) end
-  if t.research_trigger then item(true, "Researched by crafting `" .. t.research_trigger.item .. "`") end
+  local rt = t.research_trigger
+  if rt and rt.type == "craft-item" then item(true, "Researched by crafting `" .. rt.item .. "`")
+  elseif rt and rt.type == "build-entity" then item(true, "Researched by building `" .. rt.entity .. "`")
+  elseif rt then item(true, "Researched by a `" .. rt.type .. "` trigger") end
   for i, l in ipairs(levels) do
     local prefix = #levels > 1 and ("level " .. i .. " ") or ""
     for _, k in ipairs(sorted_keys(l.detector or {})) do

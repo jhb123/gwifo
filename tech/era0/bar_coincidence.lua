@@ -19,7 +19,6 @@ return {
   rewards = {{type = "laboratory-productivity", modifier = 0.02}},
   -- Its effect is in scripts/weber_bars.lua, which runs every bar once a second.
   done = {
-    "A second Weber bar far from the first doubles the strain data output: the network bonus of era 2 with the simplest hardware.",
     "Double the strain data of Weber bars that have a partner far away (shared/network.lua has the separation rule).",
   },
 }
