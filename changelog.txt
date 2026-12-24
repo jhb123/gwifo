@@ -1,4 +1,21 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.3.0
+Date: 2026-12-24
+  Features:
+    - The full tech tree of techtree.md: 109 technologies in a prologue (era 0), the prototypes (era 1), the kilometre detectors (era 2), the third generation (era 3) and the KAGRA track, with 18 milestones from initial LIGO and GW150914 to Cosmic Explorer and LISA. Technologies whose game effect is not in yet say so in their description.
+    - The prologue: general relativity to Weber's bars. The Weber bar is a machine that writes basic strain data slowly, and crafting the first unit reveals the prototypes.
+    - Each era stays out of sight until the technology before it is researched.
+    - Cosmological strain data, a third tier written by detectors with a range of 300 Mpc or more, which pays for the A# and Voyager upgrades and the third generation.
+    - Milestones for detections: GW150914, the first binary black hole; GW170814, heard by three detectors; GW170817, a binary neutron star with a gamma-ray burst monitor in orbit; and others.
+    - Placeholder parts for the technologies that need them: the input test mass, recycling mirrors, mode cleaner, superattenuator, squeezer, cryostat and more. They can be built, but do nothing yet.
+    - /gw-next steps through every technology and milestone in order, and says what each does and what it still has to do. /gw-event makes the detections and events that milestones wait for.
+    - /gw-gallery parts lays out the placeholder parts, and /gw-gallery <part> one of them alone.
+  Changes:
+    - Advanced LIGO is a technology, not a milestone; the first milestone of era 2 is initial LIGO, at 15 Mpc.
+    - The pulsar search is now the Crab pulsar milestone, which initial LIGO's search completes. It sets an upper limit instead of claiming a detection.
+    - The kilometre detector's parts come from the kilometre beam tube and initial LIGO technologies instead of the LIGO and Virgo proposals. Saves that had the proposals get both.
+    - The Newtonian noise term appears once Newtonian noise is researched.
+---------------------------------------------------------------------------------------------------
 Version: 0.2.0
 Date: 2026-12-22
   Features:

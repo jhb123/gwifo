@@ -1,0 +1,181 @@
+--[[
+One detector's state, worked out once an update: its arms, vacuum, laser, chamber contents and
+data recorder, the problems that stop it locking, and its noise curve and range.
+]]
+
+local T = require("shared.techtree")
+local N = require("scripts.noise")
+local Env = require("scripts.environment")
+local Vac = require("scripts.vacuum")
+local Detectors = require("shared.detectors")
+local Strain = require("shared.strain_data")
+local G = require("scripts.detector.geometry")
+local Envelope = require("scripts.detector.envelope")
+local S = require("scripts.detector.state")
+local DT, DIRS, DIR_NAMES = S.DT, S.DIRS, S.DIR_NAMES
+local class_of, gps, gps_of, gps_pos = S.class_of, S.gps, S.gps, S.gps_pos
+local power_fraction, count_item = S.power_fraction, S.count_item
+local params_for, is_researched_by = S.params_for, S.is_researched_by
+local scan_arm, arm_tile_position = G.scan_arm, G.arm_tile_position
+local update_vacuum, gas_of = Envelope.update_vacuum, Envelope.gas_of
+
+local function evaluate(v)
+  local vertex = v.entity
+  local class = class_of(v)
+  local surface = vertex.surface
+  local p = params_for(vertex.force, class)
+  local ev = {problems = {}, p = p, hidden = T.hidden_terms(is_researched_by(vertex.force))}
+
+  -- Arms. `sealed` arms end in an end station and hold vacuum; the interferometer
+  -- needs two of them at least the class's min_arm long.
+  local arms, short = {}, {}
+  for i, d in ipairs(DIRS) do
+    local arm = scan_arm(vertex, class, d)
+    if arm then
+      arm.dir = i
+      if arm.blocked then
+        table.insert(ev.problems, {"gw.problem-pump-turned", gps_of(arm.blocked)})
+      end
+      if arm.end_station and arm.tubes >= class.min_arm then
+        table.insert(arms, arm)
+      elseif arm.end_station and arm.tubes >= 1 then
+        table.insert(short, arm)
+      end
+    end
+  end
+  local sealed = {}
+  for _, list in ipairs({arms, short}) do
+    for _, arm in ipairs(list) do if #sealed < 2 then table.insert(sealed, arm) end end
+  end
+
+  if #arms < 2 then
+    table.insert(ev.problems, {"gw.problem-arms", class.min_arm})
+  elseif #arms > 2 then
+    table.insert(ev.problems, {"gw.problem-too-many-arms"})
+  elseif (arms[1].dir - arms[2].dir) % 2 == 0 then
+    table.insert(ev.problems, {"gw.problem-not-perpendicular"})
+  end
+  ev.arms = arms
+
+  -- Vacuum. The interferometer cannot hold lock while the gas column along an arm,
+  -- or the gas in a test-mass chamber, is above the requirement (LIGO-M890001
+  -- tables II-2 and section II.E).
+  update_vacuum(v, ev, sealed, p)
+  local worst_column = 0
+  for _, arm in ipairs(arms) do
+    local a = ev.vacuum.arms[arm.dir]
+    arm.vac = a
+    local total = Vac.sum(a.column)
+    worst_column = math.max(worst_column, total)
+    if total > Vac.LOCK_COLUMN then
+      local where = arm_tile_position(vertex, class, arm.dir, a.worst_k or 1)
+      table.insert(ev.problems, {"gw.problem-vacuum" .. class.text, DIR_NAMES[arm.dir], string.format("%.1e", total),
+        {"gw.gas-" .. Vac.dominant(a.column)}, gps_pos(surface, where)})
+    end
+  end
+  ev.pressure = worst_column
+  if #arms > 0 and ev.vacuum.chamber_worst > Vac.LOCK_CHAMBER then
+    local where = ev.vacuum.chamber_where
+    local station = where == v.unit and vertex or nil
+    for _, arm in ipairs(arms) do
+      if arm.end_station.unit_number == where then station = arm.end_station end
+    end
+    table.insert(ev.problems, {"gw.problem-chamber-vacuum" .. class.text, string.format("%.1e", ev.vacuum.chamber_worst),
+      station and gps_of(station) or ""})
+  end
+
+  -- Laser: it must touch the chamber opposite an arm, because it shines through the beam
+  -- splitter and straight on down that arm. With no arm yet, any side will do.
+  local beside = class.reach + 2.5
+  local near = {
+    {vertex.position.x - beside, vertex.position.y - beside},
+    {vertex.position.x + beside, vertex.position.y + beside},
+  }
+  local laser_dirs = {}
+  for _, arm in ipairs(arms) do laser_dirs[#laser_dirs + 1] = DIRS[arm.dir] end
+  if #arms == 0 then laser_dirs = DIRS end
+  local function in_line(l)
+    for _, d in ipairs(laser_dirs) do
+      if Detectors.shines_down(vertex.position, class.reach - 0.5, l.position, l.tile_width / 2, d) then return true end
+    end
+    return false
+  end
+  local laser_power, laser_found = 0, false
+  for _, l in pairs(surface.find_entities_filtered{name = class.laser, area = near}) do
+    if in_line(l) then
+      laser_found = true
+      laser_power = math.max(laser_power, power_fraction(l))
+    end
+  end
+  ev.laser_fraction = laser_power
+  if laser_power <= 0.5 then
+    table.insert(ev.problems, {laser_found and "gw.problem-laser-power" or "gw.problem-laser"})
+  end
+
+  -- Chamber contents. Effective isolation is set by the worst-isolated chamber.
+  local stages = math.min(class.free_stages + count_item(vertex, "gw-seismic-isolation-stack"), p.max_stages)
+  if count_item(vertex, "gw-beam-splitter") < 1 then
+    table.insert(ev.problems, {"gw.problem-beam-splitter"})
+  end
+  if count_item(vertex, "gw-photodetector") < 1 then
+    table.insert(ev.problems, {"gw.problem-photodetector"})
+  end
+  for _, arm in pairs(arms) do
+    local es = arm.end_station
+    stages = math.min(stages, class.free_stages + count_item(es, "gw-seismic-isolation-stack"))
+    if count_item(es, "gw-test-mass") < 1 then
+      table.insert(ev.problems, {"gw.problem-test-mass", DIR_NAMES[arm.dir]})
+    end
+  end
+  ev.stages = stages
+  if stages < 1 then
+    table.insert(ev.problems, {"gw.problem-isolation"})
+  end
+
+  -- Recorder
+  ev.recorder = surface.find_entities_filtered{name = class.recorder, area = near}[1]
+  if not ev.recorder then
+    table.insert(ev.problems, {"gw.problem-recorder"})
+  end
+
+  -- Noise curve: computed whenever the arms exist, so the plot shows what the
+  -- detector would do even while it is still pumping down.
+  if #arms == 2 and (arms[1].dir - arms[2].dir) % 2 == 1 then
+    local l1, l2 = arms[1].length, arms[2].length
+    local length = (l1 + l2) / 2
+    -- The factory's noise at the three test-mass stations: the vertex holds both
+    -- input masses, each end station one end mass.
+    local d1, d2 = DIRS[arms[1].dir], DIRS[arms[2].dir]
+    local stations = {
+      {x = vertex.position.x, y = vertex.position.y, arms = {d1, d2}},
+      {x = arms[1].end_station.position.x, y = arms[1].end_station.position.y, arms = {d1}},
+      {x = arms[2].end_station.position.x, y = arms[2].end_station.position.y, arms = {d2}},
+    }
+    Env.set_vertex(v.unit, surface.index, stations)
+    ev.env, ev.env_info = Env.spectrum(v.unit, DT)
+    ev.config = {
+      length = length * (class.metres_per_tile / N.LENGTH_UNIT_M),
+      mismatch = math.abs(l1 - l2) / length,
+      stages = math.max(stages, 0),
+      laser_fraction = math.max(laser_power, 0.01),
+      gas = gas_of(ev.vacuum.arms[arms[1].dir].column, ev.vacuum.arms[arms[2].dir].column),
+      chamber_gas = ev.vacuum.chamber,
+      env = ev.env,
+    }
+    ev.curve = N.curve(p, ev.config)
+    ev.range = N.range(ev.curve)
+    ev.limit, ev.limit_freq = N.limiting_term(ev.curve)
+    ev.rate = Strain.detection_rate(ev.range)
+    ev.basic_rate = Strain.basic_rate(ev.range)
+  else
+    Env.remove_vertex(v.unit)
+  end
+
+  if #ev.problems == 0 and game.tick < v.relock_until then
+    table.insert(ev.problems, {"gw.problem-relocking", math.ceil((v.relock_until - game.tick) / 60)})
+  end
+  return ev
+end
+
+
+return evaluate

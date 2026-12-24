@@ -1,0 +1,9 @@
+{
+  "name": "gwifo-test-sequence",
+  "version": "0.0.1",
+  "title": "gwifo headless test: the tech tree in order",
+  "author": "josephbriggs",
+  "factorio_version": "2.1",
+  "description": "Steps through every technology and milestone with /gw-next, and reaches milestones with /gw-event. Used only by `just test-sequence`.",
+  "dependencies": ["gwifo"]
+}

@@ -14,12 +14,12 @@ local geom = V.GEOMETRY.prototype
 local CEILING = 10          -- Mpc
 local HOURS = 36000         -- ten hours of play
 
-local function params(max_epoch)
-  local epoch = {}
-  for _, t in ipairs(T.techs) do epoch[t.name] = t.epoch end
-  return T.limit_params(T.detector_params(function(name) return epoch[name] <= max_epoch end), class.limits)
+-- The prototype's parameters at a step of the tree: a key of T.REFERENCES.
+local function params(ref)
+  return T.limit_params(T.detector_params(T.researched_at(ref)), class.limits)
 end
-local KITS = {{"first lock", params(0)}, {"era 1", params(1)}, {"all upgrades", params(99)}}
+
+local KITS = {{"first lock", params("none")}, {"era 1", params("era1")}, {"all upgrades", params("all")}}
 
 -- A prototype with arms of L tiles and a turbo pump at each chamber.
 local function envelope(L)

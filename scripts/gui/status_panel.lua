@@ -1,0 +1,216 @@
+--[[
+The status panel beside the vertex chamber's inventory: lock, noise curve, range, the
+factory's noise, and the network bonus.
+]]
+
+local N = require("scripts.noise")
+local Plot = require("scripts.plot")
+local Env = require("scripts.environment")
+local Vac = require("scripts.vacuum")
+local Strain = require("shared.strain_data")
+local S = require("scripts.detector.state")
+local DT, DIRS, DIR_NAMES = S.DT, S.DIRS, S.DIR_NAMES
+local class_of, gps, gps_of, gps_pos = S.class_of, S.gps, S.gps, S.gps_pos
+local power_fraction, count_item = S.power_fraction, S.count_item
+local is_vertex = S.is_vertex
+local CRAB_THRESHOLD = N.CRAB_THRESHOLD
+
+local M = {}
+
+local PANEL = "gw_status_panel"
+
+local function fmt_range(mpc)
+  if mpc >= 1000 then return string.format("%.2f Gpc", mpc / 1000) end
+  if mpc >= 1 then return string.format("%.0f Mpc", mpc) end
+  if mpc >= 1e-3 then return string.format("%.0f kpc", mpc * 1000) end
+  if mpc >= 1e-4 then return string.format("%.1f kpc", mpc * 1000) end
+  return string.format("%.2g pc", mpc * 1e6)
+end
+
+-- A contributor's label, "kind|name", as a localised name.
+local function source_name(label)
+  local kind, name = label:match("^([^|]+)|(.*)$")
+  if kind == "blast" then return {"gw.pem-" .. name} end
+  if kind == "launch" then return {"gw.pem-launch"} end
+  if name and prototypes.entity[name] then return prototypes.entity[name].localised_name end
+  return label
+end
+
+-- Physical environment monitoring, as LIGO calls it: what in the factory the
+-- detector hears, and where. Returns the panel's captions, title first.
+local function pem_rows(v, ev)
+  local env = ev.env
+  if not env then return nil end
+  local rows = {{"gw.pem-title", string.format("%.2g", env.v_rms * 1e6)}}
+  if #env.top == 0 then
+    rows[2] = {"gw.pem-quiet"}
+    return rows
+  end
+  for _, t in ipairs(env.top) do
+    local kind, name = t.label:match("^([^|]+)|(.*)$")
+    local where = ""
+    if kind and kind ~= "blast" and kind ~= "launch" and kind ~= "train" then
+      local e = Env.loudest(v.unit, kind, name)
+      if e then where = gps(e) end
+    end
+    rows[#rows + 1] = {"gw.pem-line", source_name(t.label), string.format("%.0f", 100 * t.share), where}
+  end
+  return rows
+end
+
+local function add_pem(frame, line, v, ev)
+  local rows = pem_rows(v, ev)
+  if not rows then return end
+  frame.add{type = "line"}
+  for i, caption in ipairs(rows) do line(frame, caption, i == 1 and "default-bold" or nil) end
+end
+
+-- The detector's network bonus, as the panel's one line about the network. A detector
+-- out of lock has no network, and so no bonus.
+local function network_rows(v)
+  local bonus = v.network and v.network.bonus or 0
+  return {{"gw.net-bonus", string.format("%.0f", 100 * bonus)}}
+end
+
+local function add_network(frame, line, v)
+  for _, caption in ipairs(network_rows(v)) do line(frame, caption) end
+end
+
+local function fmt_p(x) return string.format("%.1e", x) end
+
+-- What a pump chamber is doing: "pumping", "waiting" (for the arm to be roughed
+-- below its starting pressure), "regenerating", or "no-power".
+local function pump_status(pm)
+  local def = Vac.PUMPS[pm.ps.name]
+  if pm.ps.regen and pm.ps.regen > 0 then return "regenerating" end
+  if not pm.powered and not def.passive then return "no-power" end
+  if def.rough or pm.ps.running then return "pumping" end
+  return "waiting"
+end
+
+-- The vacuum: per arm, the mean pressure of each gas along the beam and the pumps;
+-- the test-mass chambers; and the pressure profile along the whole envelope.
+local function build_panel(player, frame, v)
+  frame.clear()
+  local ev = v.last
+  if not ev then
+    frame.add{type = "label", caption = {"gw.status-waiting"}}
+    return
+  end
+  local function line(parent, caption, font, color)
+    local l = parent.add{type = "label", caption = caption}
+    l.style.single_line = false
+    l.style.maximal_width = Plot.CAMERA_WIDTH
+    if font then l.style.font = font end
+    if color then l.style.font_color = color end
+    return l
+  end
+
+  if #ev.problems == 0 then
+    line(frame, {"gw.status-locked"}, "default-bold")
+  else
+    line(frame, {"gw.status-unlocked"}, "default-bold")
+    for _, pr in pairs(ev.problems) do
+      line(frame, {"", "[color=1,0.4,0.3]- [/color]", pr})
+    end
+  end
+
+  if ev.curve then
+    local surface_index, position = Plot.camera_target(v.unit)
+    -- The camera's size is in GUI pixels, which the display scale enlarges, but its
+    -- zoom is in screen pixels. Scale the zoom too, or a high-DPI screen shows twice
+    -- the area and the plot shrinks into the middle.
+    local cam = frame.add{type = "camera", surface_index = surface_index, position = position,
+                          zoom = Plot.CAMERA_ZOOM * player.display_scale}
+    cam.style.width = Plot.CAMERA_WIDTH
+    cam.style.height = Plot.CAMERA_HEIGHT
+
+    local legend = frame.add{type = "table", column_count = 3}
+    for _, k in ipairs(N.TERMS) do
+      if not (ev.hidden and ev.hidden[k]) then line(legend, {"gw.term-" .. k}, nil, N.COLORS[k]) end
+    end
+    line(frame, {"gw.term-total"}, nil, N.COLORS.total)
+    if ev.hidden then line(frame, {"gw.hidden-terms"}) end
+
+    frame.add{type = "line"}
+    line(frame, {"gw.range-line", fmt_range(ev.range)}, "default-bold")
+    line(frame, {"gw.limit-line", {ev.hidden and ev.hidden[ev.limit] and "gw.term-hidden" or "gw.term-" .. ev.limit}, string.format("%.0f", ev.limit_freq)})
+    if #ev.problems == 0 then
+      if ev.rate > 0 then
+        line(frame, {"gw.rate-line", string.format("%.1f", ev.rate * 60)})
+      else
+        line(frame, {"gw.basic-line", string.format("%.1f", (ev.basic_rate or 0) * (1 + (v.network and v.network.bonus or 0)) * 60),
+                     tostring(Strain.DETECTION_RANGE)})
+      end
+    end
+    local o = ev.curve.optics
+    line(frame, {"gw.optics-line", string.format("%.3g", o.arm_power), string.format("%.3g", o.gain),
+                 ev.stages, ev.p.max_stages})
+    if o.pi_unstable then line(frame, {"gw.pi-warning"}, nil, {1, 0.6, 0.3}) end
+    if ev.p.pulsar then
+      local pct = v.crab_detected and 100 or math.min(100, 100 * v.cw_integration / CRAB_THRESHOLD)
+      line(frame, {"gw.pulsar-line", string.format("%.0f", pct)})
+    end
+    add_pem(frame, line, v, ev)
+  end
+  add_network(frame, line, v)
+
+  frame.add{type = "line"}
+  local index = v.entity.force.index
+  line(frame, {"gw.total-line", storage.detections_by_force[index] or 0,
+               storage.coincidences_by_force and storage.coincidences_by_force[index] or 0, v.detections or 0})
+end
+
+local function open_panel(player, entity)
+  local rel = player.gui.relative
+  if rel[PANEL] then rel[PANEL].destroy() end
+  local frame = rel.add{
+    type = "frame",
+    name = PANEL,
+    direction = "vertical",
+    caption = {"gw.panel-title"},
+    anchor = {
+      gui = defines.relative_gui_type.container_gui,
+      position = defines.relative_gui_position.right,
+      name = entity.name,
+    },
+  }
+  local v = storage.vertices[entity.unit_number]
+  if v then
+    if v.last and v.last.curve then Plot.draw(v.unit, v.last.curve, v.last.hidden) end
+    build_panel(player, frame, v)
+  end
+end
+
+
+-- Redraw the status panel of every player who has a vertex chamber open.
+function M.refresh()
+  local drawn = {}
+  for _, player in pairs(game.connected_players) do
+    local frame = player.gui.relative[PANEL]
+    local opened = player.opened
+    if frame and opened and opened.object_name == "LuaEntity" and is_vertex(opened) then
+      local v = storage.vertices[opened.unit_number]
+      if v then
+        if not drawn[v.unit] and v.last and v.last.curve then
+          Plot.draw(v.unit, v.last.curve, v.last.hidden)
+          drawn[v.unit] = true
+        end
+        build_panel(player, frame, v)
+      end
+    end
+  end
+end
+
+function M.close(player)
+  local frame = player.gui.relative[PANEL]
+  if frame then frame.destroy() end
+end
+
+M.PANEL = PANEL
+M.open = open_panel
+M.pem_rows = pem_rows
+M.network_rows = network_rows
+M.pump_status = pump_status
+M.fmt_p = fmt_p
+return M

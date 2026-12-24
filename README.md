@@ -51,7 +51,10 @@ The infinite power source is a cheat item from the base game, so use it only to 
 `/gw-gallery` lays out every part that has its own art beside you, on powered ground, to show how the art looks in the game.
 It shows the prototype's parts, the chambers, the two lasers, beam tubes with their lamps, and each pump chamber facing each way.
 `/gw-gallery night` holds the time at midnight to show the glows, `/gw-gallery day` lets time run again, and `/gw-gallery clear` removes the gallery.
-Without the commands, start with "Interferometric detection", which needs only red and green science, as [the prototype](#the-prototype) describes.
+`/gw-gallery parts` lays out the parts that later technologies unlock, most of them placeholders, and `/gw-gallery gw-squeezer` shows one part alone.
+`/gw-next` researches the next technology or milestone in order and prints what it does and what it still has to do, and `/gw-event` makes the detections that milestones wait for ([tech/README.md](tech/README.md) lists both).
+Without the commands, start with "General relativity", which needs only red science, and research your way to the Weber bar.
+The Weber bar writes basic strain data slowly, and the first unit researches "Interferometric detection", which opens [the prototype](#the-prototype) era.
 
 ![The corner of a demo interferometer with 220-tube arms, with pumps and substations along each arm](docs/images/demo-site.jpg)
 
@@ -61,7 +64,9 @@ Era 1 is the prototype era: a small interferometer built by hand from 1x1 parts.
 
 ![A locked prototype with 10 m arms: the main chamber at the corner, an end chamber at the end of each arm, and a turbo pump beside each](docs/images/prototype.jpg)
 
-Five technologies unlock a complete prototype for red and green science alone: "Interferometric detection", "The Weiss report", "Argon-ion laser", "Phase modulation and the fringe lock", and "Pendulum suspension".
+Five technologies unlock a complete prototype without strain data from an interferometer.
+The Weber bar's first strain data researches "Interferometric detection".
+"The Weiss report", "Argon-ion laser", "Phase modulation and the fringe lock", and "Pendulum suspension" follow for red and green science.
 
 - **Main chamber.** Put a beam splitter and a photodetector inside.
 - **Arms.** Two straight, perpendicular lines of at least 3 prototype beam tubes, each from a side of the main chamber to an end chamber. Each tile stands for 1 m. The two kinds of beam tube do not join.
@@ -92,7 +97,8 @@ A locked detector produces one kind of strain data, which depends only on how se
 | Range | Data | How it arrives |
 | --- | --- | --- |
 | Below 10 Mpc | Basic strain data | Steadily, from 1 to 14 a minute, faster with a better range |
-| 10 Mpc or more | Intermediate strain data | With each detection |
+| 10 Mpc to 300 Mpc | Intermediate strain data | With each detection |
+| 300 Mpc or more | Cosmological strain data | With each detection |
 
 Prototypes make basic data.
 So does a kilometre detector that is short or not yet upgraded, until it passes 10 Mpc.
@@ -175,7 +181,7 @@ The detection rate is proportional to the volume of space surveyed, so it goes a
 The panel also names the term that limits the detector where it is most sensitive, so that you know which upgrade will help.
 
 The constants in `scripts/noise.lua` are calibrated against the white paper.
-`just calibrate` prints the result for each epoch's reference detector.
+`just calibrate` prints the result for the reference detector of each step of the tree.
 
 | Reference detector | Model BNS range | White paper |
 | --- | --- | --- |
@@ -188,27 +194,24 @@ The constants in `scripts/noise.lua` are calibrated against the white paper.
 
 ## Tech tree
 
-The tech tree has six epochs.
-The first is the prototype era, from Weiss's paper to the proposals for kilometre detectors, and [techtree.md](techtree.md) gives its history and sources.
-The other five follow the white paper's road map.
-They stay hidden until you research "The LIGO and Virgo proposals".
-Apart from the five technologies that unlock a prototype, every technology costs strain data as well as ordinary science.
-Each technology changes the detector and gives a factory-wide reward, such as lab speed, lab productivity, mining productivity, or robot speed.
+The tech tree follows [techtree.md](techtree.md), which gives each technology's history and sources.
+It has 109 technologies and 18 milestones in five parts.
 
-| Epoch | Technologies | Science |
-| --- | --- | --- |
-| Prototypes, first five | Interferometric detection, the Weiss report, argon-ion laser, fringe lock, pendulum suspension | Red, green |
-| Prototypes | The binary pulsar and its orbital decay, thermal noise theory, quantum noise, multipass delay lines 1 to 3, fused silica test masses, low-loss mirrors, mode cleaner, Fabry-Perot arm cavities, Pound-Drever-Hall locking, Nd:YAG laser, power recycling, signal recycling, multistage seismic isolation 1 and 2, ion pumps, ultrahigh vacuum, the LIGO and Virgo proposals | Red, green, basic data |
-| Advanced LIGO, before the first detection | Advanced LIGO arm cavities, pre-stabilised laser, cryopumps, low-hydrogen steel, active seismic isolation | Red, green, blue, basic data |
-| Advanced LIGO, after it | Thermal compensation, output mode cleaner, quadruple suspensions, Crab pulsar search | Red, green, blue, intermediate data |
-| A+ | Frequency-dependent squeezing, balanced homodyne readout, low-loss mirror coatings, scattered-light baffles | Red, green, blue, intermediate data |
-| A-sharp (A#) | 100 kg test masses, Newtonian noise subtraction, parametric instability dampers, 1.5 MW arm power, 10 dB squeezing, crystalline coatings | Adds purple |
-| LIGO Voyager | 2 micron laser, cryogenic silicon test masses, amorphous silicon coatings, Newtonian noise subtraction 2 | Adds yellow |
-| Cosmic Explorer | Kilometre-scale filter cavity, Cosmic Explorer beam tube | Adds yellow |
+| Era | From and to | Science | Revealed by |
+| --- | --- | --- | --- |
+| 0, prologue | General relativity to cryogenic Weber bars | Red, and basic data from the Weber bar | Visible from the start |
+| 1, prototypes | Interferometric detection to the LIGO and Virgo proposals | Red, green, basic data | Interferometric detection |
+| 2, kilometre detectors | Initial LIGO to LIGO Voyager | Red to yellow, then basic, intermediate, and cosmological data | The LIGO and Virgo proposals |
+| KAGRA | TAMA300 to KAGRA's upgrades, underground and cryogenic | Red to blue, with basic and intermediate data | The LIGO and Virgo proposals |
+| 3, third generation | Cosmic Explorer, the Einstein Telescope, and LISA | Red to white, cosmological data | The LIGO and Virgo proposals |
+
+Each technology changes the detector, unlocks parts, or gives a factory-wide reward, such as lab speed, lab productivity, mining productivity, or robot speed.
+Many are not finished in the game yet.
+Their descriptions say so, `just status` lists them with what each still needs, and [tech/README.md](tech/README.md) explains how to finish one.
 
 The parameters come from the white paper where it gives them.
 Examples are finesse 446, power recycling factor 43, readout efficiency 0.9, 6 dB and then 10 dB of squeezing, 100 kg and then 200 kg test masses, and a temperature of 123 K for Voyager.
-`shared/techtree.lua` holds the whole tree, and both the technology prototypes and the runtime script read it.
+Each technology has its own file in `tech/`, and both the technology prototypes and the runtime script read them through `shared/techtree.lua`.
 
 Two technologies are constraints as well as upgrades.
 Without thermal compensation, the beam splitter can take at most 500 W of power.
@@ -216,23 +219,29 @@ Without parametric instability dampers, an arm power above 1 MW makes the interf
 
 ### Milestones
 
-A milestone is a scripted technology that completes itself when your interferometers reach its condition, and most later epochs' technologies need the one before.
+A milestone is a scripted technology that completes itself when your interferometers reach its condition, and many later technologies need one.
 
 | Milestone | Condition |
 | --- | --- |
 | The 40 metre prototype | A prototype holds lock for 10 minutes |
 | Prototype strain record | 100 units of basic strain data recorded |
-| First detection | Any detection, which takes a range of 10 Mpc |
-| Advanced LIGO design sensitivity | BNS range of 173 Mpc, from the white paper |
+| Initial LIGO design | BNS range of 15 Mpc, the range initial LIGO reached in S5 |
+| The Crab pulsar limit | Initial LIGO's search of the Crab pulsar finishes |
+| GW150914 | A binary black hole detection |
+| GW170814 | A signal heard by three detectors at once |
+| GW170817 | A binary neutron star detected while a gamma-ray burst monitor is in orbit |
+| GW190425, GW200105 | Binary neutron star and neutron star–black hole detections |
+| GW250114 | A binary black hole at SNR 80 |
 | A+ design sensitivity | BNS range of 325 Mpc, from the white paper |
 | A# | BNS range of 600 Mpc, a game target because the white paper gives no figure |
 | LIGO Voyager | BNS range of 1100 Mpc, from the white paper |
 | Cosmic Explorer | BNS range of 5 Gpc, a game target, which needs arms well over 1000 tiles |
 
-Range grows with arm length, so the Advanced LIGO milestone needs arms of 200 tiles, the length of LIGO's 4 km arms.
+Four more milestones wait for conditions that are not in the game yet: the mass gap, LISA, and two for KAGRA.
+`just check-tree` checks that each tier of strain data can be reached with the technologies that cost the tier below.
 
-A detection gives 1 intermediate strain data, plus 1 more for every 16 of signal-to-noise ratio (SNR).
-Detecting the Crab pulsar gives 50.
+A detection gives 1 unit of strain data, plus 1 more for every 16 of signal-to-noise ratio (SNR).
+The Crab pulsar search gives 50 units of intermediate data.
 
 ## The factory's noise
 
@@ -295,13 +304,15 @@ Only three commands need more than macOS and Factorio.
 | `just test-prototype` | Runs `tests/gwifo-test-prototype`, which checks the prototype's shape rules, that it pumps down from air and locks, that a 150 m one never does, and that it writes basic data and detects nothing |
 | `just test-factory` | Runs `tests/gwifo-test-factory`, which builds the demo factory and checks that every machine runs, its noise reaches the curve, and `/gw-factory off` removes it |
 | `just test-network` | Runs `tests/gwifo-test-network`, which builds four detectors and checks that they share detections, that each one's bonus follows from its partners, and that one out of lock does not count |
+| `just test-sequence` | Runs `tests/gwifo-test-sequence`, which checks that each era appears in turn, steps through every technology with `/gw-next`, completes milestones with `/gw-event`, and lays out every part |
 | `just screenshots-factory` | Runs the demo-factory test with graphics and saves its screenshots to `.build/factory/write/script-output/gwifo-factory/` |
 | `just screenshots-prototype` | Runs the prototype test, then saves pictures of a prototype to `.build/prototype/write/script-output/gwifo-prototype/` |
 | `just screenshots` | Runs the same test with graphics and saves screenshots of the noise plot and the demo to `.build/write/script-output/gwifo/` |
-| `just calibrate` | Prints the BNS range and limiting noise of each epoch's reference detector, using plain Lua |
+| `just calibrate` | Prints the BNS range and limiting noise of each step's reference detector, using plain Lua |
 | `just calibrate-prototype` | Prints the prototype's pump-down time and range against arm length, and fails if one could ever reach 10 Mpc |
 | `just check-network` | Prints the network bonus by number and distance, and checks that shared signals give each detector its own rate |
-| `just check-tree` | Checks the tech tree's prerequisites, that no technology waits for data the player cannot make yet, and how long each era takes to pay for |
+| `just check-tree` | Checks the tech tree's prerequisites, science packs, tiers of strain data, text, and ids against `techtree.md`, and how long era 1 takes to pay for |
+| `just status` | Lists the unfinished technologies and parts with their `todo` lists. `just status todo`, `just status partial`, and `just status placeholder` filter by status, and `just status 1.13` shows one technology |
 | `just calibrate-env` | Prints the exclusion distance of each factory noise source, and the lock-loss radius of blasts and launches |
 | `just sprites` | Lists the animation cycle measured for each noisy machine at the data stage |
 | `just render-art` | Renders the beam tube, chamber, and icon art in Blender, and rebuilds `graphics/` and `prototypes/sprite_data.lua`; takes about 10 minutes |
@@ -313,10 +324,10 @@ Only three commands need more than macOS and Factorio.
 | `just clean` | Deletes `.build/` and `dist/` |
 
 `just test` builds a demo with 220-tube arms and waits for it to pump down, lock, and detect.
-While its range is below 10 Mpc it must write basic data and detect nothing, and the later epochs must be hidden.
+While its range is below 10 Mpc it must write basic data and detect nothing, and only the prologue may be visible.
 It then researches every technology and checks four things.
 The range must rise by more than 1000 times.
-The milestones up to Voyager must complete themselves.
+The range milestones up to Voyager, initial LIGO, and GW150914 must complete themselves.
 The Cosmic Explorer milestone must not complete.
 The noise plot must draw.
 Then it tests the factory's noise.
@@ -333,9 +344,11 @@ With the Steam copy, Steam quits the first window and relaunches the game, and t
 
 - `info.json`: mod metadata.
 - `data.lua`, `data-updates.lua`, `prototypes/`: items, entities, recipes, and technologies. `data-updates.lua` lets labs accept strain data.
-- `shared/techtree.lua`: the tech tree, its detector parameters, and its milestones.
+- `tech/` holds one file for each technology and milestone, by era, with its `todo` list and hooks. [tech/README.md](tech/README.md) describes the fields.
+- `shared/techtree.lua` loads `tech/`, fills in the defaults, and works out a force's detector parameters.
+- `parts/` holds one file for each part that a technology unlocks, most of them placeholders, and `shared/parts.lua` loads them. [parts/README.md](parts/README.md) describes the fields.
 - `shared/detectors.lua`: the two classes of detector, their parts, and what those parts can take.
-- `shared/strain_data.lua`: the two kinds of strain data, and how fast each arrives.
+- `shared/strain_data.lua`: the three tiers of strain data, and how fast each arrives.
 - `shared/network.lua`: the shared signals, and the bonus for detectors working together.
 - `scripts/noise.lua`: the noise model, the BNS range, and the limiting term. It has no game calls, so it also runs under plain Lua.
 - `scripts/plot.lua`: draws the noise curve on the hidden plot surface.
@@ -343,8 +356,12 @@ With the Steam copy, Steam quits the first window and relaunches the game, and t
 - `scripts/environment.lua`: tracks the factory's noise sources and sums them at each detector.
 - `scripts/demo_factory.lua`: builds the demo factory for `/gw-demo-factory`, drives its train, and starts and stops it for `/gw-factory`.
 - `data-final-fixes.lua`: measures each machine's animation cycle and gives explosions a script trigger and a yield.
-- `control.lua`: arm detection, vacuum, detections, milestones, the status panel, and the `/gw-demo` and `/gw-kit` commands.
-- `locale/en/gwifo.cfg`: English text.
+- `control.lua` wires the game's events to the modules in `scripts/`.
+- `scripts/detector/` holds the detector runtime. `state.lua` keeps the registry, `geometry.lua` finds the arms, `envelope.lua` pumps the vacuum, `evaluate.lua` works out one detector, `observe.lua` records strain data and detections, `lamps.lua` lights the tubes, and `update.lua` runs it all once a second.
+- `scripts/tech_runtime.lua` runs the tech tree in play, with reveals, completions, milestone triggers, and each technology's hooks. `scripts/parts_runtime.lua` does the same for parts.
+- `scripts/gui/` holds the status panel and the vacuum panel.
+- `scripts/sequence.lua` holds `/gw-next` and `/gw-event`, `scripts/commands.lua` the other console commands, `scripts/demos.lua` the demo builders, `scripts/remote.lua` the remote interface the tests use, and `scripts/tube_rules.lua` the rule that beam tubes run straight.
+- `locale/en/gwifo.cfg` holds the English text, `locale/en/tech-<era>.cfg` each technology's name and description, and `locale/en/parts.cfg` the parts'.
 - `graphics/`: the rendered sprites and icons. `prototypes/sprite_data.lua` gives each sprite's size and offset; `just render-art` writes both, so do not edit them by hand.
 - `art/ham-chamber/ham_chamber.py`: the Blender model of the HAM chamber, its seismic isolation, and the beam tube, after Matichard et al. 2015 and `LIGO-D0901094`. It models only what the game shows, so the chamber's insides are left out, and renders every game sprite with its shadow, and the arm lamps with their glow. `make_sprites.py` cuts the renders into game sprites. The package leaves `art/` out.
 - `art/laser/laser.py`: the Blender models of the lasers, one for each era. The argon-ion laser for era 1 covers one tile. The Mephisto for era 2 covers 2 by 2 tiles, and the high-power laser for era 3, a water-cooled design made up for the game, covers 3 by 3. The Mephisto follows the mechanical drawing in its datasheet. The script borrows the materials and render passes of `ham_chamber.py`. Only the Mephisto is in the game so far, on `gw-laser`.
@@ -353,6 +370,8 @@ With the Steam copy, Steam quits the first window and relaunches the game, and t
 - `tests/gwifo-test-factory/`: the demo-factory test, a separate mod used only by `just test-factory` and `just screenshots-factory`.
 - `tests/gwifo-test-prototype/`: the prototype test, used only by `just test-prototype` and `just screenshots-prototype`.
 - `tests/gwifo-test-network/`: the detector-array test, used only by `just test-network`.
+- `tests/gwifo-test-sequence/`: the tech-tree test, used only by `just test-sequence`.
+- `tests/status.lua`: the report behind `just status`.
 - `tests/noise_calibration.lua`: the calibration script behind `just calibrate`.
 - `tests/environment_calibration.lua`: the exclusion-distance table behind `just calibrate-env`.
 - `tests/prototype_calibration.lua`, `tests/techtree_check.lua`, `tests/network_check.lua`: the scripts behind `just calibrate-prototype`, `just check-tree` and `just check-network`.
@@ -372,6 +391,7 @@ With the Steam copy, Steam quits the first window and relaunches the game, and t
 - The kilometre detector's laser and data recorder still use placeholder art.
 - The sprites use the base game's projection, an orthographic camera 45 degrees down, matched by eye to the storage tank and pipe sprites rather than to a published camera setup. A north-south tube tile is therefore modelled sqrt(2) times as long as an east-west one.
 - The factory-noise amplitudes are anchored to vibration standards, but the machine-to-ground coupling, the nests, and the lock-loss threshold are game choices that need playtesting.
-- Most technologies after the first epoch change detector parameters without adding new parts to build.
+- Many technologies are not finished, and most of the parts they unlock are placeholders that do nothing. `just status` lists them.
+- Technologies and parts borrow base-game icons until they have their own art. Each place is marked `TODO(art)`.
 - The beam tube is a pipe with its own connection category, so it never joins a fluid network. The chambers are containers with no fluid box, so a tube next to a chamber draws as an end piece with a blind flange.
 - The script scans every arm again once a second, which takes 4000 lookups a second for a Cosmic Explorer detector.

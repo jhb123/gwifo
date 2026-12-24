@@ -1,0 +1,108 @@
+--[[
+What every part of the detector runtime shares: the update rate, the four directions, the
+detector classes (shared/detectors.lua), the registry of vertex chambers in storage, and the
+detector parameters a force has researched.
+]]
+
+local T = require("shared.techtree")
+local Detectors = require("shared.detectors")
+local Gallery = require("scripts.gallery")
+local Env = require("scripts.environment")
+
+local S = {}
+
+S.UPDATE_TICKS = 60
+S.DT = S.UPDATE_TICKS / 60
+
+S.DIRS = {{x = 0, y = -1}, {x = 1, y = 0}, {x = 0, y = 1}, {x = -1, y = 0}}
+S.DIR_NAMES = {"north", "east", "south", "west"}
+
+-- Detector classes. `reach` is from a chamber's centre to the centre of the first tile
+-- outside it: 3 for a 5x5 chamber.
+S.VERTEX_NAMES, S.TUBE_NAMES = {}, {}
+for _, class in pairs(Detectors.classes) do
+  class.reach = (prototypes.entity[class.vertex].tile_width + 1) / 2
+  S.VERTEX_NAMES[#S.VERTEX_NAMES + 1] = class.vertex
+  S.TUBE_NAMES[#S.TUBE_NAMES + 1] = class.tube
+end
+S.KM = Detectors.classes.km
+S.BENCH = Detectors.classes.prototype
+
+-- The class of a registered vertex. Saves from before there were classes hold only
+-- kilometre detectors.
+function S.class_of(v)
+  return Detectors.classes[v.class or "km"]
+end
+
+function S.is_vertex(entity)
+  return entity and entity.valid and Detectors.by_vertex[entity.name] ~= nil
+end
+
+function S.init_storage()
+  storage.vertices = storage.vertices or {}
+  storage.detections = storage.detections or 0
+  storage.detections_by_force = storage.detections_by_force or {}
+  storage.coincidences_by_force = storage.coincidences_by_force or {}   -- heard by two or more
+  storage.basic_by_force = storage.basic_by_force or {}   -- basic strain data recorded
+  storage.first_detection_done = storage.first_detection_done or false
+  Env.init()
+end
+
+function S.register_vertex(entity)
+  if not S.is_vertex(entity) then return end
+  -- The /gw-gallery chamber is only there to be looked at.
+  if Gallery.is_gallery(entity) then return end
+  storage.vertices[entity.unit_number] = storage.vertices[entity.unit_number] or {
+    entity = entity,
+    unit = entity.unit_number,
+    class = Detectors.by_vertex[entity.name],
+    vac = nil,             -- the vacuum envelope's cells (scripts/vacuum.lua)
+    locked = false,
+    relock_until = 0,
+    cw_integration = 0,
+    crab_detected = false,
+    last = nil,            -- last evaluation, for the GUI
+  }
+end
+
+function S.scan_all_vertices()
+  for _, surface in pairs(game.surfaces) do
+    for _, e in pairs(surface.find_entities_filtered{name = S.VERTEX_NAMES}) do
+      S.register_vertex(e)
+    end
+  end
+end
+
+function S.is_researched_by(force)
+  local techs = force.technologies
+  return function(name)
+    local t = techs[name]
+    return t and t.researched
+  end
+end
+
+function S.params_for(force, class)
+  return T.limit_params(T.detector_params(S.is_researched_by(force), class.key), class.limits)
+end
+
+-- Map tags for messages.
+function S.gps(entity)
+  return string.format("[gps=%d,%d,%s]", entity.position.x, entity.position.y, entity.surface.name)
+end
+
+function S.gps_pos(surface, p)
+  return string.format("[gps=%d,%d,%s]", p.x, p.y, surface.name)
+end
+
+function S.power_fraction(entity)
+  local cap = entity.electric_buffer_size
+  if not cap or cap <= 0 then return 0 end
+  return math.min(1, entity.energy / cap)
+end
+
+function S.count_item(entity, name)
+  local inv = entity.get_inventory(defines.inventory.chest)
+  return inv and inv.get_item_count(name) or 0
+end
+
+return S

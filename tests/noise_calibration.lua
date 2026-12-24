@@ -1,27 +1,23 @@
--- Prints the inspiral range and limiting noise for each epoch's reference
+-- Prints the inspiral range and limiting noise for each step's reference
 -- detector. Run with `just calibrate`. Plain Lua 5.2+; no game needed. `pressure` is
 -- hydrogen, in the tubes and chambers alike.
 package.path = arg[1] .. "/?.lua;" .. package.path
 local T = require("shared.techtree")
 local N = require("scripts.noise")
 
-local function params_through(epoch)
-  return T.detector_params(function(name)
-    for _, t in ipairs(T.techs) do
-      if t.name == name then return t.epoch <= epoch end
-    end
-    return false
-  end)
+-- Detector parameters at a step of the tree: a key of T.REFERENCES.
+local function params_through(ref)
+  return T.detector_params(T.researched_at(ref))
 end
 
 local cases = {
-  {"Kilometre tube, nothing researched", 0, {length = 27, stages = 1, pressure = 1e-8}},
-  {"Era 1 technology, 200 tiles", 1, {length = 200, stages = 3, pressure = 1e-9}},
-  {"Advanced LIGO, 200 tiles", 2, {length = 200, stages = 4, pressure = 1e-9}},
-  {"A+, 200 tiles", 3, {length = 200, stages = 4, pressure = 1e-9}},
-  {"A#, 200 tiles", 4, {length = 200, stages = 4, pressure = 1e-9}},
-  {"Voyager, 200 tiles", 5, {length = 200, stages = 4, pressure = 3e-9}},
-  {"Cosmic Explorer, 2000 tiles", 6, {length = 2000, stages = 4, pressure = 1e-10}},
+  {"Kilometre tube, nothing researched", "none", {length = 27, stages = 1, pressure = 1e-8}},
+  {"Era 1 technology, 200 tiles", "era1", {length = 200, stages = 3, pressure = 1e-9}},
+  {"Advanced LIGO, 200 tiles", "aligo", {length = 200, stages = 4, pressure = 1e-9}},
+  {"A+, 200 tiles", "aplus", {length = 200, stages = 4, pressure = 1e-9}},
+  {"A#, 200 tiles", "asharp", {length = 200, stages = 4, pressure = 1e-9}},
+  {"Voyager, 200 tiles", "voyager", {length = 200, stages = 4, pressure = 3e-9}},
+  {"Cosmic Explorer, 2000 tiles", "all", {length = 2000, stages = 4, pressure = 1e-10}},
 }
 
 local results = {}

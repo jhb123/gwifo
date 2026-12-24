@@ -1,21 +1,21 @@
 # Tech tree: from general relativity to the third generation
 
-This document proposes a tech tree of 109 technologies and 18 milestones, each tied to a published paper or report, which follows the history of gravitational-wave detection from Einstein's field equations in 1915 to the detectors planned for the 2030s.
+This document describes the mod's tech tree of 109 technologies and 18 milestones, each tied to a published paper or report, which follows the history of gravitational-wave detection from Einstein's field equations in 1915 to the detectors planned for the 2030s.
 A parallel track of 16 of those technologies covers the Japanese detector KAGRA, which is built underground and runs cold.
 
 The mod's research follows the history of the field.
 An opening hidden behind general relativity leads to three eras, which are prototypes, first detections, and the third generation.
 Research in each era runs along three strands of hardware, which are mirrors and coatings, seismic isolation with suspensions and vacuum, and the interferometer with its laser and quantum techniques.
-However, the current tree in `shared/techtree.lua` follows the LSC Instrument Science White Paper (LIGO-T2300411), whose road map starts at Advanced LIGO.
-The current tree therefore has nothing between 1915 and 1972, it jumps from Weiss's 1972 report to Advanced LIGO, and it places several technologies after the dates they were installed in real detectors.
-For example, it places Fabry-Perot arm cavities and power recycling after the first detection, although both ran in prototypes in the 1980s.
-This document lists more technologies than the game needs, gives each one a priority, and leaves the cutting to a later edit.
+Version 0.3.0 of the mod builds every entry, each as one file in `tech/`, which [Mapping to the game](#mapping-to-the-game) lists.
+Many entries are not finished, and each file's `todo` list says what its entry still needs, which `just status` prints.
+The tree before 0.3.0 followed the LSC Instrument Science White Paper (LIGO-T2300411), whose road map starts at Advanced LIGO, so it had nothing between 1915 and 1972 and placed several technologies after the dates they ran in real detectors.
+This document lists more technologies than the game needs and gives each one a priority, so that the tree can be cut later.
 
 ## How to read this document
 
 Every technology has an identifier made of its era and a number, such as `1.13`.
 Technologies on the KAGRA track start with `K`, such as `K.9`.
-The identifiers are proposed and serve only to make the document easy to edit.
+The game uses the same identifiers, and `/gw-next 1.13` researches a technology by its identifier.
 Each era opens with a table and a Mermaid graph of its prerequisites, followed by one entry for each technology.
 
 Each entry gives the following.
@@ -24,11 +24,11 @@ Each entry gives the following.
 - **Prerequisites.** Identifiers of the technologies that must be researched first.
 - **Priority.** "Keep" marks a technology that the history or the game cannot do without. "Optional" marks a real step that the game can merge into a neighbour. "Cut first" marks flavour.
 - **History.** What happened, when, and who did it.
-- **Game.** What the technology unlocks or changes. Detector parameters are written as they appear in `M.defaults` in `shared/techtree.lua`, and new parameters are marked as proposed.
+- **Game.** What the technology unlocks or changes in the design. Detector parameters are written as they appear in `M.defaults` in `shared/techtree.lua`, and parameters and mechanics that the game does not have yet are marked as proposed.
 - **Sources.** Author and year, which point into the [References](#references).
 
-Entries marked "(exists)" correspond to a technology already in `shared/techtree.lua`.
-[Mapping to the current tree](#mapping-to-the-current-tree) lists what moves and what is new.
+The **Game** line describes the design, and the technology's file in `tech/` records how much of it the game has.
+[Mapping to the game](#mapping-to-the-game) gives each entry's prototype name and file, and lists where the game departs from this document.
 
 ## Structure
 
@@ -36,10 +36,10 @@ Entries marked "(exists)" correspond to a technology already in `shared/techtree
 
 | Era | Name | Real period | Vanilla science packs | Strain data | Technologies | Milestones |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0 | Prologue | 1915 to 1975 | Automation | None, then tier 1 | 9 | 0 |
+| 0 | Prologue | 1915 to 1975 | Automation, and logistic for `0.9` | None, then tier 1 | 9 | 0 |
 | 1 | Prototypes | 1962 to 1995 | Automation, logistic | Tier 1 | 30 | 2 |
 | 2 | Kilometre scale, first detections, and upgrades | 1989 to the 2030s | Automation, logistic, chemical, production, then utility | Tiers 1, 2, then 3 | 43 | 12 |
-| 3 | Third generation | 2030s to the 2040s | All six base packs, then space | Tier 3 | 11 | 2 |
+| 3 | Third generation | 2030s to the 2040s | Automation to utility, then space for `3.6` and `3.7` | Tier 3, and tier 2 for `3.1` | 11 | 2 |
 | K | KAGRA track | 1995 to the 2030s | As era 2, then as era 3 | Tiers 1 and 2 | 16 | 2 |
 
 The real periods overlap because prototypes kept running while the kilometre detectors were being built.
@@ -71,6 +71,8 @@ The end of era 1 then reveals everything else, so that the player can plan the k
 | First tier 1 strain data from a Weber bar | `1.1` Interferometric detection, then all of era 1 | `1.1` has a `research_trigger` of type `craft-item` on the tier 1 strain data item |
 | Research `1.9` The LIGO and Virgo proposals | The rest of the tree, which is eras 2 and 3 and the KAGRA track | Script, as for era 0 |
 
+`scripts/tech_runtime.lua` runs all three steps. Each technology names the technology that reveals it in `hidden_until`, and its era sets the default.
+
 A revealed technology is not yet researchable.
 Prerequisites still gate the order, so era 3 technologies wait behind `3.1`, which needs the first detection, `M2.3`.
 
@@ -79,17 +81,18 @@ Prerequisites still gate the order, so era 3 technologies wait behind `3.1`, whi
 Detectors produce strain data in three tiers.
 The tier depends on the sensitivity of the detector that produced the data rather than on the technology that unlocked the detector.
 A detector produces only one tier at a time.
-Tiers 1 and 2 exist as `gw-basic-strain-data` and `gw-intermediate-strain-data` (`shared/strain_data.lua`), and tier 3 is proposed.
+The three tiers are the items `gw-basic-strain-data`, `gw-intermediate-strain-data`, and `gw-cosmological-strain-data` (`shared/strain_data.lua`).
 
 | Tier | Name | Produced when | Used for |
 | --- | --- | --- | --- |
 | 1 | Basic strain data | A Weber bar runs, or a detector with a binary neutron star (BNS) range below 10 Mpc holds lock | Era 1 research and era 2 entry technologies |
 | 2 | Intermediate strain data | A detection comes from a detector with a BNS range of at least 10 Mpc | Era 2 research up to the A+ upgrade |
-| 3 | Cosmological strain data (proposed) | A detection comes from a detector with a BNS range of at least 300 Mpc | The A# and Voyager upgrades in era 2, and all of era 3 |
+| 3 | Cosmological strain data | A detection comes from a detector with a BNS range of at least 300 Mpc | The A# and Voyager upgrades in era 2, and all of era 3 |
 
 The thresholds are game choices.
 Initial LIGO reached a range of 15 Mpc in S5 and the A+ design range is 325 Mpc, so the first threshold rewards a working kilometre detector and the second rewards a detector near the A+ design.
-`just calibrate` must check that the game's Advanced LIGO build, which gives 173 Mpc, falls between them.
+The game's Advanced LIGO build gives 173 Mpc in `just calibrate`, which falls between them.
+`just check-tree` checks that the technologies paid in each tier take a detector past the threshold of the next. Basic data takes 200-tile arms to 53 Mpc, and intermediate data takes them to 344 Mpc.
 
 Each era's entry technologies cost the tier below, so that the player can start an era with the detector built in the era before.
 Within era 2, an A+ detector earns the tier 3 strain data that the A# and Voyager upgrades and era 3 cost.
@@ -97,8 +100,8 @@ Tier 1 strain data unlocks only science.
 
 ### Rewards
 
-The PoC gives each technology a factory reward, such as `laboratory-speed` or `mining-drill-productivity-bonus`.
-This document keeps that scheme and does not repeat it in each entry.
+Each technology gives a factory reward, such as `laboratory-speed` or `mining-drill-productivity-bonus`, in the `rewards` field of its file.
+This document does not repeat the rewards in each entry.
 
 ## Era 0: Prologue
 
@@ -168,7 +171,7 @@ flowchart LR
 
 - **Strand.** B. **Prerequisites.** `0.5`. **Priority.** Keep.
 - **History.** Weber proposed resonant-mass detectors in 1960. His bars were aluminium cylinders of more than a tonne, resonant near 1660 Hz, with piezoelectric crystals bonded round their middles. A passing wave would ring the bar. In 1966 he reported that a bar could resolve strains of a few parts in 1e16, limited by the thermal motion of its atoms.
-- **Game.** Unlocks `gw-weber-bar` (proposed), a building that needs power and vibration isolation and slowly produces tier 1 strain data. The first tier 1 strain data reveals era 1, which ends the prologue.
+- **Game.** Unlocks `gw-weber-bar`, a building that needs power and vibration isolation and slowly produces tier 1 strain data. The first tier 1 strain data reveals era 1, which ends the prologue.
 - **Sources.** Weber 1960, 1966.
 
 ### 0.7 Coincidence between distant bars
@@ -200,13 +203,12 @@ A longer prototype arm is more sensitive, but slower to pump down, and past abou
 The limit comes from the vacuum model rather than from a rule.
 Prototype pumps sit only at the chambers, and a tube pumped from its ends, with water coming through the rubber seals along its whole length, has a peak pressure that grows with the square of its length.
 
-The 22 entries marked "Keep" are built, as `shared/techtree.lua` records with each entry's number.
-Until the prologue exists, `1.1` costs ordinary science instead of waiting for a Weber bar.
+`1.1` costs no science. Crafting the first tier 1 strain data, which a Weber bar makes, researches it.
 
 | ID | Technology | Years | Strand | Prerequisites | Priority |
 | --- | --- | --- | --- | --- | --- |
 | 1.1 | Interferometric detection | 1962 to 1971 | Spine | First tier 1 strain data | Keep |
-| 1.2 | The Weiss report (exists as `gw-interferometry`) | 1972 | Spine | 1.1 | Keep |
+| 1.2 | The Weiss report | 1972 | Spine | 1.1 | Keep |
 | 1.3 | The Hughes interferometer | 1978 | Spine | 1.2, 1.11 | Optional |
 | 1.4 | The binary pulsar | 1974 to 1975 | Spine | 1.2 | Keep |
 | 1.5 | Orbital decay of the binary pulsar | 1979 to 1982 | Spine | 1.4 | Keep |
@@ -216,20 +218,20 @@ Until the prologue exists, `1.1` costs ordinary science instead of waiting for a
 | 1.9 | The LIGO and Virgo proposals | 1989 | Spine | 1.5, 1.13, 1.16, 1.23, 1.25, 1.27 | Keep |
 | 1.10 | Argon-ion laser | 1972 | C | 1.2 | Keep |
 | 1.11 | Phase modulation and the fringe lock | 1972 | C | 1.10 | Keep |
-| 1.12 | Herriott delay lines (exists) | 1972 to 1988 | C | 1.11 | Keep |
-| 1.13 | Fabry-Perot arm cavities (exists) | 1979 to 1983 | C | 1.11, 1.28 | Keep |
+| 1.12 | Herriott delay lines | 1972 to 1988 | C | 1.11 | Keep |
+| 1.13 | Fabry-Perot arm cavities | 1979 to 1983 | C | 1.11, 1.28 | Keep |
 | 1.14 | Pound-Drever-Hall locking | 1983 | C | 1.13 | Keep |
 | 1.15 | The mode cleaner | 1981 | C | 1.11 | Keep |
-| 1.16 | Power recycling (exists) | 1983 | C | 1.13 or 1.12, 1.14 | Keep |
+| 1.16 | Power recycling | 1983 | C | 1.13 or 1.12, 1.14 | Keep |
 | 1.17 | Nd:YAG ring laser | 1985 | C | 1.10, 1.14 | Keep |
 | 1.18 | The Schnupp asymmetry | 1988 | C | 1.11, 1.16 | Optional |
 | 1.19 | Signal recycling | 1988 to 1991 | C | 1.16 | Keep |
 | 1.20 | The Mizuno limit | 1993 to 1995 | C | 1.19, 1.7 | Optional |
 | 1.21 | Squeezed light | 1985 to 1986 | C | 1.30 | Optional |
 | 1.22 | Pendulum suspension | 1972 | B | 1.2 | Keep |
-| 1.23 | Passive isolation stacks (exists) | 1972 to 1996 | B | 1.22 | Keep |
-| 1.24 | Ion pumps (exists) | 1972 to 1989 | B | 1.2 | Keep |
-| 1.25 | Bakeout and ultrahigh vacuum (exists) | 1989 | B | 1.24 | Keep |
+| 1.23 | Passive isolation stacks | 1972 to 1996 | B | 1.22 | Keep |
+| 1.24 | Ion pumps | 1972 to 1989 | B | 1.2 | Keep |
+| 1.25 | Bakeout and ultrahigh vacuum | 1989 | B | 1.24 | Keep |
 | 1.26 | Local damping | 1980s | B | 1.22 | Cut first |
 | 1.27 | Fused silica test masses | 1972 to 1990 | A | 1.6 | Keep |
 | 1.28 | Low-loss dielectric mirrors | 1970s to 1992 | A | 1.27 | Keep |
@@ -281,7 +283,7 @@ flowchart LR
 
 ### 1.2 The Weiss report
 
-- **Strand.** Spine. **Prerequisites.** `1.1`. **Priority.** Keep. (exists as `gw-interferometry`)
+- **Strand.** Spine. **Prerequisites.** `1.1`. **Priority.** Keep.
 - **History.** Rainer Weiss set an MIT class exercise on how to test Weber's claim, and wrote up the answer in the MIT Research Laboratory of Electronics Quarterly Progress Report of April 1972. The report describes a Michelson interferometer in vacuum with suspended test masses and works out its nine noise sources. Weiss built a 1.5 m prototype at MIT in the 1970s.
 - **Game.** Unlocks the hand-built prototype kit. Each noise source in the report becomes a term on the status panel's noise curve.
 - **Sources.** Weiss 1972.
@@ -318,7 +320,7 @@ flowchart LR
 
 - **Strand.** C. **Prerequisites.** `1.11`. **Priority.** Keep.
 - **History.** Caves showed in 1980 that the photons that set the shot noise also push the mirrors at random, and that the two effects trade off with laser power to give a standard quantum limit. In 1981 he traced both to vacuum fluctuations entering the interferometer's unused port rather than to the laser, and proposed beating them by injecting squeezed light into that port. Yuen argued in 1983 that the standard quantum limit did not bind a free mass, and Caves showed in 1985 that it does for any practical measurement of position.
-- **Game.** Splits the quantum term on the status panel into shot noise and radiation-pressure noise, which the PoC computes already.
+- **Game.** Splits the quantum term on the status panel into shot noise and radiation-pressure noise, which the noise model computes already.
 - **Sources.** Caves 1980, 1981, 1985; Yuen 1983.
 
 ### 1.8 The Blue Book
@@ -346,40 +348,40 @@ flowchart LR
 
 - **Strand.** C. **Prerequisites.** `1.10`. **Priority.** Keep.
 - **History.** Weiss proposed holding the interferometer on a fixed fringe with a servo, and reading the signal by modulating the phase of the light with a Pockels cell and demodulating the photodetector current at the modulation frequency. This heterodyne readout, at radio frequencies, was the standard method until the late 2000s.
-- **Game.** Unlocks `gw-photodetector` and the lock condition. Sets the proposed parameter `readout = "rf"`, which multiplies the shot noise by sqrt(3/2) until `2.24`.
+- **Game.** Unlocks `gw-photodetector` and the lock condition. Sets `readout = "rf"`, which multiplies the shot noise by sqrt(3/2) until `2.24`. The noise model does not apply the factor yet.
 - **Sources.** Weiss 1972; Niebauer et al. 1991.
 
 ### 1.12 Herriott delay lines
 
-- **Strand.** C. **Prerequisites.** `1.11`. **Priority.** Keep. (exists as `gw-delay-lines-1`, `gw-delay-lines-2`, and `gw-delay-lines-3`)
+- **Strand.** C. **Prerequisites.** `1.11`. **Priority.** Keep.
 - **History.** A Herriott delay line folds the beam between two spherical mirrors, so that it makes many passes on separate spots before leaving. Weiss proposed it to lengthen the arms optically, and the Garching group built delay-line prototypes of 3 m in 1979 and 30 m in the 1980s. Light scattered between the spots added noise, which was one reason LIGO chose Fabry-Perot cavities.
 - **Game.** Raises `passes` in three levels. The optimum number of passes is `b = 2 / (1 - R)`, from section 5.1 of the Weiss report, so the useful level depends on the mirror reflectivity from `1.28`. A proposed scattered-light penalty grows with `passes`.
 - **Sources.** Herriott, Kogelnik & Kompfner 1964; Weiss 1972; Billing et al. 1979; Shoemaker et al. 1988.
 
 ### 1.13 Fabry-Perot arm cavities
 
-- **Strand.** C. **Prerequisites.** `1.11`, `1.28`. **Priority.** Keep. (exists as `gw-fabry-perot-cavities`, in era 2)
+- **Strand.** C. **Prerequisites.** `1.11`, `1.28`. **Priority.** Keep.
 - **History.** Ron Drever, at Glasgow and from 1979 at Caltech, replaced the delay line with a resonant cavity in each arm, an input mirror and an end mirror between which the light builds up. The Glasgow 10 m and Caltech 40 m prototypes used Fabry-Perot arms, and LIGO, Virgo, TAMA300, and KAGRA all chose them.
-- **Game.** Unlocks the input test mass and sets `finesse`. It is an alternative to `1.12` within era 1, and the only route into era 2. `shared/techtree.lua` places it after the first detection, which is 30 years late.
+- **Game.** Unlocks the input test mass and sets `finesse`. It is an alternative to `1.12` within era 1, and the only route into era 2.
 - **Sources.** Drever 1983.
 
 ### 1.14 Pound-Drever-Hall locking
 
 - **Strand.** C. **Prerequisites.** `1.13`. **Priority.** Keep.
 - **History.** A cavity resonates only when its length matches the laser's wavelength, so it needs a servo. Drever, Hall, and colleagues adapted Pound's microwave technique to lasers in 1983. The same method locks the laser frequency to a reference cavity, which reduces the frequency noise of section 5.2 of the Weiss report.
-- **Game.** Unlocks `gw-frequency-reference` (proposed), a reference cavity beside the laser, and lowers `freq`.
+- **Game.** Unlocks `gw-frequency-reference`, a reference cavity beside the laser, and lowers `freq`.
 - **Sources.** Pound 1946; Drever et al. 1983; Black 2001.
 
 ### 1.15 The mode cleaner
 
 - **Strand.** C. **Prerequisites.** `1.11`. **Priority.** Keep.
 - **History.** Rudiger and colleagues at Garching passed the beam through a short cavity before the interferometer, which transmits only the fundamental mode and strips beam jitter. Every kilometre detector has an input mode cleaner.
-- **Game.** Unlocks `gw-mode-cleaner` (proposed), a chamber between the laser and the vertex that lowers the laser noise terms.
+- **Game.** Unlocks `gw-mode-cleaner`, a chamber between the laser and the vertex that lowers the laser noise terms.
 - **Sources.** Rudiger et al. 1981.
 
 ### 1.16 Power recycling
 
-- **Strand.** C. **Prerequisites.** `1.13` or `1.12`, and `1.14`. **Priority.** Keep. (exists as `gw-power-recycling`, in era 2)
+- **Strand.** C. **Prerequisites.** `1.13` or `1.12`, and `1.14`. **Priority.** Keep.
 - **History.** An interferometer held on a dark fringe sends almost all its light back towards the laser. Drever and, independently, Schilling at Garching proposed a mirror between the laser and the beam splitter that returns the light and builds up the circulating power. Initial LIGO, Virgo, and every later detector use it.
 - **Game.** Unlocks the power-recycling mirror and sets `recycling`.
 - **Sources.** Drever 1983.
@@ -402,7 +404,7 @@ flowchart LR
 
 - **Strand.** C. **Prerequisites.** `1.16`. **Priority.** Keep.
 - **History.** Meers proposed a mirror at the dark port in 1988. It returns the signal sidebands into the arms, and its position tunes the frequency at which the detector is most sensitive. Strain and Meers demonstrated dual recycling, with both a power-recycling and a signal-recycling mirror, on a bench in 1991, and the Garching 30 m prototype ran a suspended version in 1998.
-- **Game.** Unlocks the signal-recycling mirror and the proposed parameters `signal_recycling` and `sr_detuning`.
+- **Game.** Unlocks the signal-recycling mirror and sets `signal_recycling`. A detuning parameter, `sr_detuning`, is proposed.
 - **Sources.** Meers 1988; Strain & Meers 1991; Heinzel et al. 1998.
 
 ### 1.20 The Mizuno limit
@@ -428,21 +430,21 @@ flowchart LR
 
 ### 1.23 Passive isolation stacks
 
-- **Strand.** B. **Prerequisites.** `1.22`. **Priority.** Keep. (exists as `gw-seismic-isolation-1` and `gw-seismic-isolation-2`)
+- **Strand.** B. **Prerequisites.** `1.22`. **Priority.** Keep.
 - **History.** Weiss noted that isolation stages multiply. Prototype and initial LIGO detectors stood their optics on stacks of alternating steel masses and rubber springs. Initial LIGO's stacks had four layers.
 - **Game.** Raises `max_stages`, and unlocks `gw-seismic-isolation-stack` levels.
 - **Sources.** Weiss 1972; Giaime et al. 1996.
 
 ### 1.24 Ion pumps
 
-- **Strand.** B. **Prerequisites.** `1.2`. **Priority.** Keep. (exists as `gw-ion-pumps`)
+- **Strand.** B. **Prerequisites.** `1.2`. **Priority.** Keep.
 - **History.** Sputter-ion pumps have no moving parts and hold ultrahigh vacuum without vibration. The LIGO proposal specified 2500 L/s ion pumps on the beam tube.
 - **Game.** Unlocks `gw-prototype-ion-pump`. The kilometre detector's `gw-pump-ion` comes with `1.9`.
 - **Sources.** Vogt et al. 1989.
 
 ### 1.25 Bakeout and ultrahigh vacuum
 
-- **Strand.** B. **Prerequisites.** `1.24`. **Priority.** Keep. (exists as `gw-ultra-high-vacuum`)
+- **Strand.** B. **Prerequisites.** `1.24`. **Priority.** Keep.
 - **History.** Water on the steel walls limits the pressure of an unbaked system. The LIGO proposal specified heating the system to drive it off.
 - **Game.** Sets `uhv`, for the kilometre detector's welded steel tube only: a prototype's rubber seals would not survive the bake. Section 5.6 of the Weiss report puts the residual-gas limit at 1e-8 mm Hg.
 - **Sources.** Weiss 1972; Vogt et al. 1989.
@@ -485,7 +487,7 @@ flowchart LR
 ### Era 1 milestones
 
 - **M1.1 The 40 metre prototype.** The Caltech 40 m interferometer, the Garching 30 m interferometer, and the Glasgow 10 m interferometer showed that suspended interferometers could reach the noise their designs predicted. In 1996 the Caltech 40 m reported a displacement sensitivity close to its design. The milestone completes when a prototype holds lock for 10 minutes. Sources. Shoemaker et al. 1988; Abramovici et al. 1996.
-- **M1.2 Prototype strain record.** The milestone completes when the player's interferometers, rather than bars, have produced 100 units of tier 1 strain data. It replaces the PoC's `gw-milestone-first-detection` in era 1, because no prototype detected a gravitational wave.
+- **M1.2 Prototype strain record.** The milestone completes when the player's interferometers, rather than bars, have produced 100 units of tier 1 strain data. It replaces the first-detection milestone that era 1 had before 0.3.0, because no prototype detected a gravitational wave.
 
 ## Era 2: Kilometre scale, first detections, and upgrades
 
@@ -502,40 +504,40 @@ This era is an engineering challenge, because a kilometre detector needs a big f
 | 2.5 | Gamma-ray burst monitor | 2008 | Spine | 2.6 | Keep |
 | 2.6 | The detector network | 1999 to 2023 | Spine | 2.2 | Keep |
 | 2.7 | Photon calibrators | 2016 | Spine | 2.2 | Cut first |
-| 2.8 | Low-hydrogen steel (exists) | 1994 to 1999 | B | 1.25, 1.9 | Keep |
-| 2.9 | Cryopumps (exists) | 1990s | B | 1.24, 1.9 | Keep |
+| 2.8 | Low-hydrogen steel | 1994 to 1999 | B | 1.25, 1.9 | Keep |
+| 2.9 | Cryopumps | 1990s | B | 1.24, 1.9 | Keep |
 | 2.10 | Gate valves and vacuum sections | 1990s | B | 2.1 | Optional |
 | 2.11 | The Virgo superattenuator | 1990s to 2005 | B | 1.23, 1.9 | Optional |
-| 2.12 | Active seismic isolation (exists) | 2010 to 2015 | B | 1.23, 2.2 | Keep |
+| 2.12 | Active seismic isolation | 2010 to 2015 | B | 1.23, 2.2 | Keep |
 | 2.13 | Monolithic suspensions | 2000 to 2002 | B | 1.27, 2.2 | Keep |
-| 2.14 | Quadruple suspensions (exists) | 2012 to 2015 | B | 2.13, 2.12 | Keep |
+| 2.14 | Quadruple suspensions | 2012 to 2015 | B | 2.13, 2.12 | Keep |
 | 2.15 | Newtonian noise | 1984 to 1998 | B | 2.1 | Optional |
 | 2.16 | Heavy fused silica test masses | 1999 to 2015 | A | 1.27, 2.2 | Keep |
 | 2.17 | Coating thermal noise | 1998 to 2002 | A | 1.6, 2.2 | Keep |
 | 2.18 | Titania-doped tantala coatings | 2007 | A | 2.17 | Keep |
-| 2.19 | Thermal compensation (exists) | 2002 to 2009 | A | 2.16, 2.23 | Keep |
-| 2.20 | Acoustic mode dampers (exists) | 2015 to 2019 | A | 2.19 | Keep |
+| 2.19 | Thermal compensation | 2002 to 2009 | A | 2.16, 2.23 | Keep |
+| 2.20 | Acoustic mode dampers | 2015 to 2019 | A | 2.19 | Keep |
 | 2.21 | Point absorbers | 2019 to 2021 | A | 2.19 | Cut first |
-| 2.22 | Scattered-light baffles (exists) | 2010s | A | 2.1 | Optional |
-| 2.23 | High-power Nd:YAG laser (exists) | 1999 to 2015 | C | 1.17, 1.9 | Keep |
-| 2.24 | DC readout and the output mode cleaner (exists) | 2008 to 2009 | C | 2.2, 1.15 | Keep |
+| 2.22 | Scattered-light baffles | 2010s | A | 2.1 | Optional |
+| 2.23 | High-power Nd:YAG laser | 1999 to 2015 | C | 1.17, 1.9 | Keep |
+| 2.24 | DC readout and the output mode cleaner | 2008 to 2009 | C | 2.2, 1.15 | Keep |
 | 2.25 | Resonant sideband extraction | 2002 to 2015 | C | 1.19, 2.24 | Keep |
 | 2.26 | Squeezed-light injection | 2010 to 2019 | C | 1.21, 2.24 | Keep |
-| 2.27 | Frequency-dependent squeezing (exists) | 2016 to 2023 | C | 2.26, 2.1 | Keep |
+| 2.27 | Frequency-dependent squeezing | 2016 to 2023 | C | 2.26, 2.1 | Keep |
 | 2.28 | The initial LIGO science runs | 2002 to 2010 | Spine | 2.2 | Optional |
 | 2.29 | The Advanced LIGO configuration | 2008 to 2015 | Spine | 2.14, 2.16, 2.18, 2.19, 2.23, 2.24, 2.25 | Keep |
 | 2.30 | Advanced Virgo | 2011 to 2017 | Spine | 2.6, 2.29 | Optional |
-| 2.31 | Titania-doped germania coatings (exists as `gw-low-loss-coatings`) | 2021 | A | 2.18, 2.29 | Keep |
-| 2.32 | Balanced homodyne readout (exists) | 2014 | C | 2.24, 2.29 | Keep |
-| 2.33 | Newtonian noise subtraction (exists) | 2012 to 2019 | B | 2.15, M2.10 | Keep |
-| 2.34 | 100 kg test masses (exists as `gw-heavy-test-masses`) | 2023 | A | 2.16, M2.10 | Keep |
+| 2.31 | Titania-doped germania coatings | 2021 | A | 2.18, 2.29 | Keep |
+| 2.32 | Balanced homodyne readout | 2014 | C | 2.24, 2.29 | Keep |
+| 2.33 | Newtonian noise subtraction | 2012 to 2019 | B | 2.15, M2.10 | Keep |
+| 2.34 | 100 kg test masses | 2023 | A | 2.16, M2.10 | Keep |
 | 2.35 | Heavier suspensions | 2023 | B | 2.14, 2.34 | Optional |
-| 2.36 | Crystalline coatings (exists) | 2013 | A | 2.31 | Optional |
-| 2.37 | 10 dB squeezing (exists as `gw-10db-squeezing`) | 2016 to 2023 | C | 2.27, M2.10 | Keep |
-| 2.38 | Megawatt arms (exists) | 2023 | C | 2.20, 2.19, M2.10 | Keep |
-| 2.39 | Long-wavelength lasers (exists as `gw-2-micron-laser`) | 2020 | C | 2.23, M2.11 | Optional |
-| 2.40 | Cryogenic silicon test masses (exists) | 2020 | A | 2.34, 2.39 | Optional |
-| 2.41 | Amorphous silicon coatings (exists) | 2016 to 2020 | A | 2.40, 2.31 | Optional |
+| 2.36 | Crystalline coatings | 2013 | A | 2.31 | Optional |
+| 2.37 | 10 dB squeezing | 2016 to 2023 | C | 2.27, M2.10 | Keep |
+| 2.38 | Megawatt arms | 2023 | C | 2.20, 2.19, M2.10 | Keep |
+| 2.39 | Long-wavelength lasers | 2020 | C | 2.23, M2.11 | Optional |
+| 2.40 | Cryogenic silicon test masses | 2020 | A | 2.34, 2.39 | Optional |
+| 2.41 | Amorphous silicon coatings | 2016 to 2020 | A | 2.40, 2.31 | Optional |
 | 2.42 | Cryogenic suspensions | 2010 to 2020 | B | 2.14, M2.11 | Optional |
 | 2.43 | Cryogenic sapphire test masses | 2019 | A | 2.16, M2.11 | Optional |
 
@@ -647,14 +649,14 @@ flowchart LR
 
 ### 2.8 Low-hydrogen steel
 
-- **Strand.** B. **Prerequisites.** `1.25`, `1.9`. **Priority.** Keep. (exists as `gw-low-hydrogen-steel`)
+- **Strand.** B. **Prerequisites.** `1.25`, `1.9`. **Priority.** Keep.
 - **History.** Once the walls are baked, hydrogen diffusing out of the steel sets the pressure. LIGO's tube steel was treated to reduce its hydrogen content.
 - **Game.** Sets `h2_outgassing = 1e-12`.
 - **Sources.** Vogt et al. 1989.
 
 ### 2.9 Cryopumps
 
-- **Strand.** B. **Prerequisites.** `1.24`, `1.9`. **Priority.** Keep. (exists as `gw-cryopumps`)
+- **Strand.** B. **Prerequisites.** `1.24`, `1.9`. **Priority.** Keep.
 - **History.** Liquid-nitrogen traps at each end of the LIGO beam tubes freeze out water migrating from the chambers.
 - **Game.** Unlocks `gw-pump-cryo`, which consumes coolant.
 - **Sources.** Vogt et al. 1989.
@@ -663,7 +665,7 @@ flowchart LR
 
 - **Strand.** B. **Prerequisites.** `2.1`. **Priority.** Optional.
 - **History.** Large gate valves divide the LIGO vacuum system, so that a chamber can be vented for work while the arms stay under vacuum.
-- **Game.** Unlocks `gw-gate-valve` (proposed), which splits an arm into sections, so that a broken tube vents only its own section.
+- **Game.** Unlocks `gw-gate-valve`, which splits an arm into sections, so that a broken tube vents only its own section.
 - **Sources.** Vogt et al. 1989.
 
 ### 2.11 The Virgo superattenuator
@@ -675,9 +677,9 @@ flowchart LR
 
 ### 2.12 Active seismic isolation
 
-- **Strand.** B. **Prerequisites.** `1.23`, `2.2`. **Priority.** Keep. (exists as `gw-active-seismic-isolation`)
+- **Strand.** B. **Prerequisites.** `1.23`, `2.2`. **Priority.** Keep.
 - **History.** Advanced LIGO isolates its optical tables with hydraulic actuators outside the vacuum and two stages of seismometers and actuators inside it, which feed back to hold the tables still.
-- **Game.** Sets `ground = 0.01`. Platforms need power, and the PoC's environment model makes factory vibration matter here.
+- **Game.** Sets `ground = 0.01`. Platforms need power, and the environment model (`scripts/environment.lua`) makes factory vibration matter here.
 - **Sources.** Matichard et al. 2015.
 
 ### 2.13 Monolithic suspensions
@@ -689,7 +691,7 @@ flowchart LR
 
 ### 2.14 Quadruple suspensions
 
-- **Strand.** B. **Prerequisites.** `2.13`, `2.12`. **Priority.** Keep. (exists as `gw-quadruple-suspensions`)
+- **Strand.** B. **Prerequisites.** `2.13`, `2.12`. **Priority.** Keep.
 - **History.** Advanced LIGO hangs each test mass at the bottom of four pendulum stages, with a monolithic fused silica final stage, beside a reaction chain that steers it without touching it.
 - **Game.** Sets `max_stages = 4`, `mass = 40`, and `susp = 0.1`.
 - **Sources.** Aston et al. 2012; Cumming et al. 2012.
@@ -698,7 +700,7 @@ flowchart LR
 
 - **Strand.** B. **Prerequisites.** `2.1`. **Priority.** Optional.
 - **History.** Saulson showed in 1984 that density changes in the ground and air pull on the test masses directly, through gravity, and no suspension can stop them. Hughes and Thorne modelled the part due to seismic surface waves in 1998.
-- **Game.** Shows the Newtonian term, which the PoC computes already, and the effect of trains and machinery near the end stations.
+- **Game.** Shows the Newtonian term, which the noise model computes already, and the effect of trains and machinery near the end stations.
 - **Sources.** Saulson 1984; Hughes & Thorne 1998.
 
 ### 2.16 Heavy fused silica test masses
@@ -724,14 +726,14 @@ flowchart LR
 
 ### 2.19 Thermal compensation
 
-- **Strand.** A. **Prerequisites.** `2.16`, `2.23`. **Priority.** Keep. (exists as `gw-thermal-compensation`)
+- **Strand.** A. **Prerequisites.** `2.16`, `2.23`. **Priority.** Keep.
 - **History.** Absorbed laser power heats the optics and distorts the beam. Thermal compensation projects heat from a CO2 laser and ring heaters onto the optics to cancel the distortion. Initial LIGO added it as power rose, and Advanced LIGO designed it in.
 - **Game.** Sets `tcs`, which allows high power on the beam splitter.
 - **Sources.** Lawrence et al. 2002.
 
 ### 2.20 Acoustic mode dampers
 
-- **Strand.** A. **Prerequisites.** `2.19`. **Priority.** Keep. (exists as `gw-parametric-instability-dampers`)
+- **Strand.** A. **Prerequisites.** `2.19`. **Priority.** Keep.
 - **History.** Braginsky and colleagues predicted in 2001 that light in the arms could drive the mirrors' acoustic modes unstable. Advanced LIGO reported the instability in 2015. Small tuned dampers bonded to the test masses suppressed it from the third observing run (O3).
 - **Game.** Sets `pi_damping`, which allows high arm power.
 - **Sources.** Braginsky, Strigin & Vyatchanin 2001; Evans et al. 2015; Biscans et al. 2019.
@@ -745,23 +747,23 @@ flowchart LR
 
 ### 2.22 Scattered-light baffles
 
-- **Strand.** A. **Prerequisites.** `2.1`. **Priority.** Optional. (exists as `gw-scattered-light-baffles`)
+- **Strand.** A. **Prerequisites.** `2.1`. **Priority.** Optional.
 - **History.** Light scattered from the beam tube walls and recombined with the beam adds noise. Baffles along the tubes and round the test masses absorb it.
 - **Game.** Lowers `scatter`.
 - **Sources.** Vogt et al. 1989; Aasi et al. 2015.
 
 ### 2.23 High-power Nd:YAG laser
 
-- **Strand.** C. **Prerequisites.** `1.17`, `1.9`. **Priority.** Keep. (exists as `gw-prestabilised-laser`)
+- **Strand.** C. **Prerequisites.** `1.17`, `1.9`. **Priority.** Keep.
 - **History.** Initial LIGO used a 10 W Nd:YAG laser, Enhanced LIGO a 35 W amplifier, and Advanced LIGO a pre-stabilised laser of 180 W designed to deliver 125 W to the interferometer. The higher power reduces shot noise.
 - **Game.** Raises `laser_watts` in three levels, 10, 35, and 125, and lowers `freq`.
 - **Sources.** Abbott et al. 2009; Frede et al. 2007; Kwee et al. 2012.
 
 ### 2.24 DC readout and the output mode cleaner
 
-- **Strand.** C. **Prerequisites.** `2.2`, `1.15`. **Priority.** Keep. (exists as `gw-output-mode-cleaner`)
+- **Strand.** C. **Prerequisites.** `2.2`, `1.15`. **Priority.** Keep.
 - **History.** Enhanced LIGO in 2009 replaced heterodyne readout with DC readout. The arms are held slightly off the dark fringe, so that a little carrier light reaches the output as a local oscillator. A cavity at the output, the output mode cleaner, removes the radio-frequency sidebands and the light in higher-order modes. GEO600 made the same change.
-- **Game.** Sets the proposed `readout = "dc"`, which removes the sqrt(3/2) shot-noise penalty of `1.11`, and raises `readout_eff`.
+- **Game.** Sets `readout = "dc"`, which removes the sqrt(3/2) shot-noise penalty of `1.11`, and raises `readout_eff`.
 - **Sources.** Fricke et al. 2012; Hild et al. 2009; Buonanno, Chen & Mavalvala 2003.
 
 ### 2.25 Resonant sideband extraction
@@ -775,12 +777,12 @@ flowchart LR
 
 - **Strand.** C. **Prerequisites.** `1.21`, `2.24`. **Priority.** Keep.
 - **History.** McKenzie and colleagues made squeezed light in the audio band in 2004, and Vahlbruch and colleagues stabilised it in 2006. GEO600 injected it from 2010 and reduced shot noise by up to 3.5 dB. LIGO Hanford tested it in 2011, and from O3 in 2019 both LIGO detectors and Virgo ran with it.
-- **Game.** Unlocks `gw-squeezer` (proposed) and sets `squeeze_db`. Squeezing that does not depend on frequency raises radiation-pressure noise below 50 Hz, which `2.27` fixes.
+- **Game.** Unlocks `gw-squeezer` and sets `squeeze_db`. Squeezing that does not depend on frequency raises radiation-pressure noise below 50 Hz, which `2.27` fixes.
 - **Sources.** McKenzie et al. 2004; Vahlbruch et al. 2006; LSC 2011; Aasi et al. 2013; Tse et al. 2019; Acernese et al. 2019.
 
 ### 2.27 Frequency-dependent squeezing
 
-- **Strand.** C. **Prerequisites.** `2.26`, `2.1`. **Priority.** Keep. (exists as `gw-frequency-dependent-squeezing`)
+- **Strand.** C. **Prerequisites.** `2.26`, `2.1`. **Priority.** Keep.
 - **History.** Kimble and colleagues proposed in 2001 that a long cavity could rotate the squeezing with frequency, reducing shot noise at high frequencies and radiation-pressure noise at low ones. Bench tests followed in 2016 and 2020, and for O4 in 2023 each LIGO site added a 300 m filter cavity. It reduced the noise near 1 kHz by up to 5.8 dB and raised the range by 15 to 18%.
 - **Game.** Sets `squeeze_fd`. The filter cavity is a second, shorter beam tube of 15 tiles. It is the last topology of era 2.
 - **Sources.** Kimble et al. 2001; Oelker et al. 2016; McCuller et al. 2020; Zhao et al. 2020; Ganapathy et al. 2023.
@@ -796,7 +798,7 @@ flowchart LR
 
 - **Strand.** Spine. **Prerequisites.** `2.14`, `2.16`, `2.18`, `2.19`, `2.23`, `2.24`, `2.25`. **Priority.** Keep.
 - **History.** Advanced LIGO replaced almost everything inside the vacuum between 2010 and 2015 while keeping the beam tubes. Its arm cavities have a finesse of 450, and its power-recycling gain is near 40.
-- **Game.** Sets `finesse = 446` and `recycling = 43`, the PoC's calibrated values.
+- **Game.** Sets `finesse = 446` and `recycling = 43`, the values that give Advanced LIGO's 173 Mpc in `just calibrate`.
 - **Sources.** Aasi et al. 2015.
 
 ### 2.30 Advanced Virgo
@@ -808,28 +810,28 @@ flowchart LR
 
 ### 2.31 Titania-doped germania coatings
 
-- **Strand.** A. **Prerequisites.** `2.18`, `2.29`. **Priority.** Keep. (exists as `gw-low-loss-coatings`)
+- **Strand.** A. **Prerequisites.** `2.18`, `2.29`. **Priority.** Keep.
 - **History.** Vajente and colleagues found in 2021 that titania-doped germania layers have lower loss than tantala. They are a candidate for the A+ test masses.
 - **Game.** Lowers `coating` to 0.71.
 - **Sources.** Vajente et al. 2021; LSC 2024.
 
 ### 2.32 Balanced homodyne readout
 
-- **Strand.** C. **Prerequisites.** `2.24`, `2.29`. **Priority.** Keep. (exists as `gw-balanced-homodyne-readout`)
+- **Strand.** C. **Prerequisites.** `2.24`, `2.29`. **Priority.** Keep.
 - **History.** DC readout uses carrier light that has passed through the arms as its local oscillator, so laser noise reaches the output. Fritschel, Evans, and Frolov proposed in 2014 taking a separate local oscillator and combining it with the signal on two photodetectors, which also lets the readout angle be chosen. A+ is installing it.
-- **Game.** Sets the proposed `readout = "bhd"`, raises `readout_eff`, and lowers `freq`.
+- **Game.** Sets `readout = "bhd"`, raises `readout_eff`, and lowers `freq`.
 - **Sources.** Fritschel, Evans & Frolov 2014; LSC 2024.
 
 ### 2.33 Newtonian noise subtraction
 
-- **Strand.** B. **Prerequisites.** `2.15`, `M2.10`. **Priority.** Keep. (exists as `gw-newtonian-noise-subtraction` and `gw-newtonian-noise-subtraction-2`)
+- **Strand.** B. **Prerequisites.** `2.15`, `M2.10`. **Priority.** Keep.
 - **History.** An array of seismometers round each test mass can estimate the ground's gravitational pull and subtract it from the data. Driggers, Harms, and Adhikari optimised such arrays in 2012.
 - **Game.** Unlocks seismometers that the player places round the end stations, and lowers `nn` in two levels.
 - **Sources.** Driggers, Harms & Adhikari 2012; Harms 2019.
 
 ### 2.34 100 kg test masses
 
-- **Strand.** A. **Prerequisites.** `2.16`, `M2.10`. **Priority.** Keep. (exists as `gw-heavy-test-masses`)
+- **Strand.** A. **Prerequisites.** `2.16`, `M2.10`. **Priority.** Keep.
 - **History.** The A# design uses fused silica test masses of 100 kg, which reduce radiation-pressure noise at the higher arm power.
 - **Game.** Sets `mass = 100`.
 - **Sources.** LSC 2024.
@@ -850,28 +852,28 @@ flowchart LR
 
 ### 2.37 10 dB squeezing
 
-- **Strand.** C. **Prerequisites.** `2.27`, `M2.10`. **Priority.** Keep. (exists as `gw-10db-squeezing`)
+- **Strand.** C. **Prerequisites.** `2.27`, `M2.10`. **Priority.** Keep.
 - **History.** Vahlbruch and colleagues measured 15 dB of squeezing on a bench in 2016, but optical loss inside a detector cuts what reaches the output. The A# design asks for 10 dB measured at the output, which means lower losses in the squeezer, the filter cavity, and the readout.
 - **Game.** Raises `squeeze_db` to 10.
 - **Sources.** Vahlbruch et al. 2016; LSC 2024.
 
 ### 2.38 Megawatt arms
 
-- **Strand.** C. **Prerequisites.** `2.20`, `2.19`, `M2.10`. **Priority.** Keep. (exists as `gw-megawatt-arms`)
+- **Strand.** C. **Prerequisites.** `2.20`, `2.19`, `M2.10`. **Priority.** Keep.
 - **History.** The A# design circulates 1.5 MW in each arm, which needs control of parametric instability and of thermal distortion.
 - **Game.** Raises `laser_watts`.
 - **Sources.** LSC 2024.
 
 ### 2.39 Long-wavelength lasers
 
-- **Strand.** C. **Prerequisites.** `2.23`, `M2.11`. **Priority.** Optional. (exists as `gw-2-micron-laser`)
+- **Strand.** C. **Prerequisites.** `2.23`, `M2.11`. **Priority.** Optional.
 - **History.** Silicon is transparent beyond 1.1 micrometres. LIGO Voyager proposes lasers near 2 micrometres, and the Einstein Telescope's low-frequency detector proposes 1550 nm. Both are design proposals. No kilometre detector has run at either wavelength, and lasers, photodetectors, and coatings at 2 micrometres are still being developed.
 - **Game.** Sets `wavelength = 2e-6` and lowers `scatter`. No technology outside the cryogenic silicon branch depends on it.
 - **Sources.** Adhikari et al. 2020; Punturo et al. 2010.
 
 ### 2.40 Cryogenic silicon test masses
 
-- **Strand.** A. **Prerequisites.** `2.34`, `2.39`. **Priority.** Optional. (exists as `gw-cryogenic-silicon-test-masses`)
+- **Strand.** A. **Prerequisites.** `2.34`, `2.39`. **Priority.** Optional.
 - **History.** Crystalline silicon has low mechanical loss, and its thermal expansion vanishes at 123 K, which removes thermoelastic noise. LIGO Voyager proposes 200 kg silicon test masses at 123 K, and the Einstein Telescope's low-frequency detector proposes silicon at 10 to 20 K. Silicon absorbs at 1064 nm, so it needs `2.39`.
 - **Game.** Sets `mass = 200` and `temperature = 123`. Needs cryocoolers that consume power and coolant.
 - **Sources.** Adhikari et al. 2020; Punturo et al. 2010.
@@ -899,12 +901,12 @@ flowchart LR
 
 ### Era 2 milestones
 
-Each milestone completes itself when a locked detector meets its condition, as in the PoC.
+Each milestone completes itself when a locked detector meets its condition (`scripts/tech_runtime.lua`).
 Arrivals are Poisson with a rate proportional to the cube of the BNS range.
 The sources for the rates are the GWTC-3 population estimates in the table after the list.
 
 - **M2.1 Initial LIGO design.** A detector reaches a BNS range of 15 Mpc, the range initial LIGO reached in S5. Sources. Abbott et al. 2009.
-- **M2.2 Beat the Crab spin-down limit.** A detector with `pulsar` and 1000 hours of lock sets an upper limit on gravitational waves from the Crab pulsar below the limit that its spin-down implies. LIGO reached this in 2008 with S5 data. This milestone replaces the PoC's `gw-pulsar-search`, which follows Weiss's prediction of a detection. Sources. Abbott et al. 2008.
+- **M2.2 Beat the Crab spin-down limit.** A detector with `pulsar` and 1000 hours of lock sets an upper limit on gravitational waves from the Crab pulsar below the limit that its spin-down implies. LIGO reached this in 2008 with S5 data. This milestone replaces `gw-pulsar-search` of the tree before 0.3.0, which followed Weiss's prediction of a detection. Sources. Abbott et al. 2008.
 - **M2.3 GW150914.** The first detection, on 14 September 2015, of two black holes of 36 and 29 solar masses merging 410 Mpc away. The signal swept from 35 to 250 Hz in 0.2 s, peaked at a strain of 1.0e-21, and reached Livingston 7 milliseconds before Hanford, at an SNR of 24. Three solar masses were radiated as gravitational waves. The milestone fires on the first binary black hole detection, and it unlocks `3.1`, the entry to era 3 research. Sources. Abbott et al. 2016a.
 - **M2.4 GW170814.** The first detection by three detectors, which shrank the sky area from 1160 to 60 square degrees and tested the polarisation of the waves. The milestone needs three locked detectors at once. Sources. Abbott et al. 2017a.
 - **M2.5 GW170817.** The first binary neutron star, on 17 August 2017, at 40 Mpc in NGC 4993. GRB 170817A followed 1.7 s later, the kilonova was found 11 hours later, and observatories across the electromagnetic spectrum followed it for months. The delay showed that gravitational waves travel at the speed of light to within -3e-15 and +7e-16 of it. The event gave a Hubble constant of 70 +12 -8 km/s/Mpc without the cosmic distance ladder, as Schutz proposed in 1986, and constrained the neutron-star equation of state through tidal deformation. The milestone needs a BNS detection while a gamma-ray burst monitor from `2.5` is in orbit. Sources. Abbott et al. 2017b, 2017c, 2017d, 2017e, 2018; Schutz 1986.
@@ -937,12 +939,12 @@ The era uses best estimates and avoids speculation, so every technology here com
 | 3.2 | Underground siting | 2010 to 2020s | B | 3.1 | Optional |
 | 3.3 | The triangle and the null stream | 2009 to 2011 | Spine | 3.1 | Optional |
 | 3.4 | The xylophone | 2010 | C | 3.1 | Optional |
-| 3.5 | 40 km beam tube (exists as `gw-cosmic-explorer-vacuum`) | 2021 | B | 3.1, 3.9 | Keep |
+| 3.5 | 40 km beam tube | 2021 | B | 3.1, 3.9 | Keep |
 | 3.6 | LISA Pathfinder | 2015 to 2017 | Spine | 3.1 | Optional |
 | 3.7 | LISA | 2017 to 2035 | Spine | 3.6 | Optional |
 | 3.8 | Pulsar timing arrays | 1983 to 2023 | Spine | 3.1 | Cut first |
-| 3.9 | Non-evaporable getter coatings (exists as `gw-neg-pumps`) | 2019 to 2023 | B | 2.9, 3.1 | Keep |
-| 3.10 | Kilometre filter cavity (exists as `gw-km-filter-cavity`) | 2021 | C | 2.27, 3.5 | Keep |
+| 3.9 | Non-evaporable getter coatings | 2019 to 2023 | B | 2.9, 3.1 | Keep |
+| 3.10 | Kilometre filter cavity | 2021 | C | 2.27, 3.5 | Keep |
 | 3.11 | The speedmeter | 1990 to 2002 | C | 2.32, 1.29 | Cut first |
 
 The milestones of era 3, `M3.1` and `M3.2`, follow the entries.
@@ -991,7 +993,7 @@ flowchart LR
 
 ### 3.5 40 km beam tube
 
-- **Strand.** B. **Prerequisites.** `3.1`, `3.9`. **Priority.** Keep. (exists as `gw-cosmic-explorer-vacuum`)
+- **Strand.** B. **Prerequisites.** `3.1`, `3.9`. **Priority.** Keep.
 - **History.** Signal grows with arm length while most noise does not, so Cosmic Explorer would have arms ten times LIGO's. Its baseline keeps the 1064 nm laser and room-temperature fused silica test masses of the LIGO line, and gains its sensitivity from length. The beam tube is the dominant cost, and the horizon study asks for cheaper vacuum per kilometre.
 - **Game.** Unlocks a cheaper long-run beam tube. A 40 km arm is 2000 tiles.
 - **Sources.** Evans et al. 2021.
@@ -1019,14 +1021,14 @@ flowchart LR
 
 ### 3.9 Non-evaporable getter coatings
 
-- **Strand.** B. **Prerequisites.** `2.9`, `3.1`. **Priority.** Keep. (exists as `gw-neg-pumps`)
+- **Strand.** B. **Prerequisites.** `2.9`, `3.1`. **Priority.** Keep.
 - **History.** A thin film of getter alloy on the tube wall pumps hydrogen and water along the whole length, as in particle accelerators. It is one of the routes to cheaper vacuum for a 40 km tube.
 - **Game.** Unlocks `gw-pump-neg` and sets `neg_coating`.
 - **Sources.** Evans et al. 2021.
 
 ### 3.10 Kilometre filter cavity
 
-- **Strand.** C. **Prerequisites.** `2.27`, `3.5`. **Priority.** Keep. (exists as `gw-km-filter-cavity`)
+- **Strand.** C. **Prerequisites.** `2.27`, `3.5`. **Priority.** Keep.
 - **History.** The lower the frequency at which the squeezing must rotate, the longer the filter cavity. Cosmic Explorer's design calls for a filter cavity kilometres long.
 - **Game.** Raises `squeeze_db` to 12 and needs a second long beam tube.
 - **Sources.** Evans et al. 2021.
@@ -1127,7 +1129,7 @@ flowchart LR
 
 - **Strand.** B. **Prerequisites.** `1.9`, `1.23`. **Priority.** Keep.
 - **History.** The Kamioka mine in Gifu Prefecture already held the Kamiokande and Super-Kamiokande neutrino detectors. Seismic surface waves fade with depth, and the mine is far from traffic, so the ground underground moves less than at TAMA300 in Tokyo. Section 5.7 of the Weiss report adds that rock shields the test masses from cosmic-ray muons.
-- **Game.** Unlocks `gw-tunnel` (proposed), a tile that the player digs and that yields stone. Detector parts inside tunnel tiles see lower `ground` and lower factory vibration. Water seeps from the rock, so a tunnel needs drainage pumps.
+- **Game.** Unlocks `gw-tunnel`, a tile that the player digs and that yields stone. Detector parts inside tunnel tiles see lower `ground` and lower factory vibration. Water seeps from the rock, so a tunnel needs drainage pumps.
 - **Sources.** Weiss 1972; Akutsu et al. 2021.
 
 ### K.3 Cryogenic sapphire
@@ -1141,7 +1143,7 @@ flowchart LR
 
 - **Strand.** B. **Prerequisites.** `K.3`. **Priority.** Keep.
 - **History.** Liquid helium is hard to supply in a mine, so KAGRA cools with pulse-tube cryocoolers, which shake. The KAGRA group measured cryocooler vibration and built pulse-tube systems that shook three orders of magnitude less than a standard unit.
-- **Game.** Unlocks `gw-cryocooler` (proposed), which consumes power. Without this technology a cryocooler adds a vibration line to the test mass that it cools.
+- **Game.** Unlocks `gw-cryocooler`, which consumes power. Without this technology a cryocooler adds a vibration line to the test mass that it cools.
 - **Sources.** Tomaru et al. 2004.
 
 ### K.5 CLIO
@@ -1169,7 +1171,7 @@ flowchart LR
 
 - **Strand.** B. **Prerequisites.** `K.6`, `1.23`. **Priority.** Keep.
 - **History.** Each KAGRA test mass hangs from a nine-stage isolation system 13.5 m tall. An inverted pendulum at the top, resonant near 70 mHz, isolates horizontal motion, and a chain of geometric anti-spring (GAS) filters isolates vertical motion. The design descends from the Virgo superattenuator and works without power, unlike Advanced LIGO's active platforms.
-- **Game.** Unlocks `gw-type-a-tower` (proposed), a tall building over each test-mass chamber. It lowers `ground` without power and replaces `2.12` in a KAGRA-type detector.
+- **Game.** Unlocks `gw-type-a-tower`, a tall building over each test-mass chamber. It lowers `ground` without power and replaces `2.12` in a KAGRA-type detector.
 - **Sources.** Braccini et al. 2005; Akutsu et al. 2019a, 2021.
 
 ### K.9 The cryogenic payload
@@ -1183,7 +1185,7 @@ flowchart LR
 
 - **Strand.** B. **Prerequisites.** `K.4`. **Priority.** Optional.
 - **History.** Each cryogenic test mass sits inside a cryostat with nested radiation shields, cooled by cryocoolers, so that the warm vacuum chamber does not heat it by radiation. Cooling a payload from room temperature, and warming it again for repairs, is slow.
-- **Game.** Unlocks `gw-cryostat` (proposed), which replaces the test-mass chamber in a KAGRA-type detector. The cryostat has a cool-down time, and opening it means warming it first.
+- **Game.** Unlocks `gw-cryostat`, which replaces the test-mass chamber in a KAGRA-type detector. The cryostat has a cool-down time, and opening it means warming it first.
 - **Sources.** Akutsu et al. 2021; Ushiba et al. 2021.
 
 ### K.11 iKAGRA
@@ -1233,56 +1235,156 @@ flowchart LR
 - **MK.1 O3GK.** After the third observing run (O3) stopped in March 2020, KAGRA and GEO600 observed together in April 2020, with a KAGRA BNS range of 0.6 to 0.7 Mpc. The milestone completes when a KAGRA-type detector observes alongside another detector for 100 hours. Sources. KAGRA Collaboration 2022.
 - **MK.2 Intermediate strain data from a cryogenic detector.** A KAGRA-type detector reaches a BNS range of 10 Mpc and writes tier 2 strain data. This is a game target, not a historical result, because KAGRA's range in the first part of O4 in 2023 was 1.3 Mpc.
 
-## Mapping to the current tree
+## Mapping to the game
 
-Every technology and milestone in `shared/techtree.lua` maps to an entry here.
+Each entry has one file in `tech/`, which `tech/index.lua` lists in the order of this document.
+`tech/README.md` describes the fields of a file, and `locale/en/tech-<era>.cfg` holds each technology's name and description.
+A technology in levels has one prototype for each level and shares one file.
+Names that existed before 0.3.0 keep their old spelling, such as `gw-interferometry` for `1.2`, so that saves keep their research.
 
-| `shared/techtree.lua` name | Current epoch | This document | Change |
+| ID | Technology | Prototype names | File |
 | --- | --- | --- | --- |
-| `gw-interferometry` | Prototype | 1.2 | Done; to be revealed by the first strain data |
-| `gw-delay-lines-1` to `gw-delay-lines-3` | Prototype | 1.12 | None |
-| `gw-seismic-isolation-1`, `gw-seismic-isolation-2` | Prototype | 1.23 | None |
-| `gw-ultra-high-vacuum` | Prototype | 1.25 | None |
-| `gw-ion-pumps` | Prototype | 1.24 | None |
-| `gw-nd-yag-laser` | Prototype | 1.17 | Done; was `gw-high-power-laser` |
-| `gw-pulsar-search` | Advanced LIGO | M2.2 | Moved to era 2; to become an upper limit |
-| `gw-fabry-perot-cavities` | Prototype | 1.13 | Done |
-| `gw-power-recycling` | Prototype | 1.16 | Done |
-| `gw-resonant-sideband-extraction` | Advanced LIGO | 2.25, 2.29 | Holds Advanced LIGO's finesse and recycling factor until 2.29 exists |
-| `gw-prestabilised-laser` | Advanced LIGO | 2.23 | Three levels, and the wavelength moves to 1.17 |
-| `gw-thermal-compensation` | Advanced LIGO | 2.19 | None |
-| `gw-output-mode-cleaner` | Advanced LIGO | 2.24 | Adds DC readout |
-| `gw-cryopumps` | Advanced LIGO | 2.9 | None |
-| `gw-low-hydrogen-steel` | Advanced LIGO | 2.8 | None |
-| `gw-active-seismic-isolation` | Advanced LIGO | 2.12 | None |
-| `gw-quadruple-suspensions` | Advanced LIGO | 2.14 | Needs 2.13 |
-| `gw-frequency-dependent-squeezing` | A+ | 2.27 | Needs 2.26 |
-| `gw-balanced-homodyne-readout` | A+ | 2.32 | None |
-| `gw-low-loss-coatings` | A+ | 2.31 | Named for the material |
-| `gw-titanium-sublimation-pumps` | A+ | None | Keep as a pump in strand B, or merge into 3.9 |
-| `gw-scattered-light-baffles` | A+ | 2.22 | Moves earlier, after 2.1 |
-| `gw-neg-pumps` | A# | 3.9 | None |
-| `gw-heavy-test-masses` | A# | 2.34, 2.35 | Split into mass and suspension |
-| `gw-newtonian-noise-subtraction` | A# | 2.33 | None |
-| `gw-parametric-instability-dampers` | A# | 2.20 | Moves earlier, after 2.19, as in O3 |
-| `gw-megawatt-arms` | A# | 2.38 | None |
-| `gw-10db-squeezing` | A# | 2.37 | None |
-| `gw-crystalline-coatings` | A# | 2.36 | None |
-| `gw-2-micron-laser` | Voyager | 2.39 | Becomes optional, and covers 1550 nm as well |
-| `gw-cryogenic-silicon-test-masses` | Voyager | 2.40 | Becomes optional |
-| `gw-amorphous-silicon-coatings` | Voyager | 2.41 | None |
-| `gw-newtonian-noise-subtraction-2` | Voyager | 2.33 | Second level |
-| `gw-km-filter-cavity` | Cosmic Explorer | 3.10 | None |
-| `gw-cosmic-explorer-vacuum` | Cosmic Explorer | 3.5 | None |
-| `gw-milestone-prototype-lock`, `gw-milestone-strain-record` | Prototype | M1.1, M1.2 | Done |
-| `gw-milestone-first-detection` | Advanced LIGO | M2.3 | Moved to era 2 |
-| `gw-milestone-aligo` | Advanced LIGO | 2.29, M2.3 | Becomes a configuration and the first detection |
-| `gw-milestone-aplus` to `gw-milestone-voyager` | A+ to Voyager | M2.10 to M2.12 | None |
-| `gw-milestone-cosmic-explorer` | Cosmic Explorer | M3.1 | None |
+| 0.1 | General relativity | `gw-general-relativity` | `tech/era0/general_relativity.lua` |
+| 0.2 | The Schwarzschild solution | `gw-schwarzschild-solution` | `tech/era0/schwarzschild_solution.lua` |
+| 0.3 | Gravitational waves and the quadrupole formula | `gw-quadrupole-formula` | `tech/era0/quadrupole_formula.lua` |
+| 0.4 | Do gravitational waves exist? | `gw-do-waves-exist` | `tech/era0/do_waves_exist.lua` |
+| 0.5 | The Chapel Hill conference | `gw-chapel-hill` | `tech/era0/chapel_hill.lua` |
+| 0.6 | The Weber bar | `gw-weber-bar` | `tech/era0/weber_bar.lua` |
+| 0.7 | Coincidence between distant bars | `gw-bar-coincidence` | `tech/era0/bar_coincidence.lua` |
+| 0.8 | Independent bars | `gw-independent-bars` | `tech/era0/independent_bars.lua` |
+| 0.9 | Cryogenic bars | `gw-cryogenic-bars` | `tech/era0/cryogenic_bars.lua` |
+| 1.1 | Interferometric detection | `gw-interferometric-detection` | `tech/era1/interferometric_detection.lua` |
+| 1.2 | The Weiss report | `gw-interferometry` | `tech/era1/weiss_report.lua` |
+| 1.3 | The Hughes interferometer | `gw-hughes-interferometer` | `tech/era1/hughes_interferometer.lua` |
+| 1.4 | The binary pulsar | `gw-binary-pulsar` | `tech/era1/binary_pulsar.lua` |
+| 1.5 | Orbital decay of the binary pulsar | `gw-orbital-decay` | `tech/era1/orbital_decay.lua` |
+| 1.6 | Thermal noise theory | `gw-thermal-noise-theory` | `tech/era1/thermal_noise_theory.lua` |
+| 1.7 | Quantum noise of an interferometer | `gw-quantum-noise` | `tech/era1/quantum_noise.lua` |
+| 1.8 | The Blue Book | `gw-blue-book` | `tech/era1/blue_book.lua` |
+| 1.9 | The LIGO and Virgo proposals | `gw-observatory-proposals` | `tech/era1/observatory_proposals.lua` |
+| 1.10 | Argon-ion laser | `gw-argon-laser` | `tech/era1/argon_laser.lua` |
+| 1.11 | Phase modulation and the fringe lock | `gw-fringe-lock` | `tech/era1/fringe_lock.lua` |
+| 1.12 | Herriott delay lines | `gw-delay-lines-1` to `gw-delay-lines-3` | `tech/era1/delay_lines.lua` |
+| 1.13 | Fabry-Perot arm cavities | `gw-fabry-perot-cavities` | `tech/era1/fabry_perot_cavities.lua` |
+| 1.14 | Pound-Drever-Hall locking | `gw-pound-drever-hall` | `tech/era1/pound_drever_hall.lua` |
+| 1.15 | The mode cleaner | `gw-mode-cleaner` | `tech/era1/mode_cleaner.lua` |
+| 1.16 | Power recycling | `gw-power-recycling` | `tech/era1/power_recycling.lua` |
+| 1.17 | Nd:YAG ring laser | `gw-nd-yag-laser` | `tech/era1/nd_yag_laser.lua` |
+| 1.18 | The Schnupp asymmetry | `gw-schnupp-asymmetry` | `tech/era1/schnupp_asymmetry.lua` |
+| 1.19 | Signal recycling | `gw-signal-recycling` | `tech/era1/signal_recycling.lua` |
+| 1.20 | The Mizuno limit | `gw-mizuno-limit` | `tech/era1/mizuno_limit.lua` |
+| 1.21 | Squeezed light | `gw-squeezed-light` | `tech/era1/squeezed_light.lua` |
+| 1.22 | Pendulum suspension | `gw-pendulum-suspension` | `tech/era1/pendulum_suspension.lua` |
+| 1.23 | Passive isolation stacks | `gw-seismic-isolation-1`, `gw-seismic-isolation-2` | `tech/era1/seismic_isolation.lua` |
+| 1.24 | Ion pumps | `gw-ion-pumps` | `tech/era1/ion_pumps.lua` |
+| 1.25 | Bakeout and ultrahigh vacuum | `gw-ultra-high-vacuum` | `tech/era1/ultra_high_vacuum.lua` |
+| 1.26 | Local damping | `gw-local-damping` | `tech/era1/local_damping.lua` |
+| 1.27 | Fused silica test masses | `gw-fused-silica` | `tech/era1/fused_silica.lua` |
+| 1.28 | Low-loss dielectric mirrors | `gw-low-loss-mirrors` | `tech/era1/low_loss_mirrors.lua` |
+| 1.29 | Quantum nondemolition measurement | `gw-quantum-nondemolition` | `tech/era1/quantum_nondemolition.lua` |
+| 1.30 | The two-photon formalism | `gw-two-photon-formalism` | `tech/era1/two_photon_formalism.lua` |
+| M1.1 | The 40 metre prototype | `gw-milestone-prototype-lock` | `tech/era1/milestone_prototype_lock.lua` |
+| M1.2 | Prototype strain record | `gw-milestone-strain-record` | `tech/era1/milestone_strain_record.lua` |
+| 2.1 | Kilometre beam tube | `gw-kilometre-beam-tube` | `tech/era2/kilometre_beam_tube.lua` |
+| 2.2 | The initial LIGO configuration | `gw-initial-ligo` | `tech/era2/initial_ligo.lua` |
+| 2.3 | Matched filtering | `gw-matched-filtering` | `tech/era2/matched_filtering.lua` |
+| 2.4 | Numerical relativity | `gw-numerical-relativity` | `tech/era2/numerical_relativity.lua` |
+| 2.5 | Gamma-ray burst monitor | `gw-gamma-ray-burst-monitor` | `tech/era2/gamma_ray_burst_monitor.lua` |
+| 2.6 | The detector network | `gw-detector-network` | `tech/era2/detector_network.lua` |
+| 2.7 | Photon calibrators | `gw-photon-calibrators` | `tech/era2/photon_calibrators.lua` |
+| 2.8 | Low-hydrogen steel | `gw-low-hydrogen-steel` | `tech/era2/low_hydrogen_steel.lua` |
+| 2.9 | Cryopumps | `gw-cryopumps` | `tech/era2/cryopumps.lua` |
+| 2.9a | Titanium sublimation pumps | `gw-titanium-sublimation-pumps` | `tech/era2/titanium_sublimation_pumps.lua` |
+| 2.10 | Gate valves and vacuum sections | `gw-gate-valves` | `tech/era2/gate_valves.lua` |
+| 2.11 | The Virgo superattenuator | `gw-superattenuator` | `tech/era2/superattenuator.lua` |
+| 2.12 | Active seismic isolation | `gw-active-seismic-isolation` | `tech/era2/active_seismic_isolation.lua` |
+| 2.13 | Monolithic suspensions | `gw-monolithic-suspensions` | `tech/era2/monolithic_suspensions.lua` |
+| 2.14 | Quadruple suspensions | `gw-quadruple-suspensions` | `tech/era2/quadruple_suspensions.lua` |
+| 2.15 | Newtonian noise | `gw-newtonian-noise` | `tech/era2/newtonian_noise.lua` |
+| 2.16 | Heavy fused silica test masses | `gw-heavy-fused-silica` | `tech/era2/heavy_fused_silica.lua` |
+| 2.17 | Coating thermal noise | `gw-coating-thermal-noise` | `tech/era2/coating_thermal_noise.lua` |
+| 2.18 | Titania-doped tantala coatings | `gw-doped-tantala-coatings` | `tech/era2/doped_tantala_coatings.lua` |
+| 2.19 | Thermal compensation | `gw-thermal-compensation` | `tech/era2/thermal_compensation.lua` |
+| 2.20 | Acoustic mode dampers | `gw-parametric-instability-dampers` | `tech/era2/parametric_instability_dampers.lua` |
+| 2.21 | Point absorbers | `gw-point-absorbers` | `tech/era2/point_absorbers.lua` |
+| 2.22 | Scattered-light baffles | `gw-scattered-light-baffles` | `tech/era2/scattered_light_baffles.lua` |
+| 2.23 | High-power Nd:YAG laser | `gw-prestabilised-laser` | `tech/era2/prestabilised_laser.lua` |
+| 2.24 | DC readout and the output mode cleaner | `gw-output-mode-cleaner` | `tech/era2/output_mode_cleaner.lua` |
+| 2.25 | Resonant sideband extraction | `gw-resonant-sideband-extraction` | `tech/era2/resonant_sideband_extraction.lua` |
+| 2.26 | Squeezed-light injection | `gw-squeezed-light-injection` | `tech/era2/squeezed_light_injection.lua` |
+| 2.27 | Frequency-dependent squeezing | `gw-frequency-dependent-squeezing` | `tech/era2/frequency_dependent_squeezing.lua` |
+| 2.28 | The initial LIGO science runs | `gw-initial-ligo-science-runs` | `tech/era2/initial_ligo_science_runs.lua` |
+| 2.29 | The Advanced LIGO configuration | `gw-advanced-ligo` | `tech/era2/advanced_ligo.lua` |
+| 2.30 | Advanced Virgo | `gw-advanced-virgo` | `tech/era2/advanced_virgo.lua` |
+| 2.31 | Titania-doped germania coatings | `gw-low-loss-coatings` | `tech/era2/low_loss_coatings.lua` |
+| 2.32 | Balanced homodyne readout | `gw-balanced-homodyne-readout` | `tech/era2/balanced_homodyne_readout.lua` |
+| 2.33 | Newtonian noise subtraction | `gw-newtonian-noise-subtraction`, `gw-newtonian-noise-subtraction-2` | `tech/era2/newtonian_noise_subtraction.lua` |
+| 2.34 | 100 kg test masses | `gw-heavy-test-masses` | `tech/era2/heavy_test_masses.lua` |
+| 2.35 | Heavier suspensions | `gw-heavier-suspensions` | `tech/era2/heavier_suspensions.lua` |
+| 2.36 | Crystalline coatings | `gw-crystalline-coatings` | `tech/era2/crystalline_coatings.lua` |
+| 2.37 | 10 dB squeezing | `gw-10db-squeezing` | `tech/era2/squeezing_10db.lua` |
+| 2.38 | Megawatt arms | `gw-megawatt-arms` | `tech/era2/megawatt_arms.lua` |
+| 2.39 | Long-wavelength lasers | `gw-2-micron-laser` | `tech/era2/long_wavelength_laser.lua` |
+| 2.40 | Cryogenic silicon test masses | `gw-cryogenic-silicon-test-masses` | `tech/era2/cryogenic_silicon_test_masses.lua` |
+| 2.41 | Amorphous silicon coatings | `gw-amorphous-silicon-coatings` | `tech/era2/amorphous_silicon_coatings.lua` |
+| 2.42 | Cryogenic suspensions | `gw-cryogenic-suspensions` | `tech/era2/cryogenic_suspensions.lua` |
+| 2.43 | Cryogenic sapphire test masses | `gw-cryogenic-sapphire-test-masses` | `tech/era2/cryogenic_sapphire_test_masses.lua` |
+| M2.1 | Initial LIGO design | `gw-milestone-initial-ligo` | `tech/era2/milestone_initial_ligo.lua` |
+| M2.2 | Beat the Crab spin-down limit | `gw-milestone-crab-limit` | `tech/era2/milestone_crab_limit.lua` |
+| M2.3 | GW150914 | `gw-milestone-first-detection` | `tech/era2/milestone_gw150914.lua` |
+| M2.4 | GW170814 | `gw-milestone-gw170814` | `tech/era2/milestone_gw170814.lua` |
+| M2.5 | GW170817 | `gw-milestone-gw170817` | `tech/era2/milestone_gw170817.lua` |
+| M2.6 | The second neutron-star merger | `gw-milestone-gw190425` | `tech/era2/milestone_gw190425.lua` |
+| M2.7 | Neutron star and black hole | `gw-milestone-nsbh` | `tech/era2/milestone_nsbh.lua` |
+| M2.8 | Mass gaps | `gw-milestone-mass-gap` | `tech/era2/milestone_mass_gap.lua` |
+| M2.9 | GW250114 | `gw-milestone-gw250114` | `tech/era2/milestone_gw250114.lua` |
+| M2.10 | A+ design | `gw-milestone-aplus` | `tech/era2/milestone_aplus.lua` |
+| M2.11 | A# target | `gw-milestone-asharp` | `tech/era2/milestone_asharp.lua` |
+| M2.12 | Voyager design | `gw-milestone-voyager` | `tech/era2/milestone_voyager.lua` |
+| 3.1 | Third-generation design studies | `gw-third-generation-studies` | `tech/era3/third_generation_studies.lua` |
+| 3.2 | Underground siting | `gw-underground-siting` | `tech/era3/underground_siting.lua` |
+| 3.3 | The triangle and the null stream | `gw-triangle-null-stream` | `tech/era3/triangle_null_stream.lua` |
+| 3.4 | The xylophone | `gw-xylophone` | `tech/era3/xylophone.lua` |
+| 3.5 | 40 km beam tube | `gw-cosmic-explorer-vacuum` | `tech/era3/beam_tube_40km.lua` |
+| 3.6 | LISA Pathfinder | `gw-lisa-pathfinder` | `tech/era3/lisa_pathfinder.lua` |
+| 3.7 | LISA | `gw-lisa` | `tech/era3/lisa.lua` |
+| 3.8 | Pulsar timing arrays | `gw-pulsar-timing-arrays` | `tech/era3/pulsar_timing_arrays.lua` |
+| 3.9 | Non-evaporable getter coatings | `gw-neg-pumps` | `tech/era3/neg_pumps.lua` |
+| 3.10 | Kilometre filter cavity | `gw-km-filter-cavity` | `tech/era3/km_filter_cavity.lua` |
+| 3.11 | The speedmeter | `gw-speedmeter` | `tech/era3/speedmeter.lua` |
+| M3.1 | Cosmic Explorer target | `gw-milestone-cosmic-explorer` | `tech/era3/milestone_cosmic_explorer.lua` |
+| M3.2 | LISA locks | `gw-milestone-lisa` | `tech/era3/milestone_lisa.lua` |
+| K.1 | TAMA300 | `gw-tama300` | `tech/kagra/tama300.lua` |
+| K.2 | Going underground at Kamioka | `gw-kamioka` | `tech/kagra/kamioka.lua` |
+| K.3 | Cryogenic sapphire | `gw-cryogenic-sapphire` | `tech/kagra/cryogenic_sapphire.lua` |
+| K.4 | Low-vibration cryocoolers | `gw-cryocoolers` | `tech/kagra/cryocoolers.lua` |
+| K.5 | CLIO | `gw-clio` | `tech/kagra/clio.lua` |
+| K.6 | From LCGT to KAGRA | `gw-lcgt` | `tech/kagra/lcgt.lua` |
+| K.7 | Underground arms | `gw-underground-arms` | `tech/kagra/underground_arms.lua` |
+| K.8 | The Type-A suspension | `gw-type-a-suspension` | `tech/kagra/type_a_suspension.lua` |
+| K.9 | The cryogenic payload | `gw-cryogenic-payload` | `tech/kagra/cryogenic_payload.lua` |
+| K.10 | Cryostats | `gw-cryostats` | `tech/kagra/cryostats.lua` |
+| K.11 | iKAGRA | `gw-ikagra` | `tech/kagra/ikagra.lua` |
+| K.12 | bKAGRA | `gw-bkagra` | `tech/kagra/bkagra.lua` |
+| K.13 | KAGRA's interferometer | `gw-kagra-interferometer` | `tech/kagra/kagra_interferometer.lua` |
+| K.14 | Sapphire quality | `gw-sapphire-quality` | `tech/kagra/sapphire_quality.lua` |
+| K.15 | Earthquake recovery | `gw-earthquake-recovery` | `tech/kagra/earthquake_recovery.lua` |
+| K.16 | KAGRA upgrades | `gw-kagra-upgrades` | `tech/kagra/kagra_upgrades.lua` |
+| MK.1 | O3GK | `gw-milestone-o3gk` | `tech/kagra/milestone_o3gk.lua` |
+| MK.2 | Intermediate strain data from a cryogenic detector | `gw-milestone-kagra-intermediate` | `tech/kagra/milestone_kagra_intermediate.lua` |
 
-The PoC's A+, A#, and Voyager epochs fall in era 2, and its Cosmic Explorer epoch falls in era 3.
-The other era 1 technologies carry their entry's number as `source` in `shared/techtree.lua`.
-Era 0 and the KAGRA track are still to be built, as are the 8 optional entries of era 1, 23 entries in era 2, and 8 in era 3.
+### Where the game departs from this document
+
+- `2.9a` Titanium sublimation pumps is a game addition beside `2.9`, kept from the tree before 0.3.0 as a pump in strand B.
+- `1.3` The Hughes interferometer and `2.28` The initial LIGO science runs are scripted, like milestones. `1.3` completes with the first unit of basic strain data, and `2.28` waits for a condition that is not written yet.
+- `2.1` unlocks the turbo pumping station as well as the kilometre beam tube, and `2.2` unlocks the kilometre laser and data recorder as well as the chambers. `1.9` unlocks the ion pump.
+- `2.23` is one technology at 125 W rather than three levels.
+- `2.25` sets `rse`, the noise model's switch for signal recycling tuned for resonant sideband extraction, rather than `signal_recycling`.
+- `3.11` The speedmeter also needs the base game's utility science pack technology, because it costs utility science.
+- `M2.2` completes when a detector with `pulsar` from `2.2` finishes its search of the Crab pulsar, which takes a fixed integrated sensitivity rather than 1000 hours of lock.
+- `M2.4` needs one signal heard by three detectors, and `M2.6` needs two binary neutron star detections.
+- `M2.8`, `M3.2`, `MK.1`, and `MK.2` have no condition in the game yet, so they never complete. The KAGRA track's detector parameters wait for a KAGRA-type detector class.
+- Most parts that entries unlock are placeholders in `parts/`, which can be built but do nothing yet.
 
 ## Cutting the tree
 
@@ -1322,7 +1424,7 @@ Some optional technologies merge into neighbours rather than disappearing.
 - **Initial LIGO range.** Confirm the S5 BNS range of 15 Mpc against Abbott et al. 2009 before it appears in game.
 - **KAGRA sources.** Find a primary source for the damage from the 2024 Noto earthquake in `K.15`. Check Kuroda et al. 1999, Akutsu et al. 2018, Hirose et al. 2014, Michimura et al. 2020, and Tomaru et al. 2004, which are cited from memory or from secondary listings.
 - **KAGRA range target.** `MK.2` asks a KAGRA-type detector for 10 Mpc, which KAGRA has not reached. Decide whether the track should reach tier 2 at all, and find KAGRA's design BNS range to set the ceiling.
-- **Strain data thresholds.** Calibrate the 300 Mpc threshold with `just calibrate` once the tier 3 item exists.
+- **Strain data thresholds.** The 300 Mpc threshold of tier 3 passes `just check-tree`, because intermediate data alone takes 200-tile arms to 344 Mpc, but it needs playtesting.
 
 ## References
 
