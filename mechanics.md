@@ -80,7 +80,7 @@ Three sequences of milestones run through the interferometer strand.
 
 The tree reveals itself in three steps.
 
-1. At the start the player sees only general relativity. Researching it reveals the prologue, whose Chapel Hill conference unlocks the Weber bar.
+1. At the start the player sees only general relativity. Researching it reveals the prologue, whose Chapel Hill conference leads to the Weber bar (0.6), which unlocks the bar.
 2. The first strain data from a Weber bar ends the prologue and reveals interferometry and era 1.
 3. Researching the LIGO and Virgo proposals at the end of era 1 reveals the entire rest of the tree, which is eras 2 and 3 and the KAGRA track.
 

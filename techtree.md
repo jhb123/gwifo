@@ -164,7 +164,7 @@ flowchart LR
 
 - **Strand.** Spine. **Prerequisites.** `0.3`. **Priority.** Keep.
 - **History.** At the Conference on the Role of Gravitation in Physics in Chapel Hill, North Carolina, in January 1957, Pirani showed how to describe a wave's effect on test particles without reference to coordinates. Feynman's "sticky bead" argument followed from it. If a wave moves beads along a rod and the beads rub, the friction heats the rod, so the wave carries energy. Bondi made a similar argument in Nature that year, and within three years Joseph Weber had published a design for a detector.
-- **Game.** Unlocks the Weber bar recipe.
+- **Game.** Gives +3% laboratory speed and leads to `0.6`, whose research unlocks the Weber bar.
 - **Sources.** Pirani 1957; Bondi 1957; Bondi, Pirani & Robinson 1959; DeWitt & Rickles 2011.
 
 ### 0.6 The Weber bar
