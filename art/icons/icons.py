@@ -9,8 +9,8 @@ With --icon list, it prints each icon's kind and name instead.
 
 Each run writes OUT.png, a square render on a transparent background.
 finish_icons.py trims it and scales it to 256 px for a technology
-(graphics/technology/<name>.png) or 64 px for an item (graphics/icons/<name>.png), the
-name without its gw- prefix.
+(graphics/technology/<name>.png), 64 px for an item (graphics/icons/<name>.png) or 128 px
+for an item group (graphics/item-group/<name>.png), the name without its gw- prefix.
 
 Units are metres, z up. A scene is framed by its bounding box, so its size is free.
 """
@@ -410,6 +410,8 @@ ICONS = {
     "gw-basic-strain-data": (icon_basic_strain_data, "item", (0.45, -1, 0.9)),
     "gw-intermediate-strain-data": (icon_intermediate_strain_data, "item", (0.3, -1, 1.0)),
     "gw-cosmological-strain-data": (icon_cosmological_strain_data, "item", (0.45, -1, 0.9)),
+    # The mod's tab in the crafting menu and Factoriopedia.
+    "gwifo": (icon_weber_bar, "group", (0.55, -1, 0.75)),
 }
 
 

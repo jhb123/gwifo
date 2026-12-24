@@ -10,19 +10,19 @@ local function own_icon(name)
 end
 
 data:extend({
+  -- The mod's own tab in the crafting menu and Factoriopedia, its rows in the order the
+  -- player meets them: strain data and the parts (the Weber bar first), the prototype,
+  -- then the kilometre detector. Its icon is the Weber bar (art/icons/icons.py).
   {
-    type = "item-subgroup",
-    name = "gw-interferometer",
-    group = "production",
-    order = "z[gw]"
+    type = "item-group",
+    name = "gwifo",
+    order = "z[gwifo]",
+    icon = "__gwifo__/graphics/item-group/gwifo.png",
+    icon_size = 128,
   },
-
-  {
-    type = "item-subgroup",
-    name = "gw-prototype",
-    group = "production",
-    order = "y[gw-prototype]"
-  },
+  {type = "item-subgroup", name = "gw-strain-data", group = "gwifo", order = "a"},
+  {type = "item-subgroup", name = "gw-prototype", group = "gwifo", order = "c"},
+  {type = "item-subgroup", name = "gw-interferometer", group = "gwifo", order = "d"},
 
   -- Placeable parts
   {
@@ -144,7 +144,7 @@ for _, d in ipairs({{Strain.BASIC, "z[gw-strain-data]-a", {0.55, 0.8, 1.0}, "B"}
   strain.icon = nil
   -- A chart roll, a tape reel and a tape cartridge (art/icons/icons.py).
   strain.icons = {{icon = "__gwifo__/graphics/icons/" .. d[1]:gsub("^gw%-", "") .. ".png", icon_size = 64}}
-  strain.subgroup = "science-pack"
+  strain.subgroup = "gw-strain-data"
   strain.order = d[2]
   strain.color_hint = {text = d[4]}
   strain.random_tint_color = nil
