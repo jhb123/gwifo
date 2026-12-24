@@ -10,15 +10,16 @@ return {
   era = 0,
   strand = "Spine",
   priority = "keep",
-  status = "partial",
-  icon = "radar",  -- TODO(art): an icon of its own
+  status = "done",
   prerequisites = {"gw-general-relativity"},
   count = 20,
   packs = 1,
   data = false,
   time = 15,
   rewards = {{type = "laboratory-speed", modifier = 0.02}},
-  todo = {
+  factoriopedia = true,
+  tip = true,
+  done = {
     "Unlock the strain explainer: a passing wave changes an arm's length L by Delta L, and the detector measures h = Delta L / L.",
   },
 }
