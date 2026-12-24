@@ -7,6 +7,7 @@
 -- station is heard. Logs "GWTEST PASS" or "GWTEST FAIL: <reason>".
 
 local T = require("__gwifo__/shared/techtree")
+local Parts = require("__gwifo__/shared/parts")
 
 -- `just test-max` also enables the empty marker mod gwifo-test-max, which switches
 -- this test to 2000-tube arms and expects the Cosmic Explorer milestone too.
@@ -287,6 +288,15 @@ script.on_event(defines.events.on_tick, function(e)
     local g = remote.call("gwifo", "gallery_build", 1, -400, -400)
     if g.blocked then return fail("gallery blocked by " .. g.blocked) end
     if #g.failed > 0 then return fail("gallery could not place " .. table.concat(g.failed, "; ")) end
+    -- Every placed part with art of its own is in the gallery (AGENTS.md, conventions).
+    local with_art = {}
+    for _, part in ipairs(Parts.list) do
+      if part.graphics and Parts.is_placed(part) then
+        if not g.names[part.name] then return fail("the gallery has no " .. part.name .. ", which has art of its own") end
+        with_art[#with_art + 1] = part.name
+      end
+    end
+    log("GWTEST gallery has the parts with art: " .. table.concat(with_art, ", "))
     local removed = remote.call("gwifo", "gallery_clear")
     if removed ~= g.entities then return fail("gallery clear removed " .. removed .. " of " .. g.entities) end
     log("GWTEST gallery built " .. g.entities .. " entities and " .. g.renders .. " labels, sprites and lights")

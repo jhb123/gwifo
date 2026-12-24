@@ -36,7 +36,7 @@ Its description says so, and [TODO.md](../TODO.md) lists it with its `todo` list
 | `status` | `"placeholder"`, `"partial"` or `"working"` |
 | `recipe` | `{ingredients = {{"steel-plate", 10}}, time = 10}` |
 | `placeholder` | The base-game icon and tint the part borrows until it has art of its own |
-| `graphics` | The folder that holds the part's own `icon.png`, such as `"graphics/parts/squeezer/"`. When it is set, the item uses that icon in place of the placeholder |
+| `graphics` | The folder that holds the part's own `icon.png` and sprites, such as `"graphics/parts/weber-bar/"`. When it is set, the item and the entity use them in place of the placeholder |
 | `machine` | For a machine, its crafting category, fixed recipe, seconds per craft, power use, and result |
 | `todo` | What is still to do, one line each, shown with ❌ in `TODO.md` |
 | `done` | Tasks that are finished, moved here from `todo`, shown with ✅ |
@@ -44,6 +44,13 @@ Its description says so, and [TODO.md](../TODO.md) lists it with its `todo` list
 
 ## Art
 
-Every file marks its art slot with `TODO(art)`.
-To give a part its art, put the icon in `graphics/`, set `graphics`, and give the entity its sprites in `prototypes/parts.lua` in place of the chest's.
+Every part without art marks its art slot with `TODO(art)`.
+To give a part its art, model it in Blender in `art/parts/<file>.py`, named after its file in `parts/`, with a `sprite` view and an `icon` view, as `art/parts/weber_bar.py` does.
+Keep everything that stands up inside the entity's collision box, which for a 3x3 machine is 1.2 tiles from its centre each way, since the player can walk up to it.
+The game draws the whole entity over a player beside its north half, so keep tall parts within about 1 tile of the centre from east to west, and draw no plinth or floor, which would cover the player's feet.
+The model's `check_footprint`, as in `weber_bar.py`, stops a render that breaks this.
+`just render-parts <file>` renders it into `graphics/parts/<name>/` and writes its sprite sizes to `prototypes/part_sprites/<file>.lua`.
+Then set `graphics` to that folder, and delete the `TODO(art)` comment.
+The part then joins the last row of `/gw-gallery` by itself, and `just check-icons` checks its icon.
+`prototypes/parts.lua` draws a machine with its rendered sprite. A building still needs its sprite added there in place of the chest's.
 `grep -rn "TODO(art)"` lists every slot still waiting.

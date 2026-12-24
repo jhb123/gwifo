@@ -115,6 +115,16 @@ test-factory: _factorio (_sandbox "factory")
     @grep -oh "GWTEST.*" "{{build}}/factory/bench.log" "{{build}}/factory/write/factorio-current.log" | awk '!seen[$0]++'
     @grep -q "GWTEST PASS" "{{build}}/factory/bench.log" "{{build}}/factory/write/factorio-current.log"
 
+# Run the headless Weber bar test: noise stops a bar, a distant partner doubles it, and 0.8 slows it
+test-bars: _factorio (_sandbox "bars")
+    @rm -f "{{build}}/bars/test.zip"
+    @"{{factorio_bin}}" -c "{{build}}/bars/config.ini" --mod-directory "{{build}}/bars/mods" --create "{{build}}/bars/test.zip" > "{{build}}/bars/create.log" 2>&1 \
+        || { grep -A4 -i "error" "{{build}}/bars/create.log"; exit 1; }
+    @"{{factorio_bin}}" -c "{{build}}/bars/config.ini" --mod-directory "{{build}}/bars/mods" --benchmark "{{build}}/bars/test.zip" --benchmark-ticks 10200 > "{{build}}/bars/bench.log" 2>&1 \
+        || { grep -A4 -i "error" "{{build}}/bars/bench.log" "{{build}}/bars/write/factorio-current.log"; exit 1; }
+    @grep -oh "GWTEST.*" "{{build}}/bars/bench.log" "{{build}}/bars/write/factorio-current.log" | awk '!seen[$0]++'
+    @grep -q "GWTEST PASS" "{{build}}/bars/bench.log" "{{build}}/bars/write/factorio-current.log"
+
 # Run the headless prototype test: L-shape rules, pumping down from air, lock, and no detections
 test-prototype: _factorio (_sandbox "prototype")
     @rm -f "{{build}}/prototype/test.zip"
@@ -148,6 +158,10 @@ test-network: _factorio (_sandbox "network")
 # Run the demo-factory test with graphics and save screenshots to .build/factory/write/script-output/gwifo-factory
 screenshots-factory: test-factory
     @"{{just_executable()}}" _graphics "{{build}}/factory" 7500 gwifo-factory
+
+# Run the Weber bar test with graphics and save screenshots to .build/bars/write/script-output/gwifo-bars
+screenshots-bars: test-bars
+    @"{{just_executable()}}" _graphics "{{build}}/bars" 10200 gwifo-bars
 
 # Run the prototype test with graphics and save screenshots to .build/prototype/write/script-output/gwifo-prototype
 screenshots-prototype: test-prototype
@@ -320,6 +334,27 @@ check-icons:
     @mkdir -p "{{build}}"
     @python3 -I "{{root}}/art/icons/check_icons.py" "{{root}}" "{{build}}/icon-check.png"
 
+# Render the parts that art/parts/ models, such as the Weber bar, or only those named: just render-parts weber_bar
+render-parts *names:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    [ -n "{{blender}}" ] || { echo "Blender not found: set BLENDER to its executable"; exit 1; }
+    out="{{build}}/sprites-parts"
+    rm -rf "$out" && mkdir -p "$out"
+    names="{{names}}"
+    [ -n "$names" ] || names=$(cd "{{root}}/art/parts" && ls *.py | sed 's/\.py$//')
+    for n in $names; do
+        model="{{root}}/art/parts/$n.py"
+        [ -f "$model" ] || { echo "no model art/parts/$n.py"; exit 1; }
+        for view in sprite icon; do
+            stem="part-$n"; [ "$view" = icon ] && stem="icon-part-$n"
+            echo "rendering $stem"
+            "{{blender}}" -b -P "$model" -- --view "$view" --out "$out/$stem" --samples 48 > "$out/$stem.log" 2>&1 \
+                || { tail -20 "$out/$stem.log"; exit 1; }
+        done
+    done
+    python3 -I "{{root}}/art/ham-chamber/make_sprites.py" "$out" "{{root}}"
+
 _lua:
     @[ -x "{{lua}}" ] || command -v "{{lua}}" > /dev/null || { echo "This needs Lua: brew install lua, or winget install DEVCOM.Lua"; exit 1; }
 
@@ -410,6 +445,9 @@ _sandbox variant="":
     elif [ "{{variant}}" = "network" ]; then
         dir="{{build}}/network"
         harness="gwifo-test-network"
+    elif [ "{{variant}}" = "bars" ]; then
+        dir="{{build}}/bars"
+        harness="gwifo-test-bars"
     elif [ "{{variant}}" = "sequence" ]; then
         dir="{{build}}/sequence"
         harness="gwifo-test-sequence"

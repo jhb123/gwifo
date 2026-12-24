@@ -10,20 +10,16 @@ return {
   era = 0,
   strand = "Spine",
   priority = "optional",
-  status = "todo",
-  icon = "radar",  -- TODO(art): an icon of its own
+  status = "done",
   prerequisites = {"gw-weber-bar"},
   count = 20,
   packs = 1,
   data = "basic",
   time = 15,
   rewards = {{type = "laboratory-productivity", modifier = 0.02}},
-  todo = {
+  -- Its effect is in scripts/weber_bars.lua, which runs every bar once a second.
+  done = {
     "A second Weber bar far from the first doubles the strain data output: the network bonus of era 2 with the simplest hardware.",
+    "Double the strain data of Weber bars that have a partner far away (shared/network.lua has the separation rule).",
   },
-
-  -- Runtime hooks (control stage).
-  on_update = function(force, ctx)
-    -- TODO(game): Double the strain data of Weber bars that have a partner far away (shared/network.lua has the separation rule).
-  end,
 }

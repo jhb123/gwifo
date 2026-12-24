@@ -10,8 +10,7 @@ return {
   era = 0,
   strand = "B",
   priority = "keep",
-  status = "partial",
-  icon = "battery",  -- TODO(art): an icon of its own
+  status = "done",
   prerequisites = {"gw-chapel-hill"},
   count = 40,
   packs = 1,
@@ -19,7 +18,8 @@ return {
   time = 15,
   recipes = {"gw-weber-bar", "gw-weber-bar-observation"},
   rewards = {{type = "mining-drill-productivity-bonus", modifier = 0.05}},
-  todo = {
+  -- The bar's noise, partners and trickle: scripts/weber_bars.lua.
+  done = {
     "Make the Weber bar need vibration isolation, and let the factory's noise (scripts/environment.lua) spoil its data.",
   },
 }

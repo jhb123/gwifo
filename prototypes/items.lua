@@ -136,14 +136,14 @@ local red = data.raw.tool and data.raw.tool["automation-science-pack"]
 local Strain = require("shared.strain_data")
 for _, d in ipairs({{Strain.BASIC, "z[gw-strain-data]-a", {0.55, 0.8, 1.0}, "B"},
                     {Strain.INTERMEDIATE, "z[gw-strain-data]-b", {0.3, 1.0, 0.6}, "G"},
-                    -- TODO(art): icons of their own for the three tiers.
                     {Strain.COSMOLOGICAL, "z[gw-strain-data]-c", {0.85, 0.45, 1.0}, "C"}}) do
   local strain = table.deepcopy(red)
   strain.name = d[1]
   strain.localised_name = nil
   strain.localised_description = nil
   strain.icon = nil
-  strain.icons = {{icon = "__base__/graphics/icons/automation-science-pack.png", icon_size = 64, tint = d[3]}}
+  -- A chart roll, a tape reel and a tape cartridge (art/icons/icons.py).
+  strain.icons = {{icon = "__gwifo__/graphics/icons/" .. d[1]:gsub("^gw%-", "") .. ".png", icon_size = 64}}
   strain.subgroup = "science-pack"
   strain.order = d[2]
   strain.color_hint = {text = d[4]}

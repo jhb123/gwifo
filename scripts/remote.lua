@@ -33,7 +33,7 @@ remote.add_interface("gwifo", {
   gallery_build = function(surface_index, x, y)
     local g, blocker = Gallery.build(game.surfaces[surface_index], {x = x, y = y}, game.forces.player)
     if not g then return {blocked = blocker.name} end
-    return {entities = #g.entities, renders = #g.renders, failed = g.failed}
+    return {entities = #g.entities, renders = #g.renders, failed = g.failed, names = g.names}
   end,
   gallery_clear = function() return Gallery.clear() end,
   kit_contents = function(arm_tubes) return Demos.kit_contents(arm_tubes) end,

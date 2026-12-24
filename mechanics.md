@@ -89,7 +89,9 @@ After that the player sees the whole road ahead and can plan for it, while prere
 
 The reveals use Factorio's `research_trigger`, of types `craft-item` and `scripted`, and the `enabled` and `visible_when_disabled` flags of each technology.
 
-**Status.** All three steps are built (`scripts/tech_runtime.lua`). Each technology names the technology that reveals it in `hidden_until`, and the era sets the default. The Weber bar is a machine whose fixed recipe writes basic strain data, and crafting the first unit researches interferometric detection through a `craft-item` trigger.
+**Status.** All three steps are built (`scripts/tech_runtime.lua`). Each technology names the technology that reveals it in `hidden_until`, and the era sets the default. The Weber bar is a machine whose fixed recipe writes basic strain data, and crafting the first unit researches interferometric detection through a `craft-item` trigger. `scripts/weber_bars.lua` stops a bar while machines within about 12 tiles shake the ground at 1660 Hz.
+It adds the data a partner earns by the separation rule of the detector network.
+Once Independent bars is researched and era 1 is open, the bars run one second in five.
 
 ### Parallel track: KAGRA
 

@@ -25,11 +25,13 @@ Only three commands need more than macOS and Factorio.
 | `just test` | Runs `tests/gwifo-test`, a headless test described below |
 | `just test-max` | Runs the same test with 2000-tube arms, which must complete every milestone including Cosmic Explorer |
 | `just test-prototype` | Runs `tests/gwifo-test-prototype`, which checks the prototype's shape rules, that it pumps down from air and locks, that a 150 m one never does, and that it writes basic data and detects nothing |
+| `just test-bars` | Runs `tests/gwifo-test-bars`, which builds two Weber bars 1000 tiles apart and checks that each writes data alone, that coincidence doubles it, that a running assembler beside a bar stops it, and that Independent bars slows them to a trickle |
 | `just test-factory` | Runs `tests/gwifo-test-factory`, which builds the demo factory and checks that every machine runs, its noise reaches the curve, and `/gw-factory off` removes it |
 | `just test-network` | Runs `tests/gwifo-test-network`, which builds four detectors and checks that they share detections, that each one's bonus follows from its partners, and that one out of lock does not count |
 | `just test-sequence` | Runs `tests/gwifo-test-sequence`, which checks that each era appears in turn, steps through every technology with `/gw-next`, completes milestones with `/gw-event`, and lays out every part |
 | `just screenshots-factory` | Runs the demo-factory test with graphics and saves its screenshots to `.build/factory/write/script-output/gwifo-factory/` |
 | `just screenshots-prototype` | Runs the prototype test, then saves pictures of a prototype to `.build/prototype/write/script-output/gwifo-prototype/` |
+| `just screenshots-bars` | Runs the Weber bar test, then saves pictures of a working bar by day and by night to `.build/bars/write/script-output/gwifo-bars/` |
 | `just screenshots` | Runs the same test with graphics and saves screenshots of the noise plot and the demo to `.build/write/script-output/gwifo/` |
 | `just calibrate` | Prints the BNS range and limiting noise of each step's reference detector, using plain Lua |
 | `just calibrate-prototype` | Prints the prototype's pump-down time and range against arm length, and fails if one could ever reach 10 Mpc |
@@ -44,6 +46,7 @@ Only three commands need more than macOS and Factorio.
 | `just render-bench` | Renders only the prototype's sprites and icons; takes about 3 minutes |
 | `just render-icons` | Renders the technology and strain data icons that `art/icons/icons.py` models into `graphics/technology/` and `graphics/icons/`, or only those named, such as `just render-icons gw-weber-bar`; takes about 5 seconds an icon |
 | `just check-icons` | Checks every icon against the technology tree's red, yellow, tan and green slots at the size the game shows it, and draws them all on each colour in `.build/icon-check.png`. `just render-icons` runs it at the end |
+| `just render-parts` | Renders the parts that `art/parts/` models into `graphics/parts/` and `prototypes/part_sprites/`, or only those named, such as `just render-parts weber_bar` |
 | `just render-lasers` | Renders the kilometre detector's laser and the era 3 laser with their icons in Blender, and rebuilds `graphics/entity/laser/` and `prototypes/laser_sprite_data.lua`; takes about a minute |
 | `just package` | Builds `dist/gwifo_<version>.zip` without the docs, tests, or plan |
 | `just log` | Shows gwifo lines and errors from the game's last log |
@@ -81,6 +84,7 @@ With the Steam copy, Steam quits the first window and relaunches the game, and t
 - `scripts/plot.lua`: draws the noise curve on the hidden plot surface.
 - `scripts/ground.lua`, `scripts/sources.lua`: the ground transfer function and every noise source's spectrum. Plain Lua, like the noise model.
 - `scripts/environment.lua`: tracks the factory's noise sources and sums them at each detector.
+- `scripts/weber_bars.lua`: the Weber bars of the prologue. It stops a bar while machines nearby shake the ground, adds the data a distant partner earns, and slows the bars once era 1 opens.
 - `scripts/demo_factory.lua`: builds the demo factory for `/gw-demo-factory`, drives its train, and starts and stops it for `/gw-factory`.
 - `data-final-fixes.lua`: measures each machine's animation cycle and gives explosions a script trigger and a yield.
 - `control.lua` wires the game's events to the modules in `scripts/`.
@@ -92,10 +96,12 @@ With the Steam copy, Steam quits the first window and relaunches the game, and t
 - `graphics/`: the rendered sprites and icons. `prototypes/sprite_data.lua` gives each sprite's size and offset; `just render-art` writes both, so do not edit them by hand.
 - `art/ham-chamber/ham_chamber.py`: the Blender model of the HAM chamber, its seismic isolation, and the beam tube, after Matichard et al. 2015 and `LIGO-D0901094`. It models only what the game shows, so the chamber's insides are left out, and renders every game sprite with its shadow, and the arm lamps with their glow. `make_sprites.py` cuts the renders into game sprites. The package leaves `art/` out.
 - `art/laser/laser.py`: the Blender models of the lasers, one for each era. The argon-ion laser for era 1 covers one tile. The Mephisto for era 2 covers 2 by 2 tiles, and the high-power laser for era 3, a water-cooled design made up for the game, covers 3 by 3. The Mephisto follows the mechanical drawing in its datasheet. The script borrows the materials and render passes of `ham_chamber.py`. Only the Mephisto is in the game so far, on `gw-laser`.
+- `art/parts/`: one Blender model for each part with art of its own, named after its file in `parts/`, such as `weber_bar.py`, the Weber bar after Weber's 1969 paper. Each has a `sprite` view and an `icon` view, and borrows the materials and render passes of `ham_chamber.py`.
 - `art/icons/icons.py`: the Blender scenes for the technology and strain data icons, one function each. `finish_icons.py` trims each render, gives it the dark outline of `outline.py`, and scales it to the game's icon size. `check_icons.py` is `just check-icons`.
 - `tests/gwifo-test/`: the test harness, a separate mod used only by `just test`, `just test-max`, and `just screenshots`.
 - `tests/gwifo-test-max/`: an empty marker mod that switches the test harness to 2000-tube arms.
 - `tests/gwifo-test-factory/`: the demo-factory test, a separate mod used only by `just test-factory` and `just screenshots-factory`.
+- `tests/gwifo-test-bars/`: the Weber bar test, used only by `just test-bars` and `just screenshots-bars`.
 - `tests/gwifo-test-prototype/`: the prototype test, used only by `just test-prototype` and `just screenshots-prototype`.
 - `tests/gwifo-test-network/`: the detector-array test, used only by `just test-network`.
 - `tests/gwifo-test-sequence/`: the tech-tree test, used only by `just test-sequence`.

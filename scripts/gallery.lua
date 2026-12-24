@@ -8,12 +8,16 @@ player, so that the art can be judged in the game.
   Row 2  beam tubes: straight runs with the arm lamps lit green, red and off, and a
          single tube; and the prototype's parts, with straight runs of its tube
   Row 3+ each pump chamber facing north, south, east and west, in line with tubes
+  Last   every part with art of its own (parts/, `graphics`), such as the Weber bar, so
+         that a part joins the gallery as soon as its art is in
 
 The gallery's entities are built without raising built events, so the detector,
 vacuum and environment scripts ignore them.
 /gw-gallery clear removes the gallery. Daylight is left alone: /gw-gallery night holds
 the surface at midnight to show the glows, and /gw-gallery day lets time run again.
 ]]
+
+local Parts = require("shared.parts")
 
 local G = {}
 
@@ -24,9 +28,10 @@ local PUMPS = {"gw-pump-turbo", "gw-pump-ion", "gw-pump-cryo", "gw-pump-tsp", "g
 -- The layout, in tiles from the gallery's top-left corner. Content sits in two blocks,
 -- x 0 to 13 and x 16 to 29, so that substations in the gutters at x -2, 14 and 30
 -- power all of it without standing on anything.
-local WIDTH, HEIGHT = 30, 53
+local WIDTH, HEIGHT = 30, 61
 local GUTTERS = {-2, 14, 30}
-local SUBSTATION_ROWS = {0, 16, 32, 48}
+local SUBSTATION_ROWS = {0, 16, 32, 48, 60}
+local PARTS_ROW = 54
 
 local function is_gallery(entity)
   return storage.gallery and storage.gallery.units and storage.gallery.units[entity.unit_number] or false
@@ -78,7 +83,7 @@ function G.build(surface, origin, force)
   end
   surface.set_tiles(tiles)
 
-  local g = {entities = {}, units = {}, renders = {}, failed = {}}
+  local g = {entities = {}, units = {}, renders = {}, failed = {}, names = {}}
   storage.gallery = g
 
   -- Place an entity w by h tiles (as built, after rotation) with its top-left tile at
@@ -88,6 +93,7 @@ function G.build(surface, origin, force)
                                     direction = direction, create_build_effect_smoke = false}
     if e then
       table.insert(g.entities, e)
+      g.names[name] = true
       if e.unit_number then g.units[e.unit_number] = true end
     else
       table.insert(g.failed, name .. " at " .. tx .. "," .. ty)
@@ -193,6 +199,17 @@ function G.build(surface, origin, force)
       label(k == 1 and "east" or "west", x + 3, y + 4.3, 0.8)
     end
     label(name, 26, y + 2.5, 1.2)
+  end
+
+  -- Last row: the parts with art of their own, in the order of parts/index.lua.
+  local x = 0
+  for _, part in ipairs(Parts.list) do
+    if part.graphics and Parts.is_placed(part) then
+      local size = part.size or 1
+      place(part.name, x, PARTS_ROW, size, size)
+      label({"", prototypes.item[part.name].localised_name}, x + size / 2, PARTS_ROW + size + 0.6)
+      x = x + size + 2
+    end
   end
   return g
 end

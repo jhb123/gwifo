@@ -1,0 +1,9 @@
+{
+  "name": "gwifo-test-bars",
+  "version": "0.0.1",
+  "title": "gwifo headless test: Weber bars",
+  "author": "josephbriggs",
+  "factorio_version": "2.1",
+  "description": "Builds two Weber bars 1000 tiles apart and checks noise, coincidence and the trickle. Used only by `just test-bars`.",
+  "dependencies": ["gwifo"]
+}
