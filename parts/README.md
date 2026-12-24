@@ -9,7 +9,7 @@ The names and descriptions are in `locale/en/parts.cfg`.
 
 Most parts are placeholders.
 A placeholder can be crafted, built, and picked up, and does nothing else.
-Its description says so, and `just status` lists it with its `todo` list.
+Its description says so, and [TODO.md](../TODO.md) lists it with its `todo` list. Move each line to the `done` list as you finish it, set `status` to `"working"` once the list is empty, and run `just todo`.
 
 ## Seeing a part
 
@@ -33,12 +33,13 @@ Its description says so, and `just status` lists it with its `todo` list.
 | `name` | The item, recipe, and entity name |
 | `kind` | One of the kinds above |
 | `size` | The width of a building or machine in tiles |
-| `status` | `"working"` or `"placeholder"` |
+| `status` | `"placeholder"`, `"partial"` or `"working"` |
 | `recipe` | `{ingredients = {{"steel-plate", 10}}, time = 10}` |
 | `placeholder` | The base-game icon and tint the part borrows until it has art of its own |
 | `graphics` | The folder that holds the part's own `icon.png`, such as `"graphics/parts/squeezer/"`. When it is set, the item uses that icon in place of the placeholder |
 | `machine` | For a machine, its crafting category, fixed recipe, seconds per craft, power use, and result |
-| `todo` | What is still to do, one line each |
+| `todo` | What is still to do, one line each, shown with ❌ in `TODO.md` |
+| `done` | Tasks that are finished, moved here from `todo`, shown with ✅ |
 | `on_built(entity)` | A hook that runs when the part is built |
 
 ## Art

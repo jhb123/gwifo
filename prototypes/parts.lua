@@ -24,7 +24,7 @@ end
 -- A placeholder part says so in its description.
 local function description(part, kind)
   local own = {kind .. "-description." .. part.name}
-  if part.status == "working" then return own end
+  if part.status ~= "placeholder" then return own end
   return {"", own, "\n", {"gw-part.placeholder"}}
 end
 

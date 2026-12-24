@@ -8,7 +8,7 @@ return {
   name = "gw-weber-bar",
   kind = "machine",  -- building, machine, component or item (parts/README.md)
   size = 3,
-  status = "working",
+  status = "partial",  -- placeholder, partial or working (parts/README.md)
   recipe = {ingredients = {{"steel-plate", 20}, {"copper-cable", 20}, {"electronic-circuit", 5}}, time = 10},
   -- Base-game art until it has its own. TODO(art): render it, put it in graphics/, and set `graphics`.
   placeholder = {icon = "assembling-machine-1", tint = {0.85, 0.85, 0.95}},

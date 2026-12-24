@@ -82,7 +82,7 @@ function P.build(surface, origin, force, list)
         target = centre, x_scale = 1.5, y_scale = 1.5}
     end
     g.renders[#g.renders + 1] = rendering.draw_text{
-      text = {"", prototypes.item[part.name].localised_name, part.status == "working" and "" or " *"},
+      text = {"", prototypes.item[part.name].localised_name, part.status == "placeholder" and " *" or ""},
       surface = surface, target = {x = centre.x, y = y0 + size + 0.6}, color = {1, 1, 1},
       scale = 1, alignment = "center"}
     x = x + size + 2

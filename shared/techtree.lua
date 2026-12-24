@@ -26,7 +26,7 @@ M.defaults = {
   laser_watts = 0.5,     -- Weiss: 0.5 W at 5000 Angstrom
   wavelength = 5e-7,     -- m; longer light upconverts less scattered-light noise
   readout = "rf",        -- heterodyne ("rf"), DC ("dc") or balanced homodyne ("bhd").
-                         -- TODO(noise): scripts/noise.lua does not read it yet (tech 1.11, 2.24)
+                         -- scripts/noise.lua does not read it yet: see tech 1.11 and 2.24
   readout_eff = 0.5,     -- Weiss: photodetector quantum efficiency 50%
   squeeze_db = 0,        -- observed squeezing
   squeeze_fd = false,    -- frequency-dependent squeezing (filter cavity)
@@ -100,6 +100,7 @@ local function normalise(t, module)
   t.prerequisites = t.prerequisites or {}
   t.rewards = t.rewards or {}
   t.todo = t.todo or {}
+  t.done = t.done or {}
   t.status = t.status or "todo"
   t.scripted = t.trigger ~= nil
   if not t.scripted and not t.research_trigger then
