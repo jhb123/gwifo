@@ -11,7 +11,6 @@ return {
   strand = "Spine",
   priority = "cut first",
   status = "done",
-  icon = "automation-science-pack",  -- TODO(art): an icon of its own
   prerequisites = {"gw-quadrupole-formula"},
   count = 10,
   packs = 1,
