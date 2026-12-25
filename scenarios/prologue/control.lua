@@ -62,9 +62,9 @@ local function check()
   expect(labs_working > 0 or first.researched, "no lab is researching")
   local smelted = 0
   for _, f in pairs(site.furnaces) do
-    if f.valid then smelted = smelted + f.get_output_inventory().get_item_count("iron-plate") end
+    if f.valid then smelted = smelted + f.products_finished end
   end
-  expect(#site.furnaces == 3 and smelted > 0, "the furnaces have smelted nothing")
+  expect(#site.furnaces == 5 and smelted > 0, "the furnaces have smelted nothing")
   local player = game.get_player(1)
   expect(player and player.character and player.get_item_count("car") == 1, "the player has no character or kit")
   log(string.format("PROLOGUE %.0f kW, %d packs, %d of %d labs working, %d plates, %d poles, general relativity %s",
