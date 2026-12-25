@@ -53,7 +53,7 @@ Only three commands need more than macOS and Factorio.
 | `just render-lasers` | Renders the kilometre detector's laser and the era 3 laser with their icons in Blender, and rebuilds `graphics/entity/laser/` and `prototypes/laser_sprite_data.lua`; takes about a minute |
 | `just package` | Builds `dist/gwifo_<version>.zip` without the docs, tests, or plan |
 | `just log` | Shows gwifo lines and errors from the game's last log |
-| `just lint-docs` | Lints `README.md`, `AGENTS.md`, `docs/guide.md`, `docs/development.md` and `PLAN.md` with `harper-cli` |
+| `just lint-docs` | Lints `README.md`, `AGENTS.md`, `docs/guide.md` and `docs/development.md` with `harper-cli` |
 | `just clean` | Deletes `.build/` and `dist/` |
 
 `just test` builds a demo with 220-tube arms and waits for it to pump down, lock, and detect.
@@ -127,4 +127,3 @@ With the Steam copy, Steam quits the first window and relaunches the game, and t
   - Aston et al. 2012, "Update on Quadruple Suspension Design for Advanced LIGO" (`LIGO-P1200056-aston-2012-quadruple-suspension-design.pdf`);
   - the LIGO Scientific Collaboration 2015, "Advanced LIGO", arXiv:1411.4547 (`LIGO-P1400177-advanced-ligo-2015-arXiv-1411.4547.pdf`).
 - `docs/images/`: the screenshots in this README, made by `just screenshots` and `just screenshots-factory`.
-- `PLAN.md`: the project plan.

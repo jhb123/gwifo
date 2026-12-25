@@ -394,7 +394,7 @@ package:
     stage="{{build}}/package/{{mod_name}}_{{version}}"
     rm -rf "{{build}}/package" && mkdir -p "$stage" "{{root}}/dist"
     rsync -a --exclude .build --exclude dist --exclude tests --exclude docs --exclude art --exclude justfile \
-        --exclude PLAN.md --exclude harper-dictionary.txt --exclude '.*' "{{root}}/" "$stage/"
+        --exclude plan2.md --exclude harper-dictionary.txt --exclude '.*' "{{root}}/" "$stage/"
     rm -f "{{root}}/dist/{{mod_name}}_{{version}}.zip"
     (cd "{{build}}/package" && zip -qr "{{root}}/dist/{{mod_name}}_{{version}}.zip" "{{mod_name}}_{{version}}")
     echo "Built dist/{{mod_name}}_{{version}}.zip"
@@ -411,7 +411,6 @@ lint-docs:
     harper-cli lint AGENTS.md --dialect uk -u harper-dictionary.txt --ignore UseTitleCase
     harper-cli lint docs/guide.md --dialect uk -u harper-dictionary.txt --ignore UseTitleCase
     harper-cli lint docs/development.md --dialect uk -u harper-dictionary.txt --ignore UseTitleCase
-    harper-cli lint PLAN.md --dialect uk -u harper-dictionary.txt --ignore UseTitleCase
 
 # Delete build output
 clean:
