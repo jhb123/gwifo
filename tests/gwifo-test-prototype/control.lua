@@ -144,6 +144,9 @@ local TESTS = {
     if status("laser").locked then return fail("locked with the laser a tile away") end
     storage.laser.teleport({899.5, 0.5})
     if status("km").locked then return fail("locked with the laser beside an arm") end
+    -- The north side is where the demo runs its filter cavity and squeezer: clear them.
+    for _, e in pairs(game.surfaces[1].find_entities_filtered{area = {{1196, -60}, {1205, -2.1}},
+        name = {"gw-beam-tube", "gw-squeezer"}}) do e.destroy() end
     if not storage.km_laser.teleport({1200, -3}) then return fail("could not move the laser") end
   end,
   [5000] = function()
@@ -168,11 +171,13 @@ local TESTS = {
     end
   end,
   [30000] = function()
-    -- Era 1's theory explains the terms a prototype is limited by. The Newtonian term
-    -- waits for 2.15 in era 2 (techtree.md).
+    -- Era 1's theory explains the terms a prototype is limited by. The Newtonian and
+    -- coating terms wait for 2.15 and 2.17 in era 2 (techtree.md), and the standard
+    -- quantum limit for the optional 1.29, which this test does not research.
+    local later = {newtonian = true, coating = true, sql = true}
     local hidden = status("ready").hidden or {}
     for term in pairs(hidden) do
-      if term ~= "newtonian" then return fail(term .. " noise is still hidden after the research") end
+      if not later[term] then return fail(term .. " noise is still hidden after the research") end
     end
     if game.forces.player.technologies["gw-milestone-prototype-lock"].researched then
       return fail("the lock milestone completed before 10 minutes")

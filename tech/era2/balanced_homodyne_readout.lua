@@ -10,7 +10,7 @@ return {
   era = 2,
   strand = "C",
   priority = "keep",
-  status = "partial",
+  status = "done",
   icon = "circuit-network",  -- TODO(art): an icon of its own
   prerequisites = {"gw-output-mode-cleaner", "gw-advanced-ligo"},
   count = 400,
@@ -18,7 +18,7 @@ return {
   data = "intermediate",
   detector = {readout_eff = 0.95, freq = 0.0003, readout = "bhd"},
   rewards = {{type = "bulk-inserter-capacity-bonus", modifier = 1}},
-  todo = {
+  done = {
     "Let the readout angle be chosen, once `readout` reaches scripts/noise.lua.",
   },
 }

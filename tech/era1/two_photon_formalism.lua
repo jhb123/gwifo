@@ -10,14 +10,15 @@ return {
   era = 1,
   strand = "C",
   priority = "optional",
-  status = "todo",
+  status = "done",
   icon = "discharge-defense-equipment",  -- TODO(art): an icon of its own
   prerequisites = {"gw-quantum-noise"},
   count = 40,
   packs = 2,
   data = "basic",
+  detector = {squeeze_angle = true},
   rewards = {{type = "laboratory-productivity", modifier = 0.02}},
-  todo = {
+  done = {
     "Add the squeezing angle to the squeezer's interface (parts/squeezer.lua): without a filter cavity (2.27) the player must choose between cutting shot noise and cutting radiation-pressure noise.",
   },
 }

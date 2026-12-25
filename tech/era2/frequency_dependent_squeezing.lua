@@ -10,7 +10,7 @@ return {
   era = 2,
   strand = "C",
   priority = "keep",
-  status = "partial",
+  status = "done",
   icon = "kovarex-enrichment-process",  -- TODO(art): an icon of its own
   prerequisites = {"gw-squeezed-light-injection", "gw-kilometre-beam-tube"},
   count = 400,
@@ -18,7 +18,7 @@ return {
   data = "intermediate",
   detector = {squeeze_db = 6, squeeze_fd = true},
   rewards = {{type = "laboratory-speed", modifier = 0.25}},
-  todo = {
+  done = {
     "Build the filter cavity as a second, shorter beam tube of 15 tiles beside the vertex, and require it.",
   },
 }

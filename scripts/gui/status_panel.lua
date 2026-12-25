@@ -8,6 +8,8 @@ local Plot = require("scripts.plot")
 local Env = require("scripts.environment")
 local Vac = require("scripts.vacuum")
 local Strain = require("shared.strain_data")
+local Network = require("shared.network")
+local Tuning = require("scripts.gui.tuning")
 local S = require("scripts.detector.state")
 local DT, DIRS, DIR_NAMES = S.DT, S.DIRS, S.DIR_NAMES
 local class_of, gps, gps_of, gps_pos = S.class_of, S.gps, S.gps, S.gps_pos
@@ -65,11 +67,31 @@ local function add_pem(frame, line, v, ev)
   for i, caption in ipairs(rows) do line(frame, caption, i == 1 and "default-bold" or nil) end
 end
 
--- The detector's network bonus, as the panel's one line about the network. A detector
--- out of lock has no network, and so no bonus.
+-- The detector's network bonus, and how it comes about (mechanics.md, "The detector
+-- array"): each partner's credit is its separation times its sensitivity, the network's size
+-- is 1 plus the credits of the best partners, and each doubling of the size adds
+-- DOUBLING_BONUS. A detector out of lock has no network, and so no bonus.
 local function network_rows(v)
-  local bonus = v.network and v.network.bonus or 0
-  return {{"gw.net-bonus", string.format("%.0f", 100 * bonus)}}
+  local net = v.network
+  local bonus = net and net.bonus or 0
+  local rows = {{"gw.net-bonus", string.format("%.0f", 100 * bonus)}}
+  if not net or #net.partners == 0 then return rows end
+  rows[#rows + 1] = {"gw.net-size", string.format("%.2f", net.size),
+                     string.format("%.0f", 100 * Network.DOUBLING_BONUS)}
+  for k, p in ipairs(net.partners) do
+    if k >= Network.MAX_SIZE then break end
+    local name
+    if p.virgo then
+      name = {"gw.net-virgo"}
+    else
+      local other = p.entity and p.entity.valid and storage.vertices[p.entity.unit_number]
+      name = other and other.name or "?"
+    end
+    local where = p.distance and {"gw.net-distance", string.format("%.0f", p.distance)} or {"gw.net-far"}
+    rows[#rows + 1] = {"gw.net-partner", name, where, string.format("%.0f", 100 * p.separation),
+                       string.format("%.0f", 100 * p.sensitivity), string.format("%.2f", p.credit)}
+  end
+  return rows
 end
 
 local function add_network(frame, line, v)
@@ -90,7 +112,10 @@ end
 
 -- The vacuum: per arm, the mean pressure of each gas along the beam and the pumps;
 -- the test-mass chambers; and the pressure profile along the whole envelope.
-local function build_panel(player, frame, v)
+local function build_panel(player, outer, v)
+  -- The body is redrawn each second; the dials below it stay, so that a slider being
+  -- dragged is not rebuilt under the mouse.
+  local frame = outer.gw_body or outer.add{type = "flow", name = "gw_body", direction = "vertical"}
   frame.clear()
   local ev = v.last
   if not ev then
@@ -106,12 +131,19 @@ local function build_panel(player, frame, v)
     return l
   end
 
+  if v.name then line(frame, v.name, "heading-2") end
   if #ev.problems == 0 then
     line(frame, {"gw.status-locked"}, "default-bold")
   else
     line(frame, {"gw.status-unlocked"}, "default-bold")
     for _, pr in pairs(ev.problems) do
       line(frame, {"", "[color=1,0.4,0.3]- [/color]", pr})
+    end
+  end
+  if ev.notices and #ev.notices > 0 then
+    line(frame, {"gw.notice-title"}, "default-bold", {1, 0.75, 0.3})
+    for _, n in ipairs(ev.notices) do
+      line(frame, {"", "[color=1,0.75,0.3]- [/color]", n})
     end
   end
 
@@ -130,6 +162,7 @@ local function build_panel(player, frame, v)
       if not (ev.hidden and ev.hidden[k]) then line(legend, {"gw.term-" .. k}, nil, N.COLORS[k]) end
     end
     line(frame, {"gw.term-total"}, nil, N.COLORS.total)
+    if not (ev.hidden and ev.hidden.sql) then line(frame, {"gw.term-sql"}, nil, N.COLORS.sql) end
     if ev.hidden then line(frame, {"gw.hidden-terms"}) end
 
     frame.add{type = "line"}
@@ -159,6 +192,7 @@ local function build_panel(player, frame, v)
   local index = v.entity.force.index
   line(frame, {"gw.total-line", storage.detections_by_force[index] or 0,
                storage.coincidences_by_force and storage.coincidences_by_force[index] or 0, v.detections or 0})
+  Tuning.sync(outer, v, ev)
 end
 
 local function open_panel(player, entity)

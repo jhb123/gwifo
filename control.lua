@@ -32,6 +32,8 @@ local S = require("scripts.detector.state")
 local update = require("scripts.detector.update")
 local TechRuntime = require("scripts.tech_runtime")
 local PartsRuntime = require("scripts.parts_runtime")
+local Fittings = require("scripts.detector.fittings")
+local Tuning = require("scripts.gui.tuning")
 local TubeRules = require("scripts.tube_rules")
 local StatusPanel = require("scripts.gui.status_panel")
 local VacuumPanel = require("scripts.gui.vacuum_panel")
@@ -55,6 +57,7 @@ local function on_built(event)
   Env.register(e)
   Bars.register(e)
   PartsRuntime.on_built(e)
+  Fittings.set_laser_power(e)
 end
 
 local build_filter = {}
@@ -72,6 +75,7 @@ for _, name in ipairs(S.TUBE_NAMES) do
 end
 for _, f in ipairs(build_filter) do built_filter[#built_filter + 1] = f end
 for _, f in ipairs(PartsRuntime.filter) do built_filter[#built_filter + 1] = f end
+built_filter[#built_filter + 1] = {filter = "name", name = Fittings.ARGON_LASER}
 
 local function on_removed(event)
   local e = event.entity
@@ -117,11 +121,15 @@ end)
 -- Research
 ------------------------------------------------------------------------------
 
+script.on_event(defines.events.on_rocket_launched, PartsRuntime.on_rocket_launched)
+
 script.on_event(defines.events.on_research_finished, function(event)
   TechRuntime.on_researched(event.research.force, event.research.name)
+  if event.research.name == Fittings.NDYAG_TECH then Fittings.set_all_laser_power(event.research.force) end
 end)
 script.on_event(defines.events.on_research_reversed, function(event)
   TechRuntime.on_reversed(event.research.force, event.research.name)
+  if event.research.name == Fittings.NDYAG_TECH then Fittings.set_all_laser_power(event.research.force) end
 end)
 script.on_event(defines.events.on_force_reset, function(event) TechRuntime.sync_reveals(event.force) end)
 script.on_event(defines.events.on_forces_merged, function(event) TechRuntime.sync_reveals(event.destination) end)
@@ -145,6 +153,7 @@ script.on_configuration_changed(function()
   -- Vertices saved by 0.1.0 before the noise curve lack these fields.
   for id, v in pairs(storage.vertices) do
     v.unit = v.unit or id
+    if v.entity.valid then v.name = v.name or S.next_name(v.class or "km", v.entity.force) end
     v.relock_until = v.relock_until or 0
     -- 0.2.0 replaced each arm's single pressure with the vacuum model's cells. The old
     -- pumps beside the arms are gone (migrations/gwifo_0.2.0.json): the arms start again
@@ -155,6 +164,8 @@ script.on_configuration_changed(function()
   Env.scan_all()
   Bars.init()
   Bars.scan_all()
+  -- 0.x: the argon-ion laser draws its power by research (scripts/detector/fittings.lua).
+  for _, force in pairs(game.forces) do Fittings.set_all_laser_power(force) end
 end)
 
 script.on_nth_tick(S.UPDATE_TICKS, function()
@@ -192,6 +203,10 @@ script.on_event(defines.events.on_gui_click, function(event)
   if event.element.valid and event.element.name == VacuumPanel.PANEL .. "_close" then
     VacuumPanel.close(game.get_player(event.player_index))
   end
+end)
+
+script.on_event(defines.events.on_gui_value_changed, function(event)
+  Tuning.on_value_changed(event.element)
 end)
 
 script.on_event(defines.events.on_gui_closed, function(event)

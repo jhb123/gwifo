@@ -10,7 +10,7 @@ return {
   era = 1,
   strand = "C",
   priority = "keep",
-  status = "partial",
+  status = "done",
   icon = "circuit-network",  -- TODO(art): an icon of its own
   prerequisites = {"gw-argon-laser"},
   count = 50,
@@ -19,7 +19,7 @@ return {
   detector = {readout = "rf"},
   recipes = {"gw-photodetector"},
   rewards = {},
-  todo = {
-    "scripts/noise.lua ignores `readout`: heterodyne readout should multiply the shot noise by sqrt(3/2) until DC readout (2.24). Check the factor against Buonanno, Chen & Mavalvala 2003 first (techtree.md, open questions).",
+  done = {
+    "scripts/noise.lua multiplies the shot noise by sqrt(3/2) under heterodyne readout, until DC readout (2.24). Buonanno, Chen & Mavalvala 2003 give the factor for balanced sinusoidal modulation, and Hild et al. 2009 measured between sqrt(1.5) and sqrt(2) on GEO600.",
   },
 }

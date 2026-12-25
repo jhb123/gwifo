@@ -144,6 +144,23 @@ function P.draw(unit, curve, hidden)
   for _, k in ipairs(N.TERMS) do
     if not (hidden and hidden[k]) then polyline(curve.terms[k], N.COLORS[k], 2) end
   end
+  -- The standard quantum limit (1.29), dashed: a detector reaches it, and with a filter
+  -- cavity (2.27) or a chosen readout angle (2.32) passes below it.
+  if curve.sql and not (hidden and hidden.sql) then
+    local n = #curve.sql
+    local v1, v2 = curve.sql[1] * scale, curve.sql[n] * scale
+    local y1, y2 = py(v1), py(v2)
+    local x1, x2 = px(curve.freqs[1]), px(curve.freqs[n])
+    -- A straight line on log axes: clip it to the plot area.
+    local function at(y) return x1 + (x2 - x1) * (y - y1) / (y2 - y1) end
+    -- It falls from left to right: y grows downwards.
+    if y1 < top then x1, y1 = at(top), top end
+    if y2 > bottom then x2, y2 = at(bottom), bottom end
+    if x1 < x2 then
+      add(rendering.draw_line{surface = s, color = N.COLORS.sql, width = 2, dash_length = 0.25, gap_length = 0.15,
+        from = {x1, y1}, to = {x2, y2}})
+    end
+  end
   polyline(curve.total, N.COLORS.total, 3)
 end
 

@@ -118,7 +118,7 @@ Each part sets one or more terms of the noise curve, so that upgrading a part sh
 - **Upgrades in place.** From era 2, new hardware goes into existing facilities. For example, a filter cavity is a second, shorter beam tube of 15 tiles beside the vertex.
 - **Data box.** Each era has its own data box. The era 1 box resembles a laboratory signal analyser.
 
-**Status.** `shared/detectors.lua` describes two classes of detector. The prototype has 1 by 1 parts of its own, including its data box, and locks with two perpendicular arms of at least 3 tubes. For the kilometre detector, the PoC has `gw-beam-tube`, pump chambers, `gw-laser`, `gw-vertex-chamber`, `gw-end-station`, and `gw-data-recorder`, which the player places, and `gw-seismic-isolation-stack`, `gw-beam-splitter`, `gw-test-mass`, and `gw-photodetector`, which go inside the chambers. It locks when it has two perpendicular arms of at least 8 tubes and its vacuum is below 1e-6 Torr.
+**Status.** `shared/detectors.lua` describes two classes of detector. The prototype has 1 by 1 parts of its own, including its data box, and locks with two perpendicular arms of at least 3 tubes. For the kilometre detector, the PoC has `gw-beam-tube`, pump chambers, `gw-laser`, `gw-vertex-chamber`, `gw-end-station`, and `gw-data-recorder`, which the player places, and `gw-seismic-isolation-stack`, `gw-beam-splitter`, `gw-test-mass`, and `gw-photodetector`, which go inside the chambers. It locks when it has two perpendicular arms of at least 8 tubes, its vacuum is below 1e-6 Torr, and its vertex chamber holds two input test masses and a power-recycling mirror. Research sets what a detector could do, and the parts built into it decide what it does: the recycling mirrors, the frequency reference, the input mode cleaner, the squeezer and its filter cavity, and seismometers each let a parameter take effect, and the status panel lists the ones missing (`scripts/detector/fittings.lua`).
 
 **Open questions.**
 - Scale of components.
@@ -151,7 +151,7 @@ Several technologies add a decision to the curve rather than a better number.
 
 The figure of merit is the binary neutron star (BNS) range, the distance at which the detector hears a merger of two neutron stars, averaged over the sky.
 
-**Status.** `scripts/noise.lua` computes 12 terms, including the factory's own noise, and plots them on the status panel. The script computes the BNS range from the curve, and a 200-tile detector with Advanced LIGO parameters gives 173 Mpc. The terms are shapes with fitted constants rather than equations driven by part properties.
+**Status.** `scripts/noise.lua` computes 12 terms, including the factory's own noise, and plots them on the status panel. The script computes the BNS range from the curve, and a 200-tile detector with Advanced LIGO parameters gives 173 Mpc. The terms are shapes with fitted constants rather than equations driven by part properties. The heterodyne penalty, the signal-recycling dial of the Mizuno limit, the squeezing angle, the readout angle of balanced homodyne readout, and the standard quantum limit on the plot are all in the game, the dials under the status panel.
 
 **Open questions.**
 - Should the player just be given a sensibly made interferometer rather than the ability to
@@ -208,7 +208,7 @@ In era 3 detections arrive in large numbers, and the player collects them for th
 The detection rates come from the third-generation design studies, through the same Poisson model as era 2.
 Signals not yet detected by real instruments, such as a galactic supernova, a continuous wave from a known pulsar, or a primordial background, appear only as upper limits.
 
-**Status.** Arrivals, the SNR distribution, and the BNS range exist in the PoC. All detectors share one stream of signals. Milestones complete themselves when a locked detector reaches a range, or after detections of a kind, at an SNR, or heard by several detectors (`scripts/tech_runtime.lua`). The mass gap and LISA milestones have no condition in the game yet.
+**Status.** Arrivals, the SNR distribution, and the BNS range exist in the PoC. All detectors share one stream of signals. Milestones complete themselves when a locked detector reaches a range, or after detections of a kind, at an SNR, or heard by several detectors (`scripts/tech_runtime.lua`). Each detection draws the masses of its components, and the mass-gap milestone completes with the first one in a gap. The LISA milestone has no condition in the game yet.
 
 **Open questions.**
 - Whether the game fixes one rate in each interval or draws one at the start of each game.
@@ -226,7 +226,7 @@ Detectors work together passively, so that the player gains from building severa
 - **Locked only.** A detector counts only while it holds lock, at its current sensitivity.
 - **Explained.** The metrics page shows how the bonus is computed.
 
-**Status.** Built (`shared/network.lua`). A detector's network size is 1 plus the credit of its nine best partners, where credit is separation times sensitivity. Separation counts for 25% on the same site and rises to 100% at 1000 tiles, beyond which no machine or train is heard by both. Two equal, distant detectors get 50% each, three 79%, and ten 166%. There is no triangle detector to count as two yet, and the naming of detectors is not built.
+**Status.** Built (`shared/network.lua`). A detector's network size is 1 plus the credit of its nine best partners, where credit is separation times sensitivity. Separation counts for 25% on the same site and rises to 100% at 1000 tiles, beyond which no machine or train is heard by both. Two equal, distant detectors get 50% each, three 79%, and ten 166%. Each detector takes its name from a list of real facilities, and the status panel shows how each partner's credit makes up the bonus. In a game of one player, Advanced Virgo (2.30) counts as a distant partner of 50 Mpc. There is no triangle detector to count as two yet.
 
 **Open questions.**
 - Whether 50% for each doubling is the right size, which playtesting will settle.
@@ -265,8 +265,7 @@ The detector locks only below a set pressure, and residual gas adds a noise term
 
 **Status.** Done in the PoC (`docs/vacuum.md`), with in-line pump chambers.
 
-**Open questions.**
-- Gate valves that split an arm into sections, so that a broken tube vents only its section.
+Gate valves (2.10) sit in line in an arm. One closes when the tube on either side goes up to air, so that a broken tube vents only its own section, and opens once both sides are pumped down again.
 
 ## Rewards
 

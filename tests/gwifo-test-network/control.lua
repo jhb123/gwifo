@@ -37,8 +37,17 @@ end
 
 local TESTS = {
   [5] = function()
+    -- No nests in the chunks the demos generate: a biter born near a detector shakes it
+    -- out of lock (scripts/environment.lua), which this test is not about.
+    local mgs = game.surfaces[1].map_gen_settings
+    if mgs.autoplace_controls and mgs.autoplace_controls["enemy-base"] then
+      mgs.autoplace_controls["enemy-base"].size = 0
+      game.surfaces[1].map_gen_settings = mgs
+    end
     for _, e in pairs(game.surfaces[1].find_entities_filtered{force = "enemy"}) do e.destroy() end
     remote.call("gwifo", "research_all")
+    -- Advanced Virgo joins a lone player's network: leave it out until the end.
+    game.forces.player.technologies["gw-advanced-virgo"].researched = false
     storage.units = {
       a = remote.call("gwifo", "build_demo", 1, 0, 0, 24),
       b = remote.call("gwifo", "build_demo", 1, 1500, 0, 24),
@@ -48,7 +57,9 @@ local TESTS = {
   [600] = function()
     local a, b = status("a"), status("b")
     log("GWTEST two: " .. serpent.line({a = a.range, b = b.range, bonus = a.bonus, size = a.network_size}))
-    if not (a.locked and b.locked) then return fail("the demos did not lock") end
+    if not (a.locked and b.locked) then
+      return fail("the demos did not lock: " .. serpent.line({a = {a.problems, a.relocking, a.notices}, b = {b.problems, b.relocking, b.notices}}))
+    end
     if a.range < 25 then return fail("the demos are too weak for this test") end
     if not (near(a.bonus, bonus(2)) and near(b.bonus, bonus(2))) then return fail("bonus of two: " .. tostring(a.bonus)) end
     log("GWTEST panel: " .. serpent.line(remote.call("gwifo", "network", storage.units.a)))
@@ -99,7 +110,49 @@ local TESTS = {
     if not (b.network_size > a.network_size) then return fail("the distant detector does not gain more") end
     if p.network_size < 3 then return fail("a prototype does not gain from better detectors: " .. p.network_size) end
     if p.detections > 0 then return fail("a prototype detected something") end
-    log("GWTEST PASS (two equal detectors share detections; bonus " .. string.format("%.0f%%", 100 * a.bonus) .. " for three)")
+    storage.bonus_three, storage.size_before = a.bonus, a.network_size
+    game.forces.player.technologies["gw-advanced-virgo"].researched = true
+  end,
+  -- Advanced Virgo (2.30) is one more distant partner, counted by its own range.
+  [4800] = function()
+    local a = status("a")
+    if a.partners ~= 4 then return fail("partners with Advanced Virgo: " .. tostring(a.partners)) end
+    local expected = storage.size_before + math.min(1, 50 / a.range)
+    if math.abs(a.network_size - expected) > 0.05 then
+      return fail(string.format("size with Advanced Virgo: %.3f, expected %.3f", a.network_size, expected))
+    end
+    log("GWTEST panel with Virgo: " .. serpent.line(remote.call("gwifo", "network", storage.units.a)))
+    -- Gate valves (2.10): a detector whose east arm has valves at its 10th and 20th tiles.
+    storage.units.g = remote.call("gwifo", "build_demo", 1, 0, 3000, 30, {valves = {10, 20}})
+  end,
+  [5000] = function()
+    local g = status("g")
+    if not g.locked then return fail("the detector with gate valves did not lock") end
+    -- Break the tube between the valves.
+    storage.gap = game.surfaces[1].find_entity("gw-beam-tube", {0.5 + 3 + 14, 3000.5})
+    if not storage.gap then return fail("no tube between the valves") end
+    storage.gap.destroy{raise_destroy = true}
+  end,
+  [5130] = function()
+    local vac = remote.call("gwifo", "vacuum", storage.units.g)
+    log("GWTEST broken between valves: " .. serpent.line({stash = vac.stash, stash_max = vac.stash_max,
+      chamber = vac.chamber_worst}))
+    if vac.stash < 5 then return fail("the section beyond the far valve was not kept: " .. vac.stash) end
+    if vac.stash_max > 1e-5 then return fail("the section beyond the far valve vented: " .. vac.stash_max) end
+    if vac.chamber_worst > 1e-5 then return fail("the vertex vented through a closed valve: " .. vac.chamber_worst) end
+    game.surfaces[1].create_entity{name = "gw-beam-tube", position = {0.5 + 3 + 14, 3000.5}, force = "player",
+      raise_built = true}
+  end,
+  [5250] = function()
+    local vac = remote.call("gwifo", "vacuum", storage.units.g)
+    log("GWTEST rebuilt: " .. serpent.line({closed = vac.closed, chamber = vac.chamber_worst, stash = vac.stash}))
+    if vac.stash ~= 0 then return fail("the kept section did not rejoin the arm") end
+    if vac.chamber_worst > 1e-5 then
+      return fail("a chamber vented when the arm was rebuilt: " .. vac.chamber_worst)
+    end
+    if vac.closed < 1 then return fail("no valve closed against the section at air") end
+    log("GWTEST PASS (two equal detectors share detections; bonus " .. string.format("%.0f%%", 100 * storage.bonus_three)
+      .. " for three; Advanced Virgo counts as a distant partner; gate valves keep a broken arm's vacuum)")
     storage.done = true
   end,
 }

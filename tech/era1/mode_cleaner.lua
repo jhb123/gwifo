@@ -10,16 +10,16 @@ return {
   era = 1,
   strand = "C",
   priority = "keep",
-  status = "partial",
+  status = "done",
   icon = "fluid-handling",  -- TODO(art): an icon of its own
   prerequisites = {"gw-fringe-lock"},
   count = 30,
   packs = 2,
   data = "basic",
-  detector = {freq = 0.3},
+  detector = {mode_cleaner = 0.3},
   recipes = {"gw-mode-cleaner"},
   rewards = {{type = "character-mining-speed", modifier = 0.2}},
-  todo = {
+  done = {
     "Make the mode cleaner (parts/mode_cleaner.lua), a chamber between the laser and the vertex, what lowers the laser noise.",
   },
 }

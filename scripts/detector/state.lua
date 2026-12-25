@@ -48,6 +48,26 @@ function S.init_storage()
   Env.init()
 end
 
+-- Names for detectors, from the facilities that built them (2.6), in the order they were
+-- built. A force that runs out starts the list again with a number.
+S.NAMES = {
+  km = {"Hanford", "Livingston", "Cascina", "GEO600", "KAGRA", "LIGO-India", "TAMA300",
+        "AIGO", "Einstein Telescope", "Cosmic Explorer"},
+  prototype = {"MIT 1.5 m", "Garching 3 m", "Glasgow 10 m", "Caltech 40 m", "Garching 30 m",
+               "ISAS 100 m", "Glasgow 30 m", "Gingin", "Hannover 30 m", "AEI 10 m"},
+}
+
+function S.next_name(class_key, force)
+  storage.detector_names = storage.detector_names or {}
+  local key = class_key .. "/" .. force.index
+  local n = (storage.detector_names[key] or 0) + 1
+  storage.detector_names[key] = n
+  local pool = S.NAMES[class_key] or S.NAMES.km
+  local name = pool[(n - 1) % #pool + 1]
+  local round = math.floor((n - 1) / #pool)
+  return round > 0 and (name .. " " .. (round + 1)) or name
+end
+
 function S.register_vertex(entity)
   if not S.is_vertex(entity) then return end
   -- The /gw-gallery chamber is only there to be looked at.
@@ -63,6 +83,8 @@ function S.register_vertex(entity)
     crab_detected = false,
     last = nil,            -- last evaluation, for the GUI
   }
+  local v = storage.vertices[entity.unit_number]
+  v.name = v.name or S.next_name(v.class or "km", entity.force)
 end
 
 function S.scan_all_vertices()

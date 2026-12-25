@@ -469,7 +469,7 @@ V.MAX_CELLS = 300
 
 --[[
 tiles: the chain in order, each {key = unique id, unit = entity unit number,
-  kind = "chamber" | "tube" | "pump", pump = pump entity unit (pump tiles), coated}.
+  kind = "chamber" | "tube" | "pump" | "valve", pump = pump entity unit (pump tiles), coated}.
 geom: the envelope's geometry, from V.geometry.
 Returns cells {first, last, m = tiles, kind, pump, volume, area, link}, where link
 is the factor on one tile's conductance to the next cell: the inverse of the
@@ -499,6 +499,8 @@ function V.segment(tiles, geom)
   for i, c in ipairs(cells) do
     if c.kind == "chamber" then
       c.volume, c.area = geom.chamber_volume, geom.chamber_area
+    elseif c.kind == "valve" then
+      c.volume, c.area = geom.tube_volume, geom.tube_area
     elseif c.kind == "pump" then
       c.volume, c.area = geom.pump_volume, geom.pump_area
     else

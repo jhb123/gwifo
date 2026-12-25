@@ -8,6 +8,8 @@ local S = require("scripts.detector.state")
 
 local G = {}
 
+G.GATE_VALVE = "gw-gate-valve"
+
 function G.tile_area(p, r)
   r = r or 0.3
   return {{p.x - r, p.y - r}, {p.x + r, p.y + r}}
@@ -32,8 +34,13 @@ function G.scan_arm(vertex, class, d)
   local blocked
   while #tiles < class.max_arm do
     local tube = surface.find_entity(class.tube, p)
+    local valve = not tube and surface.find_entity(G.GATE_VALVE, p)
     if tube then
       tiles[#tiles + 1] = {kind = "tube", unit = tube.unit_number}
+      p = {x = p.x + d.x, y = p.y + d.y}
+    elseif valve then
+      -- A gate valve (2.10) sits in line like a tube, and can close the arm off.
+      tiles[#tiles + 1] = {kind = "valve", unit = valve.unit_number}
       p = {x = p.x + d.x, y = p.y + d.y}
     else
       local pump = G.pump_at(surface, p)
@@ -65,7 +72,20 @@ function G.scan_arm(vertex, class, d)
     end
   end
   arm.length = n + 2 * REACH - 1  -- centre of vertex to centre of end station, in tiles
+  if not arm.end_station then arm.break_k = n + 1 end  -- the first tile that is missing
   return arm
+end
+
+-- An arm that ends in no station but has a gate valve: closed, the valve seals the arm
+-- from the vertex out to it, and that part holds its vacuum. Returns that part, or nil.
+function G.valved_part(arm)
+  if arm.end_station then return nil end
+  local last
+  for k, t in ipairs(arm.tiles) do if t.kind == "valve" then last = k end end
+  if not last then return nil end
+  local part = {dir = arm.dir, tubes = last, valved = true, break_k = arm.break_k, tiles = {}}
+  for k = 1, last do part.tiles[k] = arm.tiles[k] end
+  return part
 end
 
 -- Position of the k-th tile of arm `dir` from the vertex.

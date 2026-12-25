@@ -10,7 +10,7 @@ return {
   era = 1,
   strand = "C",
   priority = "keep",
-  status = "partial",
+  status = "done",
   icon = "laser-turret",  -- TODO(art): an icon of its own
   prerequisites = {"gw-argon-laser", "gw-pound-drever-hall"},
   count = 60,
@@ -18,7 +18,7 @@ return {
   data = "basic",
   detector = {laser_watts = 5, wavelength = 1.064e-6},
   rewards = {{type = "character-mining-speed", modifier = 0.5}},
-  todo = {
+  done = {
     "Remove the argon laser's power and water demand once 1.10 adds it.",
   },
 }

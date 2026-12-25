@@ -44,8 +44,8 @@ remote.add_interface("gwifo", {
   end,
   kit_contents = function(arm_tubes) return Demos.kit_contents(arm_tubes) end,
   research_all = function(force_name) Demos.research_all(game.forces[force_name or "player"]) end,
-  build_demo = function(surface_index, x, y, arm_tubes)
-    local vertex = Demos.build(game.surfaces[surface_index], {x = x, y = y}, game.forces.player, arm_tubes)
+  build_demo = function(surface_index, x, y, arm_tubes, opts)
+    local vertex = Demos.build(game.surfaces[surface_index], {x = x, y = y}, game.forces.player, arm_tubes, opts)
     return vertex.unit_number
   end,
   build_prototype_demo = function(surface_index, x, y, arm_tubes, from_air)
@@ -72,6 +72,12 @@ remote.add_interface("gwifo", {
         class = class_of(v).key,
         problems = #ev.problems,
         hidden = ev.hidden,
+        -- The keys of the parts it is missing (scripts/detector/fittings.lua).
+        notices = (function()
+          local keys = {}
+          for _, n in ipairs(ev.notices or {}) do keys[#keys + 1] = n[1] end
+          return keys
+        end)(),
         lock_seconds = v.lock_seconds,
         pressure = ev.pressure,
         range = ev.range,
@@ -114,8 +120,15 @@ remote.add_interface("gwifo", {
       pumps[u] = {name = pm.e.valid and pm.e.name, pressure = p, running = pm.ps.running,
                   regen = pm.ps.regen, powered = pm.powered, dir = pm.dir}
     end
+    -- What gate valves keep: sections cut off behind a closed valve, and the valves shut.
+    local stash, stash_max = 0, 0
+    for _, rec in pairs(v.vac_stash or {}) do
+      stash = stash + 1
+      stash_max = math.max(stash_max, Vac.total(rec.state))
+    end
     return {profile = Envelope.vacuum_profile(v), pumps = pumps, arms = v.last.vacuum.arms,
-            chamber = v.last.vacuum.chamber, cells = #v.vac.cells}
+            chamber = v.last.vacuum.chamber, chamber_worst = v.last.vacuum.chamber_worst,
+            cells = #v.vac.cells, stash = stash, stash_max = stash_max, closed = #(v.vac.closed or {})}
   end,
   -- What a pump chamber's or beam tube's vacuum panel shows, by its unit number.
   vacuum_info = function(unit)
@@ -150,6 +163,13 @@ remote.add_interface("gwifo", {
     return out
   end,
   tech_stats = function(force_name) return TechRuntime.stats(game.forces[force_name or "player"]) end,
+  -- Whether a force's gamma-ray burst monitor is in orbit, and, for tests, setting it.
+  grb_in_orbit = function(force_name, set)
+    local force = game.forces[force_name or "player"]
+    storage.grb_in_orbit = storage.grb_in_orbit or {}
+    if set ~= nil then storage.grb_in_orbit[force.index] = set or nil end
+    return storage.grb_in_orbit[force.index] == true
+  end,
   sequence = function(force_name, arg)
     local lines = {}
     Sequence.command(game.forces[force_name or "player"], {print = function(m) lines[#lines + 1] = m end}, arg)

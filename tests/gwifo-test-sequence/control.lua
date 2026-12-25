@@ -97,16 +97,67 @@ local TESTS = {
     if g.blocked then return fail("the parts gallery is blocked by " .. g.blocked) end
     if g.entities < 1 or g.renders < 16 then return fail("the parts gallery is short: " .. serpent.line(g)) end
     log(string.format("GWTEST parts gallery: %d placed parts, %d labels and icons", g.entities, g.renders))
-    log("GWTEST PASS (" .. storage.total .. " technologies in order, reveals, completions, events and parts)")
-    storage.done = true
+    -- The burst monitor (2.5) goes up in a rocket: forget the one /gw-event put in orbit.
+    remote.call("gwifo", "grb_in_orbit", "player", false)
+    local s = game.surfaces[1]
+    local area = {{-20, -80}, {20, -50}}
+    for _, e in pairs(s.find_entities_filtered{area = area}) do if e.type ~= "character" then e.destroy() end end
+    local tiles = {}
+    for x = -20, 20 do for y = -80, -50 do tiles[#tiles + 1] = {name = "refined-concrete", position = {x, y}} end end
+    s.set_tiles(tiles)
+    local silo = s.create_entity{name = "rocket-silo", position = {0, -65}, force = "player"}
+    if not silo then return fail("could not build a rocket silo") end
+    s.create_entity{name = "electric-energy-interface", position = {8, -65}, force = "player"}
+    s.create_entity{name = "substation", position = {6, -60}, force = "player"}
+    silo.rocket_parts = silo.prototype.rocket_parts_required
+    storage.silo = silo
+    storage.silo_tick = game.tick
   end,
 }
+
+-- Load the burst monitor into the silo's rocket once it is built, launch it, and wait for
+-- it to reach orbit.
+local function rocket_test(tick)
+  local silo = storage.silo
+  if not (silo and silo.valid) then return end
+  if not storage.loaded then
+    -- Wait for the rocket to stand ready, then load it and launch.
+    if silo.rocket_silo_status == defines.rocket_silo_status.rocket_ready then
+      local inv = silo.get_inventory(defines.inventory.rocket_silo_rocket)
+      if not (inv and inv.insert{name = "gw-grb-monitor", count = 1} == 1) then
+        return fail("could not load the burst monitor into the rocket")
+      end
+      storage.loaded = true
+      if not silo.launch_rocket() then return fail("the silo would not launch") end
+      log("GWTEST loaded a gamma-ray burst monitor into a rocket and launched it")
+    end
+  end
+  if tick - storage.silo_tick > 2700 then
+    fail(storage.loaded and "the launched monitor never reached orbit" or "the silo never built its rocket")
+  end
+end
+
+-- The launch: gwifo has seen it first, as this mod depends on it. Freeplay ends the game
+-- when a rocket is launched, so this is the last thing the test checks.
+script.on_event(defines.events.on_rocket_launched, function()
+  if storage.done or not storage.loaded then return end
+  if not remote.call("gwifo", "grb_in_orbit", "player") then
+    return fail("a rocket carried the burst monitor up, but it is not in orbit")
+  end
+  log("GWTEST the burst monitor reached orbit")
+  log("GWTEST PASS (" .. storage.total .. " technologies in order, reveals, completions, events, parts and a launch)")
+  storage.done = true
+end)
 
 script.on_event(defines.events.on_tick, function(event)
   if storage.done then return end
   local test = TESTS[event.tick]
   if test then
     local ok, err = pcall(test)
+    if not ok then fail(tostring(err)) end
+  end
+  if storage.silo then
+    local ok, err = pcall(rocket_test, event.tick)
     if not ok then fail(tostring(err)) end
   end
 end)

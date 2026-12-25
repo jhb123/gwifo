@@ -132,6 +132,7 @@ for i, part in ipairs(Parts.list) do
     localised_description = description(part, "item"),
     subgroup = "gw-parts", order = string.format("%02d", i),
     place_result = placed and part.name or nil, stack_size = part.stack_size or 10,
+    send_to_orbit_mode = part.send_to_orbit_mode,
   }
   local ingredients = {}
   for _, ing in ipairs(part.recipe.ingredients) do

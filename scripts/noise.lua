@@ -42,6 +42,7 @@ N.COLORS = {
   env_seismic = {0.95, 0.75, 0.55},
   env_newtonian = {0.6, 1.0, 0.45},
   total = {1, 1, 1},
+  sql = {0.75, 0.75, 0.8},
 }
 
 -- Frequency grid: 5 Hz to 5 kHz, 30 points per decade, fine enough that the
@@ -56,7 +57,7 @@ do
 end
 
 N.STRAIN_SCALE = 2.6e-18     -- game strain index to 1/sqrt(Hz)
-N.RANGE_SCALE = 0.002984     -- game range to Mpc: Advanced LIGO at 200 tiles gives 173 Mpc
+N.RANGE_SCALE = 0.002981     -- game range to Mpc: Advanced LIGO at 200 tiles gives 173 Mpc
 -- Game displacement unit in metres. A strain index h over an arm of L tiles is a
 -- displacement h*L game units, and a strain h*STRAIN_SCALE over L*20 m, so one unit
 -- is STRAIN_SCALE*20 m. The site's ground motion, 6e8/f^2 units, is then 3.1e-8/f^2
@@ -105,12 +106,45 @@ function N.optics(p, c)
   return o
 end
 
--- Amplitude factors from squeezing on shot noise and radiation-pressure noise.
-local function squeeze_factors(p)
+-- Heterodyne readout (1.11) adds the vacuum noise at twice the modulation frequency, which
+-- raises the shot noise by sqrt(3/2) in amplitude over DC or homodyne readout for sinusoidal
+-- modulation with balanced sidebands (Buonanno, Chen & Mavalvala, Phys. Rev. D 67, 122005,
+-- 2003; Hild et al., Class. Quantum Grav. 26, 055012, 2009, measure between sqrt(1.5) and
+-- sqrt(2) on GEO600, depending on the balance of the sidebands).
+N.HETERODYNE_PENALTY = math.sqrt(1.5)
+
+-- The standard quantum limit of the model: the lowest quantum noise that shot noise and
+-- radiation pressure can make together at one frequency, with a perfect photodetector and
+-- no squeezing, sqrt(2 * shot * radiation). Like the real limit, sqrt(8 hbar / (m w^2)) / L,
+-- it goes as 1 / (f sqrt(m)), whatever the power, the finesse or the recycling.
+N.SQL_K = 2 * 6.0 * 2e-4 * math.sqrt(0.25 / 0.5)
+function N.sql(f, p) return math.sqrt(N.SQL_K / p.mass) / f end
+
+-- Amplitude factors from squeezing on shot noise and radiation-pressure noise. Squeezing
+-- lowers the noise of one quadrature of the light and raises the other's (Caves & Schumaker
+-- 1985). Without a filter cavity the player chooses the squeezing angle (1.30), c.squeeze_angle
+-- in radians: at 0 the phase quadrature is squeezed and shot noise falls, at pi/2 the amplitude
+-- quadrature is, and radiation pressure falls instead.
+local function squeeze_factors(p, c)
   if p.squeeze_db <= 0 then return 1, 1 end
   local a = 10 ^ (-p.squeeze_db / 20)
   if p.squeeze_fd then return a, a end -- a filter cavity rotates the squeezing angle
-  return a, 1 / a                      -- otherwise radiation pressure gets worse
+  local theta = p.squeeze_angle and c.squeeze_angle or 0
+  local cs, sn = math.cos(theta) ^ 2, math.sin(theta) ^ 2
+  return math.sqrt(a * a * cs + sn / (a * a)), math.sqrt(a * a * sn + cs / (a * a))
+end
+
+-- How the shot noise follows frequency. Broadband, it rises above the cavity pole. A detuned
+-- signal-recycling mirror (1.20) moves the peak to c.sr_freq and narrows it by c.sr_q, which
+-- lowers the noise at the peak by as much: the product of peak sensitivity and bandwidth is
+-- fixed by the light stored in the interferometer (Mizuno, PhD thesis, 1995).
+local function shot_response(f, p, c, o)
+  local q, fd = 1, 0
+  if p.sr_detuning and (p.rse or p.signal_recycling > 1) then
+    q, fd = math.max(1, c.sr_q or 1), math.max(0, c.sr_freq or 0)
+  end
+  local width = o.pole / q
+  return math.sqrt(1 + ((f - fd) / width) ^ 2) / q
 end
 
 ------------------------------------------------------------------------------
@@ -203,15 +237,24 @@ end
 -- i, if given, is the index of f in N.FREQS, where c.env has its values.
 function N.terms_at(f, p, c, o, i)
   local t = {}
-  local sqz_shot, sqz_rp = squeeze_factors(p)
+  local sqz_shot, sqz_rp = squeeze_factors(p, c)
   local pole = math.sqrt(1 + (f / o.pole) ^ 2)
   local qe_power = math.max(1e-9, p.readout_eff * o.bs_power)
 
   -- Weiss 5.1: shot noise, dx^2 ~ 1 / (eta P b^2 e^{-b(1-R)}), rising above the cavity pole.
-  t.shot = 6.0 / (o.gain * o.signal_gain * math.sqrt(qe_power / 0.25)) * pole * sqz_shot
+  t.shot = 6.0 / (o.gain * o.signal_gain * math.sqrt(qe_power / 0.25)) * shot_response(f, p, c, o) * sqz_shot
+  if p.readout == "rf" then t.shot = t.shot * N.HETERODYNE_PENALTY end
   -- Weiss 5.4: radiation-pressure noise, ~ sqrt(P_arm) / (m f^2).
   t.radiation = 2e-4 * o.gain * o.signal_gain * math.sqrt(math.max(o.bs_power, 1e-9) / 0.5)
     / (p.mass * f * f) / pole * sqz_rp
+  -- Balanced homodyne readout (2.32) chooses the readout angle. Reading a little of the
+  -- amplitude quadrature with the phase, at c.readout_angle radians from it, adds a copy of
+  -- the shot noise that is correlated with the radiation-pressure noise and cancels it where
+  -- the two match (Kimble et al., Phys. Rev. D 65, 022002, 2001, variational readout): the
+  -- quantum noise s^2 (1 + cot^2) - 2 r s cot + r^2 is s^2 + (r - s tan(angle))^2.
+  if p.readout == "bhd" and (c.readout_angle or 0) ~= 0 then
+    t.radiation = math.abs(t.radiation - t.shot * math.tan(c.readout_angle))
+  end
   -- Weiss 5.5: ground motion ~ 1/f^2, each suspension stage adds (f0/f)^2 with f0 = 1 Hz.
   local isolation = (1 / (f * f)) ^ c.stages
   t.seismic = N.SITE_GROUND * p.ground / (f * f) * isolation
@@ -227,9 +270,14 @@ function N.terms_at(f, p, c, o, i)
   t.gas = N.gas_phase(f, p, c)
   t.gas_damping = N.gas_damping(f, p, c)
   -- Weiss 5.2: laser frequency noise through unequal arms. Perfect symmetry is not possible.
-  t.frequency = 40 * math.max(c.mismatch, 0.0005) * p.freq
+  -- The input mode cleaner (1.15) strips the laser's jitter and its higher-order modes.
+  t.frequency = 40 * math.max(c.mismatch, 0.0005) * p.freq * p.mode_cleaner
   -- T2300411 INS-2.2: scattered light, a low-frequency shelf that grows with power.
   local scatter_amp = 2e-4 * p.scatter * math.sqrt(o.arm_power / 1e5)
+  -- A delay line's spots sit side by side on its mirrors, and light scattered from one spot
+  -- into the path of another recombines with the beam: the more passes, the more of it
+  -- (Billing et al. 1979; one reason LIGO chose Fabry-Perot cavities).
+  if p.finesse <= 0 and p.passes > 1 then scatter_amp = scatter_amp * math.sqrt(p.passes) end
   t.scatter = scatter_amp * (20 / f) ^ 2
 
   -- The factory. env.ground[i] is ground displacement in game units at grid point i,
@@ -264,9 +312,10 @@ end
 -- The full curve: per-term arrays and the total strain index at each frequency.
 function N.curve(p, c)
   local o = N.optics(p, c)
-  local out = {freqs = N.FREQS, terms = {}, total = {}, optics = o}
+  local out = {freqs = N.FREQS, terms = {}, total = {}, optics = o, sql = {}}
   for _, k in ipairs(N.TERMS) do out.terms[k] = {} end
   for i, f in ipairs(N.FREQS) do
+    out.sql[i] = N.sql(f, p) / c.length
     local t = N.terms_at(f, p, c, o, i)
     local sum = 0
     for _, k in ipairs(N.TERMS) do
