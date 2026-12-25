@@ -10,7 +10,6 @@ return {
   size = 1,
   status = "working",
   recipe = {ingredients = {{"steel-plate", 5}, {"electronic-circuit", 10}}, time = 10},
-  placeholder = {icon = "pipe-to-ground", tint = {0.7, 0.9, 1.0}},
   -- Modelled in art/parts/frequency_reference.py: just render-parts frequency_reference.
   graphics = "graphics/parts/frequency-reference/",
   done = {

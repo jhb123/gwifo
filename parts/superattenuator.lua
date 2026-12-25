@@ -10,7 +10,6 @@ return {
   size = 2,
   status = "working",
   recipe = {ingredients = {{"steel-plate", 40}, {"iron-gear-wheel", 20}, {"electronic-circuit", 10}}, time = 10},
-  placeholder = {icon = "radar", tint = {0.75, 0.75, 0.9}},
   -- Modelled in art/parts/superattenuator.py: just render-parts superattenuator.
   graphics = "graphics/parts/superattenuator/",
   done = {

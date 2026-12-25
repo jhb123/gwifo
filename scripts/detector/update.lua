@@ -18,6 +18,8 @@ local PartsRuntime = require("scripts.parts_runtime")
 local PulsarTiming = require("scripts.pulsar_timing")
 local StatusPanel = require("scripts.gui.status_panel")
 local VacuumPanel = require("scripts.gui.vacuum_panel")
+local Stats = require("scripts.stats")
+local Observatory = require("scripts.gui.observatory")
 
 local DT = S.DT
 
@@ -61,6 +63,7 @@ local function update()
       Lamps.clear(v)
       Plot.clear(id)
       Env.remove_vertex(id)
+      Stats.clear("range", id)
       storage.vertices[id] = nil
     else
       local ev = evaluate(v)
@@ -109,8 +112,12 @@ local function update()
     TechRuntime.update(force, {best_range = best_range[force.index], best_lock = best_lock[force.index],
                                lisa_locked = PartsRuntime.lisa_locked(force)})
   end
+  -- The observatory's statistics (scripts/stats.lua), a second at a time.
+  Stats.sample_ranges(storage.vertices)
+  Stats.tick(game.tick)
   StatusPanel.refresh()
   VacuumPanel.refresh()
+  Observatory.refresh()
 end
 
 return update

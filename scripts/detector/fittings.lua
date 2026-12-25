@@ -3,7 +3,7 @@ The parts that let a detector use what its force has researched (parts/, shared/
 
 Research sets what a detector could do (shared/techtree.lua detector_params). The hardware
 built into it decides what it does: a finesse needs input test masses in the vertex chamber,
-squeezing needs a squeezer beside it, and so on. Without the part a parameter falls back to
+squeezing needs a squeezer in the laser, and so on. Without the part a parameter falls back to
 what the detector had before, and the status panel says which part is missing. A kilometre
 detector needs the whole initial LIGO configuration (2.2) before it can lock at all.
 
@@ -15,6 +15,7 @@ superattenuator (2.11), lower a parameter instead.
 local Detectors = require("shared.detectors")
 local S = require("scripts.detector.state")
 local Noise = require("scripts.noise")
+local LaserBay = require("scripts.detector.laser_bay")
 
 local F = {}
 
@@ -22,6 +23,12 @@ local count_item = S.count_item
 
 F.FREQUENCY_REFERENCE = "gw-frequency-reference"
 F.MODE_CLEANER = "gw-mode-cleaner"
+F.OUTPUT_MODE_CLEANER = "gw-output-mode-cleaner"
+F.PHOTODETECTOR = "gw-photodetector"
+F.INGAAS_PHOTODETECTOR = "gw-ingaas-photodetector"
+F.PHOTODETECTORS = {F.PHOTODETECTOR, F.INGAAS_PHOTODETECTOR}
+F.FILTER_CAVITY = "gw-filter-cavity"
+F.KM_FILTER_CAVITY = "gw-km-filter-cavity"
 F.SQUEEZER = "gw-squeezer"
 F.SEISMOMETER = "gw-seismometer"
 F.SUPERATTENUATOR = "gw-superattenuator"
@@ -49,11 +56,17 @@ F.REFERENCE_REACH = 3
 -- station's edge they may stand (Driggers, Harms & Adhikari 2012 placed a few to a dozen).
 F.SEISMOMETERS_PER_STATION = 4
 F.SEISMOMETER_REACH = 6
--- The filter cavity: a run of beam tube from the vertex chamber that ends in no station.
--- 15 tiles is 300 m, as at the LIGO sites in O4; 50 tiles is a kilometre (3.10).
-F.FILTER_CAVITY_TUBES = 15
-F.KM_FILTER_CAVITY_TUBES = 50
+-- The 300 m filter cavity of 2.27, as at the LIGO sites in O4, lets no more than 10 dB of
+-- squeezing through; the kilometre one of 3.10 lets more.
 F.SHORT_CAVITY_MAX_SQUEEZE_DB = 10
+-- The standard photodetector's quantum efficiency, above which `readout_eff` needs the high
+-- quantum efficiency InGaAs one (99 %, Vahlbruch et al. 2016 measured 15 dB with such
+-- photodiodes).
+F.STANDARD_QE = 0.9
+-- What heterodyne readout (1.11) keeps of the light, once the Schnupp asymmetry (1.12) has
+-- removed its separate modulation optics: a detector without an output mode cleaner falls
+-- back to it.
+F.HETERODYNE_READOUT_EFF = 0.6
 -- The ground motion a superattenuator over every test-mass chamber leaves, as 2.12's
 -- active platforms do (Braccini et al. 2005 measured more, but the game asks for parity).
 F.SUPERATTENUATOR_GROUND = 0.01
@@ -69,13 +82,12 @@ local function near(entity, name, margin)
 end
 
 ------------------------------------------------------------------------------
--- The laser, straight or through an input mode cleaner
+-- The laser
 ------------------------------------------------------------------------------
 
 --[[
 The lasers that shine down an arm: each touches the vertex chamber opposite the arm and in
-line with it, or touches an input mode cleaner that does. Returns a list of {laser, through}
-with through the mode cleaner, or nil. dirs: the arm directions to look along.
+line with it. Returns a list of {laser = entity}. dirs: the arm directions to look along.
 ]]
 function F.find_lasers(vertex, class, dirs)
   local surface = vertex.surface
@@ -84,27 +96,11 @@ function F.find_lasers(vertex, class, dirs)
   local area = {{vertex.position.x - reach, vertex.position.y - reach},
                 {vertex.position.x + reach, vertex.position.y + reach}}
   local lasers = surface.find_entities_filtered{name = class.laser, area = area}
-  local cleaners = surface.find_entities_filtered{name = F.MODE_CLEANER, area = area}
   local vhalf = class.reach - 0.5
   for _, d in ipairs(dirs) do
     for _, l in pairs(lasers) do
       if Detectors.shines_down(vertex.position, vhalf, l.position, l.tile_width / 2, d) then
         found[#found + 1] = {laser = l}
-      end
-    end
-    for _, mc in pairs(cleaners) do
-      local mhalf = mc.tile_width / 2
-      if Detectors.shines_down(vertex.position, vhalf, mc.position, mhalf, d) then
-        for _, l in pairs(lasers) do
-          -- The laser touches the mode cleaner's far side, on the arm's axis.
-          local lhalf = l.tile_width / 2
-          local along = (l.position.x - mc.position.x) * d.x + (l.position.y - mc.position.y) * d.y
-          local dx, dy = l.position.x - vertex.position.x, l.position.y - vertex.position.y
-          local across = math.abs(dx * d.y - dy * d.x)
-          if math.abs(along + mhalf + lhalf) < 0.1 and across < lhalf - 0.1 then
-            found[#found + 1] = {laser = l, through = mc}
-          end
-        end
       end
     end
   end
@@ -172,20 +168,6 @@ local function stations(vertex, arms)
   return list
 end
 
--- The longest run of beam tube from the vertex that ends in no station: a filter cavity.
-local function filter_cavity_tubes(vertex, class, arms, scan_arm)
-  local best = 0
-  local used = {}
-  for _, arm in ipairs(arms) do used[arm.dir] = true end
-  for i, d in ipairs(S.DIRS) do
-    if not used[i] then
-      local run = scan_arm(vertex, class, d)
-      if run and not run.end_station then best = math.max(best, run.tubes) end
-    end
-  end
-  return best
-end
-
 -- Whether a station has a superattenuator touching it.
 local function attenuated(station)
   return #near(station, F.SUPERATTENUATOR, 0.5) > 0
@@ -237,12 +219,12 @@ function F.apply(p, ev, ctx)
   end
 
   -- The laser's frequency is held to a reference cavity beside it (1.14), and its light
-  -- passes an input mode cleaner on the way to the vertex (1.15).
-  local referenced, cleaned = false, false
+  -- passes the input mode cleaner in the vertex chamber (1.15).
+  local referenced = false
   for _, l in ipairs(ctx.lasers or {}) do
     if #near(l.laser, F.FREQUENCY_REFERENCE, F.REFERENCE_REACH) > 0 then referenced = true end
-    if l.through then cleaned = true end
   end
+  local cleaned = count_item(vertex, F.MODE_CLEANER) > 0
   if p.freq < 1 and not referenced then
     p.freq = 1
     missing("frequency-reference")
@@ -252,22 +234,42 @@ function F.apply(p, ev, ctx)
     missing("mode-cleaner")
   end
 
-  -- The squeezer stands beside the vertex chamber (2.26), and a filter cavity rotates its
-  -- squeezing with frequency (2.27); 12 dB needs a kilometre one (3.10).
+  -- DC readout (2.24) and balanced homodyne readout (2.32) read the light that the output
+  -- mode cleaner passes; without one the detector reads out heterodyne, as before 2.24.
+  if p.readout ~= "rf" and count_item(vertex, F.OUTPUT_MODE_CLEANER) < 1 then
+    p.readout = "rf"
+    p.readout_eff = math.min(p.readout_eff, F.HETERODYNE_READOUT_EFF)
+    missing("output-mode-cleaner")
+  end
+  -- A readout that keeps more than the standard photodetector turns into signal needs the
+  -- high quantum efficiency InGaAs one (2.24).
+  if p.readout_eff > F.STANDARD_QE and count_item(vertex, F.INGAAS_PHOTODETECTOR) < 1 then
+    p.readout_eff = F.STANDARD_QE
+    missing("ingaas-photodetector")
+  end
+
+  -- The squeezer goes in the laser, whose light pumps it (2.26), and a filter cavity in the
+  -- vertex chamber rotates its squeezing with frequency (2.27); more than 10 dB needs the
+  -- kilometre one (3.10).
   if p.squeeze_db > 0 then
-    if #near(vertex, F.SQUEEZER, 1) == 0 then
+    local squeezed = false
+    for _, l in ipairs(ctx.lasers or {}) do
+      if LaserBay.count(l.laser, F.SQUEEZER) > 0 then squeezed = true end
+    end
+    if not squeezed then
       p.squeeze_db, p.squeeze_fd = 0, false
       missing("squeezer")
     else
-      local tubes = filter_cavity_tubes(vertex, class, arms, ctx.scan_arm)
-      ev.filter_cavity = tubes
-      if p.squeeze_fd and tubes < F.FILTER_CAVITY_TUBES then
+      local km = count_item(vertex, F.KM_FILTER_CAVITY) > 0
+      local any = km or count_item(vertex, F.FILTER_CAVITY) > 0
+      ev.filter_cavity = km and "km" or (any and "short" or nil)
+      if p.squeeze_fd and not any then
         p.squeeze_fd = false
-        missing("filter-cavity", F.FILTER_CAVITY_TUBES)
+        missing("filter-cavity")
       end
-      if p.squeeze_db > F.SHORT_CAVITY_MAX_SQUEEZE_DB and tubes < F.KM_FILTER_CAVITY_TUBES then
+      if p.squeeze_db > F.SHORT_CAVITY_MAX_SQUEEZE_DB and not km then
         p.squeeze_db = F.SHORT_CAVITY_MAX_SQUEEZE_DB
-        missing("km-filter-cavity", F.KM_FILTER_CAVITY_TUBES)
+        missing("km-filter-cavity")
       end
     end
   end

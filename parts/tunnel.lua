@@ -15,9 +15,9 @@ return {
   status = "working",
   stack_size = 100,
   recipe = {ingredients = {{"explosives", 1}, {"concrete", 2}}, time = 2, extra = {{"stone", 5}}},
-  placeholder = {icon = "refined-concrete", tint = {0.6, 0.55, 0.5}},
   map_color = {0.32, 0.29, 0.26},
-  -- Its icon is modelled in art/parts/tunnel.py: just render-parts tunnel.
+  -- Its icon is modelled in art/parts/tunnel.py (just render-parts tunnel), and its floor drawn by
+  -- art/parts/tunnel_floor.py.
   graphics = "graphics/parts/tunnel/",
   done = {
     "Make it a tile the player digs, which yields stone. Detector parts inside see lower `ground` and factory vibration, and the tunnel needs drainage pumps.",

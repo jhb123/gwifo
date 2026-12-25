@@ -1,5 +1,6 @@
--- Entities. The beam tubes, the chambers, the pumps and the prototype's parts use sprites
--- rendered in Blender (art/ham-chamber); the rest are placeholders, base-game sprites tinted and rescaled.
+-- Entities, with sprites rendered in Blender: the beam tubes, the chambers, the pumps and the
+-- prototype's parts in art/ham-chamber, the lasers in art/laser, and the data recorder in
+-- art/parts. Each is built on a base-game prototype, whose sprites it replaces.
 
 local sprite_data = require("prototypes.sprite_data")
 sprite_data["pump-chamber"] = require("prototypes.pump_sprite_data")
@@ -31,23 +32,6 @@ local function rendered(d)
     if d[kind] then table.insert(layers, layer(d[kind], kind)) end
   end
   return {layers = layers}
-end
-
--- Walk a sprite definition and tint (and optionally rescale) every layer.
-local function restyle(sprite, tint, scale_by)
-  if type(sprite) ~= "table" then return end
-  if sprite.filename or sprite.filenames or sprite.stripes then
-    if tint and not sprite.draw_as_shadow then sprite.tint = tint end
-    if scale_by then
-      sprite.scale = (sprite.scale or 1) * scale_by
-      if sprite.shift then
-        sprite.shift = {sprite.shift[1] * scale_by, sprite.shift[2] * scale_by}
-      end
-    end
-  end
-  for _, v in pairs(sprite) do
-    if type(v) == "table" then restyle(v, tint, scale_by) end
-  end
 end
 
 local function copy_of(type_name, name)
@@ -110,7 +94,8 @@ tube.pictures.vertical_window_background = empty
 -- Laser and vacuum pump: electric consumers. Script reads their buffered energy
 -- to tell whether they are powered.
 ------------------------------------------------------------------------------
-local function consumer(name, tint, usage)
+-- Its picture is set by the caller from its rendered sprite: the base prototype's is dropped.
+local function consumer(name, usage)
   local e = copy_of("electric-energy-interface", "electric-energy-interface")
   e.name = name
   e.icons = data.raw.item[name].icons
@@ -129,20 +114,35 @@ local function consumer(name, tint, usage)
     buffer_capacity = kw .. "kJ",          -- one second of running
     input_flow_limit = (kw * 2) .. "kW"    -- refills faster than it drains
   }
-  restyle(e.picture, tint)
-  restyle(e.pictures, tint)
-  restyle(e.animation, tint)
-  restyle(e.animations, tint)
+  e.picture, e.pictures, e.animation, e.animations = nil, nil, nil, nil
   return e
 end
 
 -- The laser is 2x2, the size of the Mephisto art (art/laser/laser.py). The 3x3 era 3
 -- laser is rendered too, for when that era has its own laser.
-local laser = consumer("gw-laser", {1.0, 0.35, 0.3}, "500kW")
+local laser = consumer("gw-laser", "500kW")
 laser.light = {intensity = 0.6, size = 6, color = {1, 0.2, 0.2}}
-if sprite_data.laser.mephisto then
-  laser.picture = rendered(sprite_data.laser.mephisto)
-end
+laser.picture = rendered(assert(sprite_data.laser.mephisto, "the Mephisto laser is not rendered: just render-lasers"))
+-- The laser's bay (scripts/detector/laser_bay.lua): a hidden chest at the laser that holds
+-- what goes in it, such as the squeezer. Clicking the laser opens it.
+local laser_bay = copy_of("container", "steel-chest")
+laser_bay.name = "gw-laser-bay"
+laser_bay.icons = laser.icons
+laser_bay.icon = nil
+laser_bay.localised_name = {"entity-name.gw-laser"}
+laser_bay.flags = {"not-on-map", "placeable-off-grid", "not-blueprintable", "not-deconstructable",
+                   "not-upgradable", "no-copy-paste", "hide-alt-info"}
+laser_bay.hidden = true
+laser_bay.selectable_in_game = false
+laser_bay.minable = nil
+laser_bay.collision_mask = {layers = {}}
+laser_bay.collision_box = {{-0.4, -0.4}, {0.4, 0.4}}
+laser_bay.selection_box = {{-0.5, -0.5}, {0.5, 0.5}}
+laser_bay.inventory_size = 2
+laser_bay.picture = empty
+laser_bay.circuit_connector = nil
+laser_bay.circuit_wire_max_distance = 0
+
 -- The era 3 laser as a plain sprite, so that /gw-gallery can show it.
 local laser_art = {}
 for _, kind in pairs({"amplified"}) do
@@ -164,13 +164,6 @@ end
 -- Pump physics is in scripts/vacuum.lua.
 ------------------------------------------------------------------------------
 local Vac = require("scripts.vacuum")
-local PUMP_TINTS = {
-  ["gw-pump-turbo"] = {0.45, 0.6, 1.0},
-  ["gw-pump-ion"] = {0.95, 0.5, 0.25},
-  ["gw-pump-cryo"] = {0.6, 0.95, 1.0},
-  ["gw-pump-tsp"] = {0.75, 0.75, 0.8},
-  ["gw-pump-neg"] = {0.55, 1.0, 0.55},
-}
 local PUMP_UPGRADE = {
   ["gw-pump-turbo"] = "gw-pump-ion", ["gw-pump-ion"] = "gw-pump-tsp", ["gw-pump-tsp"] = "gw-pump-neg",
 }
@@ -178,7 +171,7 @@ local pumps = {}
 for _, name in ipairs(Vac.PUMP_ORDER) do
   local def = Vac.PUMPS[name]
   local peak = math.max(def.kw, def.regen_kw or 0)
-  local e = consumer(name, PUMP_TINTS[name], def.kw .. "kW")
+  local e = consumer(name, def.kw .. "kW")
   e.energy_source.buffer_capacity = peak .. "kJ"
   e.energy_source.input_flow_limit = (2 * peak) .. "kW"
   e.collision_box = {{-1.35, -0.85}, {1.35, 0.85}}
@@ -188,16 +181,9 @@ for _, name in ipairs(Vac.PUMP_ORDER) do
   table.insert(e.flags, "get-by-unit-number")
   e.next_upgrade = PUMP_UPGRADE[name]
   e.max_health = 400
-  local art = sprite_data["pump-chamber"] and sprite_data["pump-chamber"][name]
-  if art then
-    e.pictures = {north = rendered(art.vertical), east = rendered(art.horizontal),
-                  south = rendered(art.vertical), west = rendered(art.horizontal)}
-  else
-    local pic = table.deepcopy(e.picture)
-    restyle(pic, nil, 1.4)
-    e.pictures = {north = pic, east = pic, south = pic, west = pic}
-  end
-  e.picture = nil
+  local art = assert(sprite_data["pump-chamber"][name], name .. " is not rendered: just render-pumps")
+  e.pictures = {north = rendered(art.vertical), east = rendered(art.horizontal),
+                south = rendered(art.vertical), west = rendered(art.horizontal)}
   pumps[#pumps + 1] = e
 end
 
@@ -205,7 +191,7 @@ end
 -- Chambers: 3x3 containers. Their contents (isolation stacks, optics) are what
 -- the script checks for.
 ------------------------------------------------------------------------------
-local function chamber(name, tint, slots, size, art)
+local function chamber(name, slots, size, art)
   local e = copy_of("container", "steel-chest")
   e.name = name
   e.icons = data.raw.item[name].icons
@@ -218,18 +204,17 @@ local function chamber(name, tint, slots, size, art)
   e.collision_box = {{-h + 0.15, -h + 0.15}, {h - 0.15, h - 0.15}}
   e.selection_box = {{-h, -h}, {h, h}}
   e.icon_draw_specification = {scale = size * 0.6}
-  if art then
-    e.picture = rendered(art)
-  else
-    restyle(e.picture, tint, size)
-  end
+  e.picture = rendered(assert(art, name .. " is not rendered"))
   return e
 end
 
 -- 5x5: the size the art is rendered for (CHAMBER_SIZE in art/ham-chamber/ham_chamber.py).
-local vertex = chamber("gw-vertex-chamber", nil, 8, 5, sprite_data["vertex-chamber"])
-local end_station = chamber("gw-end-station", nil, 6, 5, sprite_data["end-station"])
-local recorder = chamber("gw-data-recorder", {0.8, 0.6, 1.0}, 16, 1)
+-- 12 slots: the isolation stacks, the beamsplitter, the photodetector, the input test masses,
+-- the recycling mirrors, the mode cleaners and the filter cavity.
+local vertex = chamber("gw-vertex-chamber", 12, 5, sprite_data["vertex-chamber"])
+local end_station = chamber("gw-end-station", 6, 5, sprite_data["end-station"])
+-- The data recorder's model is in art/parts/data_recorder.py: just render-parts data_recorder.
+local recorder = chamber("gw-data-recorder", 16, 1, require("prototypes.part_sprites.data_recorder"))
 
 ------------------------------------------------------------------------------
 -- Prototype detector: 1x1 parts, a bench-top version of the above.
@@ -253,21 +238,20 @@ do
   t.pictures.vertical_window_background = empty
   bench[#bench + 1] = t
 
-  bench[#bench + 1] = chamber("gw-prototype-vertex-chamber", nil, 8, 1, bench_data["vertex-chamber"])
-  bench[#bench + 1] = chamber("gw-prototype-end-chamber", nil, 6, 1, bench_data["end-chamber"])
-  bench[#bench + 1] = chamber("gw-prototype-data-box", nil, 8, 1, bench_data["data-box"])
+  bench[#bench + 1] = chamber("gw-prototype-vertex-chamber", 8, 1, bench_data["vertex-chamber"])
+  bench[#bench + 1] = chamber("gw-prototype-end-chamber", 6, 1, bench_data["end-chamber"])
+  bench[#bench + 1] = chamber("gw-prototype-data-box", 8, 1, bench_data["data-box"])
 
   -- Electric parts, 1x1. An argon-ion laser turns a fraction of a percent of its input
   -- into light, so 0.5 W needs tens of kilowatts; the script lowers its draw once the
   -- Nd:YAG laser (1.17) is researched (scripts/detector/fittings.lua).
   local function small(name, usage)
-    local e = consumer(name, nil, usage)
+    local e = consumer(name, usage)
     e.collision_box = {{-0.35, -0.35}, {0.35, 0.35}}
     e.selection_box = {{-0.5, -0.5}, {0.5, 0.5}}
     e.max_health = 100
     table.insert(e.flags, "get-by-unit-number")
     e.picture = rendered(bench_data[(name:gsub("^gw%-prototype%-", ""))])
-    e.pictures, e.animation, e.animations = nil, nil, nil
     bench[#bench + 1] = e
     return e
   end
@@ -293,7 +277,7 @@ for _, colour in pairs({"green", "red", "off"}) do
 end
 table.insert(lamps, {type = "mod-data", name = "gw-lamp-offsets", data = lamp_offsets})
 
-data:extend({tube, laser, vertex, end_station, recorder})
+data:extend({tube, laser, laser_bay, vertex, end_station, recorder})
 data:extend(pumps)
 data:extend(bench)
 data:extend(lamps)

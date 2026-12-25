@@ -115,10 +115,10 @@ Each part sets one or more terms of the noise curve, so that upgrading a part sh
 - **What holds a prototype back.** A prototype shares its upgrades with the kilometre detector, but its parts limit what they can do: small mirrors, a tube that cannot be baked, three isolation stages, and a table-top laser. Its range stays below 6 Mpc whatever the player researches.
 - **Laser.** The laser must touch the main or vertex chamber on the side opposite an arm, in line with the beam, because its light goes through the beam splitter and straight down that arm. The data box can stand up to 3 tiles away.
 - **Detector types.** A detector built at the surface at room temperature follows the LIGO line. A detector built in tunnels with cryostats and Type-A towers is KAGRA-type. Both count towards the network.
-- **Upgrades in place.** From era 2, new hardware goes into existing facilities. For example, a filter cavity is a second, shorter beam tube of 15 tiles beside the vertex.
+- **Upgrades in place.** From era 2, new hardware goes into existing facilities. For example, the output mode cleaner, the filter cavity, and the InGaAs photodetector go into the vertex chamber, and the squeezer into the laser's bay.
 - **Data box.** Each era has its own data box. The era 1 box resembles a laboratory signal analyser.
 
-**Status.** `shared/detectors.lua` describes two classes of detector. The prototype has 1 by 1 parts of its own, including its data box, and locks with two perpendicular arms of at least 3 tubes. For the kilometre detector, the PoC has `gw-beam-tube`, pump chambers, `gw-laser`, `gw-vertex-chamber`, `gw-end-station`, and `gw-data-recorder`, which the player places, and `gw-seismic-isolation-stack`, `gw-beam-splitter`, `gw-test-mass`, and `gw-photodetector`, which go inside the chambers. It locks when it has two perpendicular arms of at least 8 tubes, its vacuum is below 1e-6 Torr, and its vertex chamber holds two input test masses and a power-recycling mirror. Research sets what a detector could do, and the parts built into it decide what it does: the recycling mirrors, the frequency reference, the input mode cleaner, the squeezer and its filter cavity, and seismometers each let a parameter take effect, and the status panel lists the ones missing (`scripts/detector/fittings.lua`).
+**Status.** `shared/detectors.lua` describes two classes of detector. The prototype has 1 by 1 parts of its own, including its data box, and locks with two perpendicular arms of at least 3 tubes. For the kilometre detector, the PoC has `gw-beam-tube`, pump chambers, `gw-laser`, `gw-vertex-chamber`, `gw-end-station`, and `gw-data-recorder`, which the player places, and `gw-seismic-isolation-stack`, `gw-beam-splitter`, `gw-test-mass`, and `gw-photodetector`, which go inside the chambers. Clicking a laser opens its bay, which holds the squeezer. It locks when it has two perpendicular arms of at least 8 tubes, its vacuum is below 1e-6 Torr, and its vertex chamber holds two input test masses and a power-recycling mirror. Research sets what a detector could do, and the parts built into it decide what it does: the recycling mirrors, the frequency reference, the input and output mode cleaners, the InGaAs photodetector, the squeezer and its filter cavity, and geophones each let a parameter take effect, and the status panel lists the ones missing (`scripts/detector/fittings.lua`).
 
 **Open questions.**
 - Scale of components.
@@ -135,7 +135,7 @@ The noise curve is the sum of terms from 5 Hz to 5 kHz, each tied to hardware th
 | --- | --- |
 | Quantum shot noise and radiation pressure | Laser power, readout, squeezing, and test-mass mass |
 | Seismic | Isolation stages, active or passive platforms, and siting underground |
-| Newtonian | Ground motion near the test masses, and seismometer arrays that subtract it |
+| Newtonian | Ground motion near the test masses, and geophone arrays that subtract it |
 | Suspension and coating thermal | Materials, mass, beam size, and temperature |
 | Residual gas | The vacuum along each arm |
 | Laser frequency | Frequency stabilisation and arm-length matching |

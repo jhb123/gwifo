@@ -69,7 +69,7 @@ local TESTS = {
       local why = {}
       for _, c in pairs(find("gw-cryocooler")) do
         local pipes = {}
-        for _, e in pairs(game.surfaces[1].find_entities_filtered{name = "infinity-pipe", area = {{c.position.x - 1.6, c.position.y - 1.6}, {c.position.x + 1.6, c.position.y + 1.6}}}) do
+        for _, e in pairs(game.surfaces[1].find_entities_filtered{name = "pipe", area = {{c.position.x - 1.6, c.position.y - 1.6}, {c.position.x + 1.6, c.position.y + 1.6}}}) do
           local f = e.get_fluid(1)
           pipes[#pipes + 1] = f and (f.name .. ":" .. f.amount) or "empty"
         end

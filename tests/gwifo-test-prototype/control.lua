@@ -144,9 +144,6 @@ local TESTS = {
     if status("laser").locked then return fail("locked with the laser a tile away") end
     storage.laser.teleport({899.5, 0.5})
     if status("km").locked then return fail("locked with the laser beside an arm") end
-    -- The north side is where the demo runs its filter cavity and squeezer: clear them.
-    for _, e in pairs(game.surfaces[1].find_entities_filtered{area = {{1196, -60}, {1205, -2.1}},
-        name = {"gw-beam-tube", "gw-squeezer"}}) do e.destroy() end
     if not storage.km_laser.teleport({1200, -3}) then return fail("could not move the laser") end
   end,
   [5000] = function()

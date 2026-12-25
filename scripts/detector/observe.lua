@@ -11,6 +11,7 @@ local Strain = require("shared.strain_data")
 local Network = require("shared.network")
 local TechRuntime = require("scripts.tech_runtime")
 local S = require("scripts.detector.state")
+local Stats = require("scripts.stats")
 
 local O = {}
 
@@ -41,7 +42,9 @@ local function source_name(key) return {"gw.source-" .. key} end
 
 local function record(ev, name, amount)
   if ev.recorder and ev.recorder.valid then
-    return ev.recorder.insert{name = name, count = amount}
+    local inserted = ev.recorder.insert{name = name, count = amount}
+    Stats.add(ev.recorder.force.index, "strain", name, inserted)
+    return inserted
   end
   return 0
 end
@@ -167,6 +170,7 @@ function O.detect(force, observing, signal, source)
   if not best then return false end
   local index = force.index
   storage.detections_by_force[index] = (storage.detections_by_force[index] or 0) + 1
+  Stats.add(index, "detections", source, 1)
 
   local combined = Network.combined_snr(snrs)
   local text = {"gw.heard-by-one", string.format("%.1f", best_snr)}

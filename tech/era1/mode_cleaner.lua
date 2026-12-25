@@ -20,5 +20,6 @@ return {
   rewards = {{type = "character-mining-speed", modifier = 0.2}},
   done = {
     "Make the mode cleaner (parts/mode_cleaner.lua), a chamber between the laser and the vertex, what lowers the laser noise.",
+    "Make the input mode cleaner a component in the vertex chamber.",
   },
 }

@@ -15,6 +15,10 @@ local Demos = require("scripts.demos")
 local Envelope = require("scripts.detector.envelope")
 local StatusPanel = require("scripts.gui.status_panel")
 local VacuumPanel = require("scripts.gui.vacuum_panel")
+local Stats = require("scripts.stats")
+local Observatory = require("scripts.gui.observatory")
+local Fittings = require("scripts.detector.fittings")
+local LaserBay = require("scripts.detector.laser_bay")
 local TechRuntime = require("scripts.tech_runtime")
 local Sequence = require("scripts.sequence")
 local PartsRuntime = require("scripts.parts_runtime")
@@ -121,6 +125,38 @@ remote.add_interface("gwifo", {
     end
     return {vertices = out, detections = storage.detections,
             coincidences = storage.coincidences_by_force or {}, env = Env.stats()}
+  end,
+  -- Take an item out of the bay of each laser that shines into a vertex, for tests: returns
+  -- how many were taken.
+  laser_bay_take = function(unit, name)
+    local v = storage.vertices[unit]
+    if not (v and v.entity.valid) then return 0 end
+    local taken = 0
+    for _, l in ipairs(Fittings.find_lasers(v.entity, S.class_of(v), S.DIRS)) do
+      local bay = LaserBay.bay(l.laser)
+      if bay then taken = taken + bay.remove_item{name = name, count = 100} end
+    end
+    return taken
+  end,
+  -- The observatory's statistics for a force, for tests: each kind's series with its total
+  -- (a flow) or its latest one-minute reading (a gauge), and how many segments of data the
+  -- graph of each kind draws at the 10-minute scale.
+  observatory_stats = function(force_index)
+    local out = {}
+    for kind, how in pairs(Stats.KINDS) do
+      local list = {}
+      for name, s in pairs(Stats.list(force_index, kind)) do
+        if how == "flow" then
+          list[tostring(name)] = s.total
+        else
+          local values = Stats.values(s, 1)
+          list[tostring(name)] = values[#values] or 0
+        end
+      end
+      local _, segments = Observatory.draw_graph(10000 + force_index, force_index, {tab = kind, scale = 2, hidden = {}})
+      out[kind] = {series = list, segments = segments}
+    end
+    return out
   end,
   -- The vacuum along a vertex's envelope, for tests: the profile, and each pump
   -- chamber's local total pressure and state.

@@ -14,7 +14,6 @@ return {
   size = 3,
   status = "working",
   recipe = {ingredients = {{"steel-plate", 30}, {"pipe", 10}, {"advanced-circuit", 5}}, time = 10},
-  placeholder = {icon = "storage-tank", tint = {0.7, 0.85, 1.0}},
   -- Modelled in art/parts/cryostat.py: just render-parts cryostat.
   graphics = "graphics/parts/cryostat/",
   done = {

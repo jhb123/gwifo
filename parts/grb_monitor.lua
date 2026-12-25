@@ -12,7 +12,6 @@ return {
   -- A rocket silo launches it as soon as it is loaded, as it does a satellite, and
   -- scripts/parts_runtime.lua marks the force's monitor as in orbit.
   send_to_orbit_mode = "automated",
-  placeholder = {icon = "satellite", tint = {1.0, 0.75, 0.4}},
   -- Its icon is modelled in art/parts/grb_monitor.py: just render-parts grb_monitor.
   graphics = "graphics/parts/grb-monitor/",
   done = {

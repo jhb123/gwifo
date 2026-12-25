@@ -1,7 +1,7 @@
 """
 Procedural Blender model of the squeezed-light source, gw-squeezer (parts/squeezer.lua): an
 optical table under a clear cover, where a crystal turns green light into squeezed light.
-It stands on two tiles by two.
+It goes in the laser's bay, so it has only an icon.
 
 Run through just render-parts squeezer (art/parts/_kit.py describes the views).
 """
@@ -14,6 +14,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _kit import *  # noqa: E402,F401,F403  (H, M, TX, TY, run, and the shapes of art/icons/kit.py)
 
 GLASS = H.material("cover", (0.3, 0.5, 0.9), roughness=0.05, alpha=0.4)
+
+
+ICON_ONLY = True
 
 
 def build():

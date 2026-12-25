@@ -167,7 +167,7 @@ local function environment_test(t)
   if storage.train and storage.train.valid then storage.train.speed = 0.4 end -- 24 m/s
   if t - storage.env_tick < STEP then return end
   storage.env_tick = t
-  local s, v = status()
+  local s, v, id = status()
   log(string.format("GWTEST env step %d: range %.4g Mpc, env_seismic %.3g env_newtonian %.3g scatter %.3g, v_rms %.3g m/s, loudest %s, locked %s",
     storage.env_step, v.range or 0, v.env_seismic or 0, v.env_newtonian or 0, v.scatter or 0, v.v_rms or 0,
     tostring(v.top), tostring(v.locked)))
@@ -261,12 +261,11 @@ local function environment_test(t)
       if storage.vent_tries > 8 then return fail("the arm did not pump down again after venting") end
       return -- try again next step
     end
-    -- The parts: take the squeezer away, and the detector should lose its squeezing and
-    -- say so (scripts/detector/fittings.lua).
+    -- The parts: take the squeezer out of the laser's bay, and the detector should lose its
+    -- squeezing and say so (scripts/detector/fittings.lua, scripts/detector/laser_bay.lua).
     storage.squeezed_range = v.range
-    local squeezer = game.surfaces[1].find_entities_filtered{name = "gw-squeezer", limit = 1}[1]
-    if not squeezer then return fail("the demo has no squeezer") end
-    squeezer.destroy{raise_destroy = true}
+    local taken = remote.call("gwifo", "laser_bay_take", id, "gw-squeezer")
+    if taken < 1 then return fail("the demo's laser has no squeezer in its bay") end
     storage.env_tick = t - STEP + 70
   elseif storage.env_step == 8 then
     local missing = false
@@ -404,8 +403,7 @@ script.on_event(defines.events.on_tick, function(e)
     end
     if not ((pinfo.speed.n2 or 0) > 0 and (pinfo.speed.h2 or 0) > 0) then return fail("pump panel shows no pump speed") end
     if not (pinfo.pump_in or pinfo.pump_out) then return fail("pump panel finds no neighbouring pumps") end
-    -- The demo's arm tubes, not the loose ones from the kink test, nor the filter cavity
-    -- that runs north from the vertex and holds no vacuum of its own.
+    -- The demo's arm tubes, not the loose ones from the kink test.
     local tubes = game.surfaces[1].find_entities_filtered{name = "gw-beam-tube",
       area = {{storage.vx0 - 5, storage.vy0 - 2}, {storage.vx0 + ARM_TUBES + 10, storage.vy0 + ARM_TUBES + 10}}}
     local high, sealed = 0, 0
@@ -482,6 +480,29 @@ script.on_event(defines.events.on_tick, function(e)
     for _, name in ipairs(EXPECT_NOT_DONE) do
       if force.technologies[name].researched then return fail(name .. " completed too early") end
     end
+    -- The observatory's statistics (scripts/stats.lua) counted the strain data and the
+    -- detections, read the detector's range, and draw a graph of each.
+    local obs = remote.call("gwifo", "observatory_stats", force.index)
+    local strain_total, det_total = 0, 0
+    for _, n in pairs(obs.strain.series) do strain_total = strain_total + n end
+    for _, n in pairs(obs.detections.series) do det_total = det_total + n end
+    if strain_total < 1 then return fail("the observatory statistics counted no strain data") end
+    if det_total ~= s.detections then
+      return fail(string.format("the observatory statistics counted %d detections of %d", det_total, s.detections))
+    end
+    local range_now = obs.range.series[tostring(id)] or 0
+    if math.abs(range_now - v.range) > 0.05 * v.range then
+      return fail(string.format("the observatory statistics read a range of %.4g Mpc, not %.4g", range_now, v.range))
+    end
+    -- Strain data and range come every few seconds, so each draws a line over the last ten
+    -- minutes; detections may be too few to join up.
+    for _, kind in ipairs({"strain", "range"}) do
+      if obs[kind].segments < 10 then
+        return fail("the observatory graph of " .. kind .. " drew only " .. obs[kind].segments .. " segments")
+      end
+    end
+    log(string.format("GWTEST observatory statistics: %d strain data, %d detections, range %.4g Mpc; graphs of %d, %d and %d segments",
+      strain_total, det_total, range_now, obs.strain.segments, obs.detections.segments, obs.range.segments))
     local plot = remote.call("gwifo", "draw_plot", id)
     if not (plot and plot.objects > 50) then return fail("noise plot did not draw") end
     log(string.format("GWTEST plot: %d render objects on surface %d", plot.objects, plot.surface_index))

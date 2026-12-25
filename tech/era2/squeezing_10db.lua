@@ -16,6 +16,11 @@ return {
   packs = 4,
   data = "cosmological",
   data_per_unit = 2,
-  detector = {squeeze_db = 10},
+  -- Readout loss undoes squeezing (scripts/noise.lua), so 10 dB at the output needs a
+  -- low-loss readout, which the InGaAs photodetector makes possible.
+  detector = {squeeze_db = 10, readout_eff = 0.98},
+  done = {
+    "Count readout loss against squeezing, and raise `readout_eff` to 0.98, which needs the high quantum efficiency InGaAs photodetector.",
+  },
   rewards = {{type = "laboratory-speed", modifier = 0.3}},
 }

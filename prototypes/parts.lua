@@ -1,11 +1,11 @@
 -- Prototypes for the parts in parts/ (shared/parts.lua): an item and a recipe for each, and an
 -- entity for each part that is placed in the world.
 --
--- A part without art of its own borrows a base-game sprite, tinted, and a placeholder
--- building is a chest scaled to its size, so that each part can be built, seen and picked up
--- before it does anything. A part whose art is rendered (art/parts/, just render-parts) sets
--- its `graphics` to the folder that holds its icon.png and sprites, and its sprite sizes are
--- in prototypes/part_sprites/<file>.lua, named after its file in parts/.
+-- Every part's art is rendered (art/parts/, just render-parts): its `graphics` names the folder
+-- that holds its icon.png and sprites, and its sprite sizes are in
+-- prototypes/part_sprites/<file>.lua, named after its file in parts/. A beam tube's sprites
+-- there are its 16 tube variants; a tile's floor is graphics/parts/<name>/floor.png
+-- (art/parts/tunnel_floor.py).
 
 local Parts = require("shared.parts")
 
@@ -13,13 +13,9 @@ data:extend({
   {type = "item-subgroup", name = "gw-parts", group = "gwifo", order = "b"},
 })
 
-local function base_icon(name, tint)
-  return {{icon = "__base__/graphics/icons/" .. name .. ".png", icon_size = 64, tint = tint}}
-end
-
 local function icons_of(part)
-  if part.graphics then return {{icon = "__gwifo__/" .. part.graphics .. "icon.png", icon_size = 64}} end
-  return base_icon(part.placeholder.icon, part.placeholder.tint)
+  assert(part.graphics, part.name .. " has no art: model it in art/parts/ (parts/README.md)")
+  return {{icon = "__gwifo__/" .. part.graphics .. "icon.png", icon_size = 64}}
 end
 
 -- One layer of a rendered sprite. kind is nil for the picture, or "shadow" or "glow".
@@ -33,11 +29,21 @@ local function layer(l, kind)
   }
 end
 
--- The rendered sprite sizes of a part with art, or nil. A beam tube keeps its detector's
--- tube sprites, and a tile is drawn as concrete, so only their icons are rendered.
+-- The rendered sprite sizes of a placed part.
 local function sprites_of(part)
-  if not part.graphics or part.kind == "tube" or part.kind == "tile" then return nil end
-  return require("prototypes.part_sprites." .. part.module:gsub("^parts%.", ""))
+  local file = part.module:gsub("^parts%.", "")
+  local ok, d = pcall(require, "prototypes.part_sprites." .. file)
+  assert(ok, part.name .. " has no sprites: run just render-parts " .. file)
+  return d
+end
+
+-- A rendered sprite of several layers: the part, its shadow, and anything that glows.
+local function rendered(d)
+  local layers = {layer(d.main)}
+  for _, kind in pairs({"shadow", "glow"}) do
+    if d[kind] then layers[#layers + 1] = layer(d[kind], kind) end
+  end
+  return {layers = layers}
 end
 
 -- A still picture of a rendered part: the part, its shadow, and anything that glows.
@@ -54,21 +60,6 @@ local function description(part, kind)
   return {"", own, "\n", {"gw-part.placeholder"}}
 end
 
--- Tint and scale every layer of a sprite definition.
-local function restyle(sprite, tint, scale_by)
-  if type(sprite) ~= "table" then return end
-  if sprite.filename or sprite.filenames or sprite.stripes then
-    if tint and not sprite.draw_as_shadow then sprite.tint = tint end
-    if scale_by then
-      sprite.scale = (sprite.scale or 1) * scale_by
-      if sprite.shift then sprite.shift = {sprite.shift[1] * scale_by, sprite.shift[2] * scale_by} end
-    end
-  end
-  for _, v in pairs(sprite) do
-    if type(v) == "table" then restyle(v, tint, scale_by) end
-  end
-end
-
 local function boxes(e, size)
   local h = size / 2
   e.collision_box = {{-h + 0.15, -h + 0.15}, {h - 0.15, h - 0.15}}
@@ -81,8 +72,8 @@ local function strip(e)
   e.icon = nil
 end
 
--- A building that does nothing yet: a chest of the part's size.
-local function placeholder_building(part)
+-- A building that holds nothing and runs nothing, made from a chest of the part's size.
+local function building(part)
   local e = table.deepcopy(data.raw.container["steel-chest"])
   strip(e)
   e.name = part.name
@@ -92,12 +83,7 @@ local function placeholder_building(part)
   e.inventory_size = 1
   e.max_health = 200 * part.size
   boxes(e, part.size)
-  local d = sprites_of(part)
-  if d then
-    e.picture = picture_of(d)
-  else
-    restyle(e.picture, part.placeholder.tint, part.size)
-  end
+  e.picture = picture_of(sprites_of(part))
   return e
 end
 
@@ -116,15 +102,11 @@ local function machine(part)
   e.crafting_speed = 1
   e.module_slots = 0
   e.allowed_effects = nil
+  -- The rendered machine stands still; its glowing parts light up while it works.
   local d = sprites_of(part)
-  if d then
-    -- The rendered machine stands still; its glowing parts light up while it works.
-    e.graphics_set = {animation = {layers = {layer(d.main), layer(d.shadow, "shadow")}}}
-    if d.glow then
-      e.graphics_set.working_visualisations = {{fadeout = true, animation = layer(d.glow, "glow")}}
-    end
-  else
-    restyle(e.graphics_set, part.placeholder.tint)
+  e.graphics_set = {animation = {layers = {layer(d.main), layer(d.shadow, "shadow")}}}
+  if d.glow then
+    e.graphics_set.working_visualisations = {{fadeout = true, animation = layer(d.glow, "glow")}}
   end
   return {
     e,
@@ -145,8 +127,10 @@ local function beam_tube(part)
   e.icons = icons_of(part)
   e.localised_description = description(part, "entity")
   e.minable = {mining_time = 0.2, result = part.name}
-  -- It keeps the tube's sprites, tinted so that it can be told apart.
-  restyle(e.pictures, part.placeholder.tint)
+  -- Its own 16 tube variants, rendered in its own style (the tubes view of art/parts/_kit.py).
+  for key, d in pairs(sprites_of(part).tubes) do e.pictures[key] = rendered(d) end
+  e.pictures.straight_vertical_window = e.pictures.straight_vertical
+  e.pictures.straight_horizontal_window = e.pictures.straight_horizontal
   return e
 end
 
@@ -169,24 +153,20 @@ local function powered(part)
   e.energy_source = {type = "electric", usage_priority = "secondary-input",
                      buffer_capacity = kw .. "kJ", input_flow_limit = (kw * 2) .. "kW"}
   e.pictures, e.animation, e.animations = nil, nil, nil
-  local d = sprites_of(part)
-  if d then
-    e.picture = picture_of(d)
-  else
-    e.picture = table.deepcopy(data.raw.container["steel-chest"].picture)
-    restyle(e.picture, part.placeholder.tint, part.size)
-  end
+  e.picture = picture_of(sprites_of(part))
   e.max_health = 200 * part.size
   boxes(e, part.size)
   return e
 end
 
--- A floor tile laid from its item, copied from concrete and tinted.
+-- A floor tile laid from its item: concrete's edges and sounds, with its own floor, 8
+-- variants of 8 by 8 tiles as concrete's are.
 local function tile(part)
   local t = table.deepcopy(data.raw.tile["concrete"])
   t.name = part.name
   t.minable = {mining_time = 0.2, result = part.name}
-  t.tint = part.placeholder.tint
+  t.tint = nil
+  t.variants.material_background = {picture = "__gwifo__/" .. part.graphics .. "floor.png", count = 8, scale = 0.5}
   t.map_color = part.map_color or {0.3, 0.28, 0.25}
   t.walking_speed_modifier = 1
   t.localised_name = {"item-name." .. part.name}
@@ -234,7 +214,7 @@ for i, part in ipairs(Parts.list) do
   elseif part.kind == "machine" then
     for _, p in ipairs(machine(part)) do out[#out + 1] = p end
   elseif part.kind == "building" then
-    out[#out + 1] = placeholder_building(part)
+    out[#out + 1] = building(part)
   end
 end
 data:extend(out)

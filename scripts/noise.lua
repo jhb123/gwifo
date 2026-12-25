@@ -123,16 +123,21 @@ function N.sql(f, p) return math.sqrt(N.SQL_K / p.mass) / f end
 
 -- Amplitude factors from squeezing on shot noise and radiation-pressure noise. Squeezing
 -- lowers the noise of one quadrature of the light and raises the other's (Caves & Schumaker
--- 1985). Without a filter cavity the player chooses the squeezing angle (1.30), c.squeeze_angle
--- in radians: at 0 the phase quadrature is squeezed and shot noise falls, at pi/2 the amplitude
--- quadrature is, and radiation pressure falls instead.
+-- 1985). Light the readout loses, 1 - readout_eff, is replaced by ordinary vacuum, so a
+-- variance V squeezed at the source reaches the photodetector as eta V + (1 - eta)
+-- (Vahlbruch et al. 2016): 10 dB with 10 % loss is 7 dB. Without a filter cavity the player
+-- chooses the squeezing angle (1.30), c.squeeze_angle in radians: at 0 the phase quadrature
+-- is squeezed and shot noise falls, at pi/2 the amplitude quadrature is, and radiation
+-- pressure falls instead.
 local function squeeze_factors(p, c)
   if p.squeeze_db <= 0 then return 1, 1 end
-  local a = 10 ^ (-p.squeeze_db / 20)
-  if p.squeeze_fd then return a, a end -- a filter cavity rotates the squeezing angle
+  local eta = math.max(0, math.min(1, p.readout_eff))
+  local v = 10 ^ (-p.squeeze_db / 10)
+  local squeezed, anti = eta * v + (1 - eta), eta / v + (1 - eta)
+  if p.squeeze_fd then return math.sqrt(squeezed), math.sqrt(squeezed) end -- a filter cavity rotates the angle
   local theta = p.squeeze_angle and c.squeeze_angle or 0
   local cs, sn = math.cos(theta) ^ 2, math.sin(theta) ^ 2
-  return math.sqrt(a * a * cs + sn / (a * a)), math.sqrt(a * a * sn + cs / (a * a))
+  return math.sqrt(squeezed * cs + anti * sn), math.sqrt(squeezed * sn + anti * cs)
 end
 
 -- How the shot noise follows frequency. Broadband, it rises above the cavity pole. A detuned

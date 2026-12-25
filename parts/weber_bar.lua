@@ -11,7 +11,6 @@ return {
   size = 3,
   status = "working",  -- placeholder, partial or working (parts/README.md)
   recipe = {ingredients = {{"steel-plate", 20}, {"copper-cable", 20}, {"electronic-circuit", 5}}, time = 10},
-  placeholder = {icon = "assembling-machine-1", tint = {0.85, 0.85, 0.95}},
   -- Modelled in art/parts/weber_bar.py: just render-parts weber_bar.
   graphics = "graphics/parts/weber-bar/",
   -- It runs a fixed recipe that turns nothing into strain data: Factorio counts what it

@@ -10,7 +10,6 @@ return {
   size = 1,
   status = "working",
   recipe = {ingredients = {{"steel-plate", 10}, {"pipe", 2}, {"electronic-circuit", 5}}, time = 5},
-  placeholder = {icon = "pump", tint = {0.9, 0.6, 0.4}},
   -- Modelled in art/parts/gate_valve.py: just render-parts gate_valve.
   graphics = "graphics/parts/gate-valve/",
   done = {

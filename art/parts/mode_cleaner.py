@@ -1,7 +1,7 @@
 """
 Procedural Blender model of the input mode cleaner, gw-mode-cleaner (parts/mode_cleaner.lua):
 a small vacuum chamber that holds the triangle of mirrors, on blue isolation piers, with a
-viewport that glows with the laser. It stands on two tiles by two.
+viewport that glows with the laser. It goes in the vertex chamber, so it has only an icon.
 
 Run through just render-parts mode_cleaner (art/parts/_kit.py describes the views).
 """
@@ -12,6 +12,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _kit import *  # noqa: E402,F401,F403  (H, M, TX, TY, run, and the shapes of art/icons/kit.py)
+
+
+ICON_ONLY = True
 
 
 def build():
