@@ -78,6 +78,18 @@ remote.add_interface("gwifo", {
           for _, n in ipairs(ev.notices or {}) do keys[#keys + 1] = n[1] end
           return keys
         end)(),
+        problem_keys = (function()
+          local keys = {}
+          for _, pr in ipairs(ev.problems) do keys[#keys + 1] = pr[1] end
+          return keys
+        end)(),
+        -- Underground and cold (scripts/detector/underground.lua, cryogenics.lua).
+        kagra = ev.site and ev.site.kagra or false,
+        tunnel = ev.site and ev.site.tiles or 0,
+        drainage = ev.site and {ev.site.pumps, ev.site.need},
+        ground = ev.p.ground, nn = ev.p.nn, mass = ev.p.mass, laser_watts = ev.p.laser_watts,
+        temperature = ev.p.temperature,
+        cryo = ev.cryo and {temperature = ev.cryo.temperature, absorbed = ev.cryo.absorbed, capped = ev.cryo.capped},
         lock_seconds = v.lock_seconds,
         pressure = ev.pressure,
         range = ev.range,

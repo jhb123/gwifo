@@ -103,8 +103,12 @@ function S.is_researched_by(force)
   end
 end
 
-function S.params_for(force, class)
-  return T.limit_params(T.detector_params(S.is_researched_by(force), class.key), class.limits)
+-- A detector's parameters from its force's research. `kinds` adds the keys of the kinds
+-- it also is, such as "kagra" (scripts/detector/underground.lua).
+function S.params_for(force, class, kinds)
+  local keys = {class.key}
+  for _, k in ipairs(kinds or {}) do keys[#keys + 1] = k end
+  return T.limit_params(T.detector_params(S.is_researched_by(force), keys), class.limits)
 end
 
 -- Map tags for messages.

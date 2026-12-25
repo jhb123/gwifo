@@ -12,6 +12,8 @@ local Strain = require("shared.strain_data")
 local G = require("scripts.detector.geometry")
 local Envelope = require("scripts.detector.envelope")
 local Fittings = require("scripts.detector.fittings")
+local Underground = require("scripts.detector.underground")
+local Cryo = require("scripts.detector.cryogenics")
 local S = require("scripts.detector.state")
 local DT, DIRS, DIR_NAMES = S.DT, S.DIRS, S.DIR_NAMES
 local class_of, gps, gps_of, gps_pos = S.class_of, S.gps, S.gps, S.gps_pos
@@ -59,6 +61,14 @@ local function evaluate(v)
     table.insert(ev.problems, {"gw.problem-not-perpendicular"})
   end
   ev.arms = arms
+
+  -- The site: tunnel under the detector, and whether it is KAGRA-type, which brings its
+  -- force's KAGRA research to bear on it.
+  local site = Underground.survey(vertex, class, arms)
+  if site.kagra then
+    p = params_for(vertex.force, class, {"kagra"})
+    ev.p = p
+  end
 
   -- Vacuum. The interferometer cannot hold lock while the gas column along an arm,
   -- or the gas in a test-mass chamber, is above the requirement (LIGO-M890001
@@ -136,6 +146,8 @@ local function evaluate(v)
 
   -- The parts that let the detector use its force's research.
   Fittings.apply(p, ev, {vertex = vertex, class = class, arms = arms, lasers = lasers, scan_arm = scan_arm})
+  Underground.apply(p, ev, site, {vertex = vertex, class = class, arms = arms})
+  local function missing(key, ...) table.insert(ev.notices, {"gw.notice-" .. key, ...}) end
 
   -- Recorder
   ev.recorder = surface.find_entities_filtered{name = class.recorder, area = near}[1]
@@ -169,6 +181,8 @@ local function evaluate(v)
     }
     -- The dials of the status panel (scripts/gui/tuning.lua).
     for k, value in pairs(v.tuning or {}) do ev.config[k] = value end
+    -- Cold test masses settle their temperature, within the heat budget.
+    Cryo.apply(v, p, ev, {vertex = vertex, arms = arms, config = ev.config, kagra = site.kagra}, missing)
     ev.curve = N.curve(p, ev.config)
     ev.range = N.range(ev.curve)
     ev.limit, ev.limit_freq = N.limiting_term(ev.curve)

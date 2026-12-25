@@ -1,0 +1,9 @@
+{
+  "name": "gwifo-test-kagra",
+  "version": "0.0.1",
+  "title": "gwifo headless test: an underground cryogenic detector",
+  "author": "josephbriggs",
+  "factorio_version": "2.1",
+  "description": "Builds a KAGRA-type detector and checks the tunnel, drainage, cooling, the heat budget and earthquakes. Used only by `just test-kagra`.",
+  "dependencies": ["gwifo"]
+}

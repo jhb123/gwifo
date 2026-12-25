@@ -103,7 +103,7 @@ Its research completes some era 2 and era 3 technologies, such as underground si
 **Open questions.**
 - KAGRA's BNS range in 2023 was 1.3 Mpc. Decide whether a KAGRA-type detector should reach tier 2 strain data at all.
 
-**Status.** The 16 technologies and 2 milestones of the track are in the tree, and its convergence technologies complete underground siting, cryogenic suspensions, and cryogenic sapphire test masses through `completes`. The tunnel, cryocooler, cryostat, Type-A tower, and sapphire test mass are placeholder parts (`parts/`), and no KAGRA-type detector class exists yet, so the track's detector parameters (`class_detector`) affect nothing.
+**Status.** The track is in the game. The tunnel is a floor tile that crafting digs out, which yields stone. A station on tunnel hears a tenth of the ground motion, and a detector that is underground from end to end hears a third of the Newtonian noise. A detector with tunnel under it needs a powered drainage pump for every 100 tiles of tunnel, or it floods (`scripts/detector/underground.lua`). A kilometre detector whose stations stand on tunnel, each with a cryostat and a Type-A tower, is KAGRA-type, and the track's `class_detector` values apply to it. Cold test masses need sapphire or silicon, a cryocooler with power and water at each station, and below 100 K a cryostat. They cool over a minute or so, warm again when a chamber holding them is changed, and settle where their suspension carries away the heat they absorb (`scripts/detector/cryogenics.lua`). Earthquakes damage the Type-A towers of KAGRA-type detectors, which must be repaired. `just test-kagra` checks all of it.
 
 ## The detector
 

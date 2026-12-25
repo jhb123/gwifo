@@ -1,18 +1,22 @@
 --[[
 gw-sapphire-test-mass: unlocked by K.3 Cryogenic sapphire (tech/kagra/cryogenic_sapphire.lua).
-A sapphire crystal mirror. Its mechanical loss falls when it is cooled, and it conducts heat well.
+A sapphire crystal mirror. Its mechanical loss falls when it is cooled, and it conducts heat
+well, so it can be cold where fused silica cannot. Crystals grow only so large: a detector
+with sapphire test masses has their mass, `sapphire_mass`, 23 kg until K.16 or 2.43
+(scripts/detector/cryogenics.lua). Its absorption sets the heat it takes from the beam;
+K.14 and the item's quality lower it.
 Fields and hooks: parts/README.md. Name and description: locale/en/parts.cfg.
 ]]
 
 return {
   name = "gw-sapphire-test-mass",
-  kind = "component",  -- building, machine, component or item (parts/README.md)
-  status = "placeholder",
+  kind = "component",  -- building, machine, tube, powered, tile, component or item (parts/README.md)
+  status = "working",
   recipe = {ingredients = {{"steel-plate", 10}, {"advanced-circuit", 2}}, time = 4},
   -- Base-game art until it has its own. TODO(art): render it, put it in graphics/, and set `graphics`.
   placeholder = {icon = "steel-plate", tint = {0.55, 0.7, 1.0}},
   graphics = nil,
-  todo = {
+  done = {
     "A test mass for a KAGRA-type detector, whose thermal noise falls with `temperature`.",
   },
 }

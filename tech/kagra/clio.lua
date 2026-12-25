@@ -10,15 +10,15 @@ return {
   era = "K",
   strand = "Spine",
   priority = "keep",
-  status = "todo",
+  status = "done",
   icon = "radar",  -- TODO(art): an icon of its own
   prerequisites = {"gw-kamioka", "gw-cryogenic-sapphire", "gw-cryocoolers"},
   count = 200,
   packs = 3,
   data = "basic",
+  class_detector = {prototype = {temperature = 20}},  -- applies only to that detector class
   rewards = {{type = "laboratory-speed", modifier = 0.05}},
-  todo = {
-    "A 5-tile cryogenic prototype that writes tier 1 strain data and shows the suspension thermal term falling as its mirrors cool.",
-    "Needs a KAGRA-type detector class in shared/detectors.lua (underground, cryostats, Type-A towers).",
+  done = {
+    "A cooled prototype that writes tier 1 strain data and shows the suspension thermal term falling as its mirrors cool: prototype detectors may run at 20 K.",
   },
 }

@@ -7,7 +7,7 @@ The data stage builds an item, a recipe, and, for a part placed in the world, an
 The control stage runs their hooks (`scripts/parts_runtime.lua`).
 The names and descriptions are in `locale/en/parts.cfg`.
 
-Most parts are placeholders.
+A part that does nothing yet is a placeholder.
 A placeholder can be crafted, built, and picked up, and does nothing else.
 Its description says so, and [TODO.md](../TODO.md) lists it with its `todo` list. Move each line to the `done` list as you finish it, set `status` to `"working"` once the list is empty, and run `just todo`.
 
@@ -24,6 +24,8 @@ Its description says so, and [TODO.md](../TODO.md) lists it with its `todo` list
 | `building` | An entity copied from the steel chest, scaled to `size` and tinted, with one inventory slot |
 | `machine` | An assembling machine that runs one fixed recipe, described by `machine` |
 | `tube` | A beam tube copied from the detector's own tube `tube_of`, which joins it in an arm |
+| `powered` | A building of `size` that draws `power`, such as `"100kW"`, made from an electric energy interface |
+| `tile` | A floor tile laid from the item, copied from concrete and tinted |
 | `component` | An item that goes into a chamber, such as a test mass or a mirror |
 | `item` | Any other item, such as the burst monitor that goes into a rocket |
 
@@ -36,7 +38,8 @@ Its description says so, and [TODO.md](../TODO.md) lists it with its `todo` list
 | `size` | The width of a building or machine in tiles |
 | `tube_of` | For a tube, the beam tube it copies and joins |
 | `status` | `"placeholder"`, `"partial"` or `"working"` |
-| `recipe` | `{ingredients = {{"steel-plate", 10}}, time = 10}`, and `count` for more than one made |
+| `recipe` | `{ingredients = {{"steel-plate", 10}}, time = 10}`, with `count` for more than one made and `extra` for by-products, such as `{{"stone", 5}}` |
+| `power` | For a powered building, what it draws |
 | `placeholder` | The base-game icon and tint the part borrows until it has art of its own |
 | `graphics` | The folder that holds the part's own `icon.png` and sprites, such as `"graphics/parts/weber-bar/"`. When it is set, the item and the entity use them in place of the placeholder |
 | `machine` | For a machine, its crafting category, fixed recipe, seconds per craft, power use, and result |

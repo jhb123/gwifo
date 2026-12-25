@@ -136,6 +136,56 @@ local function beam_tube(part)
   return e
 end
 
+-- A building that draws power, made from an electric energy interface that holds a
+-- second of it, as the lasers do. Scripts read the buffer to tell whether it runs.
+local function powered(part)
+  local e = table.deepcopy(data.raw["electric-energy-interface"]["electric-energy-interface"])
+  strip(e)
+  e.name = part.name
+  e.hidden = nil
+  e.icons = icons_of(part)
+  e.localised_description = description(part, "entity")
+  e.minable = {mining_time = 0.5, result = part.name}
+  e.flags = {"placeable-neutral", "placeable-player", "player-creation", "get-by-unit-number"}
+  e.gui_mode = "none"
+  e.allow_copy_paste = false
+  e.energy_production = "0kW"
+  e.energy_usage = part.power
+  local kw = tonumber(part.power:match("%d+"))
+  e.energy_source = {type = "electric", usage_priority = "secondary-input",
+                     buffer_capacity = kw .. "kJ", input_flow_limit = (kw * 2) .. "kW"}
+  e.pictures, e.animation, e.animations = nil, nil, nil
+  e.picture = table.deepcopy(data.raw.container["steel-chest"].picture)
+  restyle(e.picture, part.placeholder.tint, part.size)
+  e.max_health = 200 * part.size
+  boxes(e, part.size)
+  return e
+end
+
+-- A floor tile laid from its item, copied from concrete and tinted.
+local function tile(part)
+  local t = table.deepcopy(data.raw.tile["concrete"])
+  t.name = part.name
+  t.minable = {mining_time = 0.2, result = part.name}
+  t.tint = part.placeholder.tint
+  t.map_color = part.map_color or {0.3, 0.28, 0.25}
+  t.walking_speed_modifier = 1
+  t.localised_name = {"item-name." .. part.name}
+  t.localised_description = description(part, "item")
+  t.subgroup, t.order = "gw-parts", "z"
+  return t
+end
+
+-- What a part's recipe makes: the part, and any by-products, such as the stone dug out
+-- for a tunnel.
+local function results_of(part)
+  local list = {{type = "item", name = part.name, amount = part.recipe.count or 1}}
+  for _, extra in ipairs(part.recipe.extra or {}) do
+    list[#list + 1] = {type = "item", name = extra[1], amount = extra[2]}
+  end
+  return list
+end
+
 local out = {}
 for i, part in ipairs(Parts.list) do
   local placed = Parts.is_placed(part)
@@ -145,6 +195,8 @@ for i, part in ipairs(Parts.list) do
     subgroup = "gw-parts", order = string.format("%02d", i),
     place_result = placed and part.name or nil, stack_size = part.stack_size or (part.kind == "tube" and 100 or 10),
     send_to_orbit_mode = part.send_to_orbit_mode,
+    place_as_tile = part.kind == "tile"
+      and {result = part.name, condition_size = 1, condition = {layers = {water_tile = true}}} or nil,
   }
   local ingredients = {}
   for _, ing in ipairs(part.recipe.ingredients) do
@@ -152,10 +204,14 @@ for i, part in ipairs(Parts.list) do
   end
   out[#out + 1] = {
     type = "recipe", name = part.name, enabled = false, energy_required = part.recipe.time,
-    ingredients = ingredients, results = {{type = "item", name = part.name, amount = part.recipe.count or 1}},
+    ingredients = ingredients, results = results_of(part), main_product = part.name,
   }
   if part.kind == "tube" then
     out[#out + 1] = beam_tube(part)
+  elseif part.kind == "powered" then
+    out[#out + 1] = powered(part)
+  elseif part.kind == "tile" then
+    out[#out + 1] = tile(part)
   elseif part.kind == "machine" then
     for _, p in ipairs(machine(part)) do out[#out + 1] = p end
   elseif part.kind == "building" then

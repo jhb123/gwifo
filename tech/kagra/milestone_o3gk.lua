@@ -10,20 +10,18 @@ return {
   era = "K",
   strand = "Spine",
   priority = "keep",
-  status = "todo",
+  status = "done",
   milestone = true,
   icon = "radar",  -- TODO(art): an icon of its own
   prerequisites = {"gw-bkagra"},
   trigger = {custom = true},
   rewards = {{type = "laboratory-speed", modifier = 0.1}},
-  todo = {
-    "Complete when a KAGRA-type detector observes alongside another detector for 100 hours.",
-    "Needs a KAGRA-type detector class in shared/detectors.lua (underground, cryostats, Type-A towers).",
+  done = {
+    "Complete when a KAGRA-type detector observes alongside another detector for 100 hours: a second of lock with a partner stands for an hour.",
   },
 
   -- Runtime hooks (control stage).
   condition = function(force, ctx)
-    -- TODO(game): Return true once a KAGRA-type detector has observed alongside another detector for 100 hours.
-    return false
+    return (ctx.stats.kagra_network_seconds or 0) >= 100
   end,
 }

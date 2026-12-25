@@ -29,6 +29,7 @@ Only three commands need more than macOS and Factorio.
 | `just test-scenario` | Loads the prologue scenario headless with `--test-scenario` and checks that its steam plant, science line, labs, and furnaces run and that the player has the kit |
 | `just play-prologue` | Links the mod and starts the prologue scenario in the game |
 | `just test-factory` | Runs `tests/gwifo-test-factory`, which builds the demo factory and checks that every machine runs, its noise reaches the curve, and `/gw-factory off` removes it |
+| `just test-kagra` | Runs `tests/gwifo-test-kagra`, which builds a KAGRA-type detector in tunnel and checks its drainage, its cooling within the heat budget, the iKAGRA and bKAGRA gates, an earthquake, and the rule for beam tubes on tunnel |
 | `just test-network` | Runs `tests/gwifo-test-network`, which builds four detectors and checks that they share detections, that each one's bonus follows from its partners, that one out of lock does not count, that Advanced Virgo counts as a distant partner, and that gate valves keep the vacuum of a broken arm |
 | `just test-sequence` | Runs `tests/gwifo-test-sequence`, which checks that each era appears in turn, steps through every technology with `/gw-next`, completes milestones with `/gw-event`, lays out every part, and launches a gamma-ray burst monitor into orbit in a rocket |
 | `just screenshots-factory` | Runs the demo-factory test with graphics and saves its screenshots to `.build/factory/write/script-output/gwifo-factory/` |
@@ -92,7 +93,7 @@ With the Steam copy, Steam quits the first window and relaunches the game, and t
 - `scripts/demo_factory.lua`: builds the demo factory for `/gw-demo-factory`, drives its train, and starts and stops it for `/gw-factory`.
 - `data-final-fixes.lua`: measures each machine's animation cycle and gives explosions a script trigger and a yield.
 - `control.lua` wires the game's events to the modules in `scripts/`.
-- `scripts/detector/` holds the detector runtime. `state.lua` keeps the registry, `geometry.lua` finds the arms, `envelope.lua` pumps the vacuum, `evaluate.lua` works out one detector, `observe.lua` records strain data and detections, `lamps.lua` lights the tubes, and `update.lua` runs it all once a second.
+- `scripts/detector/` holds the detector runtime. `state.lua` keeps the registry, `geometry.lua` finds the arms, `envelope.lua` pumps the vacuum, `evaluate.lua` works out one detector, `observe.lua` records strain data and detections, `lamps.lua` lights the tubes, and `update.lua` runs it all once a second. `fittings.lua` holds the parts that let research take effect, `underground.lua` the tunnel, drainage, the KAGRA type and earthquakes, and `cryogenics.lua` cold test masses and their heat budget.
 - `scripts/tech_runtime.lua` runs the tech tree in play, with reveals, completions, milestone triggers, and each technology's hooks. `scripts/parts_runtime.lua` does the same for parts.
 - `scripts/gui/` holds the status panel and the vacuum panel.
 - `scripts/sequence.lua` holds `/gw-next` and `/gw-event`, `scripts/commands.lua` the other console commands, `scripts/demos.lua` the demo builders, `scripts/remote.lua` the remote interface the tests use, and `scripts/tube_rules.lua` the rule that beam tubes run straight.
@@ -108,6 +109,7 @@ With the Steam copy, Steam quits the first window and relaunches the game, and t
 - `tests/gwifo-test-bars/`: the Weber bar test, used only by `just test-bars` and `just screenshots-bars`.
 - `tests/gwifo-test-prototype/`: the prototype test, used only by `just test-prototype` and `just screenshots-prototype`.
 - `tests/gwifo-test-network/`: the detector-array test, used only by `just test-network`.
+- `tests/gwifo-test-kagra/`: the KAGRA test, used only by `just test-kagra`.
 - `tests/gwifo-test-sequence/`: the tech-tree test, used only by `just test-sequence`.
 - `tests/status.lua`: the report behind `just status`.
 - `tests/todo.lua`: the generator behind `just todo` and `just todo-check`, which writes `TODO.md` and the progress line in `README.md`.

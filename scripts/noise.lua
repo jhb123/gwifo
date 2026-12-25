@@ -111,6 +111,7 @@ end
 -- modulation with balanced sidebands (Buonanno, Chen & Mavalvala, Phys. Rev. D 67, 122005,
 -- 2003; Hild et al., Class. Quantum Grav. 26, 055012, 2009, measure between sqrt(1.5) and
 -- sqrt(2) on GEO600, depending on the balance of the sidebands).
+N.COOLER_LINE = 3e-6
 N.HETERODYNE_PENALTY = math.sqrt(1.5)
 
 -- The standard quantum limit of the model: the lowest quantum noise that shot noise and
@@ -258,6 +259,10 @@ function N.terms_at(f, p, c, o, i)
   -- Weiss 5.5: ground motion ~ 1/f^2, each suspension stage adds (f0/f)^2 with f0 = 1 Hz.
   local isolation = (1 / (f * f)) ^ c.stages
   t.seismic = N.SITE_GROUND * p.ground / (f * f) * isolation
+  -- A cryocooler's pulse tube shakes the mass it cools through its heat links, round the
+  -- isolation, until K.4's vibration-free coolers: a vibration that falls steeply above
+  -- 10 Hz (game choice, after the 1 Hz line and harmonics of Tomaru et al. 2004).
+  if c.cooler_vibration then t.seismic = t.seismic + N.COOLER_LINE * c.cooler_vibration * (10 / f) ^ 4 end
   -- Weiss 5.8 and T2300411 INS-1.6: Newtonian noise ~ 1/f^4, untouched by isolation.
   t.newtonian = 5.0 * p.nn / f ^ 4
   -- Weiss 5.3: suspension thermal noise ~ f^-2.5, lower for heavier, colder masses.

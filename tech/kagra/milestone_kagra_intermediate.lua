@@ -10,20 +10,18 @@ return {
   era = "K",
   strand = "Spine",
   priority = "keep",
-  status = "todo",
+  status = "done",
   milestone = true,
   icon = "radar",  -- TODO(art): an icon of its own
   prerequisites = {"gw-kagra-interferometer"},
   trigger = {custom = true},
   rewards = {{type = "laboratory-speed", modifier = 0.1}},
-  todo = {
-    "Complete when a KAGRA-type detector reaches 10 Mpc. A game target, not history: KAGRA reached 1.3 Mpc in 2023 (techtree.md, open questions).",
-    "Needs a KAGRA-type detector class in shared/detectors.lua (underground, cryostats, Type-A towers).",
+  done = {
+    "Complete when a KAGRA-type detector reaches 10 Mpc, and so writes intermediate strain data. A game target, not history: KAGRA reached 1.3 Mpc in 2023 (techtree.md, open questions).",
   },
 
   -- Runtime hooks (control stage).
   condition = function(force, ctx)
-    -- TODO(game): Return true once a KAGRA-type detector reaches 10 Mpc and writes intermediate strain data.
-    return false
+    return (ctx.stats.kagra_range or 0) >= 10
   end,
 }

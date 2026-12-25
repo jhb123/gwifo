@@ -1,0 +1,157 @@
+-- Headless test of the KAGRA track (scripts/detector/underground.lua, cryogenics.lua). Used
+-- by `just test-kagra`; never install it in a real game. Builds a KAGRA-type detector in
+-- tunnel and checks that it is KAGRA-type and quieter underground, that it floods without
+-- its drainage, that its test masses cool within the heat budget, that bKAGRA and iKAGRA
+-- gate its lock, that fused silica cannot be cold, that an earthquake damages its towers
+-- until they are repaired, and that a beam tube waits for underground arms before it may
+-- stand on tunnel. Logs "GWTEST PASS" or "GWTEST FAIL: <reason>".
+
+local function fail(reason)
+  if storage.done then return end
+  log("GWTEST FAIL: " .. reason)
+  storage.done = true
+end
+
+local function status()
+  return remote.call("gwifo", "status").vertices[storage.unit] or {}
+end
+
+local function has(list, key)
+  for _, k in ipairs(list or {}) do if k == key then return true end end
+  return false
+end
+
+local function tech(name, on) game.forces.player.technologies[name].researched = on end
+
+local function find(name, area)
+  return game.surfaces[1].find_entities_filtered{name = name, area = area or {{-60, 3940}, {80, 4080}}}
+end
+
+local TESTS = {
+  [5] = function()
+    local mgs = game.surfaces[1].map_gen_settings
+    if mgs.autoplace_controls and mgs.autoplace_controls["enemy-base"] then
+      mgs.autoplace_controls["enemy-base"].size = 0
+      game.surfaces[1].map_gen_settings = mgs
+    end
+    for _, e in pairs(game.surfaces[1].find_entities_filtered{force = "enemy"}) do e.destroy() end
+    remote.call("gwifo", "research_all")
+    storage.unit = remote.call("gwifo", "build_demo", 1, 0, 4000, 24, {kagra = true})
+    if not storage.unit then return fail("the KAGRA-type demo was not built") end
+  end,
+  [300] = function()
+    local s = status()
+    log("GWTEST built: " .. serpent.line({kagra = s.kagra, tunnel = s.tunnel, drainage = s.drainage, ground = s.ground,
+      nn = s.nn, problems = s.problem_keys, notices = s.notices, cryo = s.cryo, mass = s.mass}))
+    if not s.kagra then
+      local where = {}
+      for _, n in ipairs({"gw-vertex-chamber", "gw-end-station", "gw-cryostat", "gw-type-a-tower", "gw-cryocooler"}) do
+        for _, e in pairs(find(n)) do where[#where + 1] = n .. "@" .. e.position.x .. "," .. e.position.y end
+      end
+      return fail("the demo is not KAGRA-type: " .. serpent.line(where))
+    end
+    if s.tunnel < 100 then return fail("too little tunnel under the demo: " .. s.tunnel) end
+    if s.ground > 0.01 * 0.1 + 1e-12 then return fail("the ground is no quieter underground: " .. s.ground) end
+    if s.mass > 40 then return fail("sapphire did not cap the test mass: " .. s.mass) end
+    if not s.cryo then return fail("the test masses are not being cooled: " .. serpent.line(s.notices)) end
+    if #s.notices > 0 then
+      local why = {}
+      for _, c in pairs(find("gw-cryocooler")) do
+        local pipes = {}
+        for _, e in pairs(game.surfaces[1].find_entities_filtered{name = "infinity-pipe", area = {{c.position.x - 1.6, c.position.y - 1.6}, {c.position.x + 1.6, c.position.y + 1.6}}}) do
+          local f = e.get_fluid(1)
+          pipes[#pipes + 1] = f and (f.name .. ":" .. f.amount) or "empty"
+        end
+        why[#why + 1] = {pos = c.position, energy = c.energy, buffer = c.electric_buffer_size, pipes = pipes}
+      end
+      return fail("parts missing: " .. serpent.line(s.notices) .. " " .. serpent.line(why))
+    end
+    storage.t0 = s.cryo.temperature
+  end,
+  [2400] = function()
+    local s = status()
+    log("GWTEST cooled: " .. serpent.line({cryo = s.cryo, locked = s.locked, range = s.range, laser = s.laser_watts,
+      problems = s.problem_keys}))
+    if not (s.cryo.temperature < storage.t0 - 50) then
+      return fail("the test masses did not cool: " .. storage.t0 .. " to " .. s.cryo.temperature)
+    end
+    if not s.cryo.capped then return fail("K.13 did not cap the laser power to the heat budget") end
+    if not s.locked then return fail("the cold detector is out of lock: " .. serpent.line(s.problem_keys)) end
+    storage.cold_range = s.range
+    -- Without bKAGRA it cannot hold lock with cold masses.
+    tech("gw-bkagra", false)
+  end,
+  [2500] = function()
+    local s = status()
+    if not has(s.problem_keys, "gw.problem-bkagra") then return fail("bKAGRA does not gate a cold lock") end
+    tech("gw-bkagra", true)
+    tech("gw-ikagra", false)
+  end,
+  [2600] = function()
+    local s = status()
+    if not has(s.problem_keys, "gw.problem-ikagra") then return fail("iKAGRA does not gate the lock") end
+    tech("gw-ikagra", true)
+    -- Take out the drainage pumps: the tunnel floods.
+    storage.pumps = {}
+    for _, p in pairs(find("gw-drainage-pump")) do
+      storage.pumps[#storage.pumps + 1] = p.position
+      p.destroy{raise_destroy = true}
+    end
+  end,
+  [2700] = function()
+    local s = status()
+    if not has(s.problem_keys, "gw.problem-drainage") then return fail("the tunnel did not flood without drainage") end
+    for _, pos in ipairs(storage.pumps) do
+      game.surfaces[1].create_entity{name = "gw-drainage-pump", position = pos, force = "player", raise_built = true}
+    end
+  end,
+  [2900] = function()
+    local s = status()
+    if has(s.problem_keys, "gw.problem-drainage") then return fail("the tunnel still floods with its pumps back") end
+    -- An earthquake.
+    remote.call("gwifo", "event", "player", "earthquake")
+  end,
+  [3000] = function()
+    local s = status()
+    if s.locked then return fail("the earthquake did not knock the detector out of lock") end
+    if not has(s.problem_keys, "gw.problem-tower-damaged") then return fail("the earthquake did not damage a tower") end
+    for _, t in pairs(find("gw-type-a-tower")) do t.health = t.max_health end
+  end,
+  [3100] = function()
+    local s = status()
+    if has(s.problem_keys, "gw.problem-tower-damaged") then return fail("repaired towers still count as damaged") end
+    local stats = remote.call("gwifo", "tech_stats", "player")
+    if not ((stats.kagra_range or 0) > 0) then return fail("no KAGRA range was recorded for MK.2") end
+    -- Fused silica cannot be cold.
+    local es = find("gw-end-station")[1]
+    es.remove_item{name = "gw-sapphire-test-mass", count = 1}
+    es.insert{name = "gw-fused-silica-test-mass", count = 1}
+  end,
+  [3200] = function()
+    local s = status()
+    if not has(s.notices, "gw.notice-cold-test-mass") then return fail("fused silica was allowed to be cold") end
+    if s.temperature < 300 then return fail("the masses stayed cold with fused silica: " .. s.temperature) end
+    -- A beam tube on tunnel waits for underground arms.
+    tech("gw-underground-arms", false)
+    tech("gw-underground-siting", false)
+    local pos = {40.5, 4010.5}
+    game.surfaces[1].set_tiles({{name = "gw-tunnel", position = pos}})
+    local t = game.surfaces[1].create_entity{name = "gw-beam-tube", position = pos, force = "player", raise_built = true}
+    if t and t.valid then return fail("a beam tube stood on tunnel before underground arms") end
+    tech("gw-underground-arms", true)
+    t = game.surfaces[1].create_entity{name = "gw-beam-tube", position = pos, force = "player", raise_built = true}
+    if not (t and t.valid) then return fail("a beam tube was refused on tunnel after underground arms") end
+    log(string.format("GWTEST PASS (KAGRA-type underground, cooled from %.0f K within the heat budget at %.1f Mpc; "
+      .. "drainage, iKAGRA, bKAGRA, earthquakes, fused silica and tube rules hold)", storage.t0, storage.cold_range))
+    storage.done = true
+  end,
+}
+
+script.on_event(defines.events.on_tick, function(event)
+  if storage.done then return end
+  local test = TESTS[event.tick]
+  if test then
+    local ok, err = pcall(test)
+    if not ok then fail(tostring(err)) end
+  end
+end)

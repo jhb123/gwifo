@@ -1,0 +1,23 @@
+--[[
+gw-drainage-pump: unlocked by K.2 Going underground at Kamioka (tech/kagra/kamioka.lua) and
+3.2 Underground siting (tech/era3/underground_siting.lua).
+Water seeps from the rock into a tunnel, as it does at Kamioka, and must be pumped out. A
+detector with tunnel under it needs one powered drainage pump on its tunnel for every
+DRAINAGE_TILES tiles of it, or it floods and cannot lock (scripts/detector/underground.lua).
+Fields and hooks: parts/README.md. Name and description: locale/en/parts.cfg.
+]]
+
+return {
+  name = "gw-drainage-pump",
+  kind = "powered",  -- building, machine, tube, powered, tile, component or item (parts/README.md)
+  size = 1,
+  power = "30kW",
+  status = "working",
+  recipe = {ingredients = {{"pipe", 5}, {"electric-engine-unit", 1}, {"steel-plate", 2}}, time = 4},
+  -- Base-game art until it has its own. TODO(art): render it, put it in graphics/, and set `graphics`.
+  placeholder = {icon = "pump", tint = {0.6, 0.75, 0.9}},
+  graphics = nil,
+  done = {
+    "Keep a detector's tunnel dry while it has power: one for every 100 tiles of tunnel under the detector.",
+  },
+}

@@ -10,7 +10,7 @@ return {
   era = "K",
   strand = "A",
   priority = "keep",
-  status = "todo",
+  status = "done",
   icon = "low-density-structure",  -- TODO(art): an icon of its own
   prerequisites = {"gw-thermal-noise-theory", "gw-fused-silica", "gw-observatory-proposals", "chemical-science-pack"},
   count = 150,
@@ -18,8 +18,8 @@ return {
   data = "basic",
   recipes = {"gw-sapphire-test-mass"},
   rewards = {{type = "laboratory-speed", modifier = 0.05}},
-  todo = {
-    "Unlock the sapphire test mass (parts/sapphire_test_mass.lua), whose thermal noise falls as `temperature` falls.",
-    "Needs a KAGRA-type detector class in shared/detectors.lua (underground, cryostats, Type-A towers).",
+  done = {
+    "Unlock the sapphire test mass (parts/sapphire_test_mass.lua), whose thermal noise falls as `temperature` falls, which fused silica cannot (scripts/detector/cryogenics.lua).",
+    "A kilometre detector is KAGRA-type when each station stands on tunnel with a cryostat and a Type-A tower against it, once K.6 is researched (scripts/detector/underground.lua).",
   },
 }

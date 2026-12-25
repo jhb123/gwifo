@@ -180,6 +180,17 @@ local function build_panel(player, outer, v)
     line(frame, {"gw.optics-line", string.format("%.3g", o.arm_power), string.format("%.3g", o.gain),
                  ev.stages, ev.p.max_stages})
     if o.pi_unstable then line(frame, {"gw.pi-warning"}, nil, {1, 0.6, 0.3}) end
+    -- Underground (scripts/detector/underground.lua) and cold (scripts/detector/cryogenics.lua).
+    local site = ev.site
+    if site and site.tiles > 0 then
+      line(frame, {"gw.site-line", site.tiles, site.pumps, site.need,
+                   {site.all and "gw.site-all" or (site.stations and "gw.site-stations" or "gw.site-part")}})
+    end
+    if site and site.kagra then line(frame, {"gw.kagra-line"}, "default-bold", {0.6, 0.85, 1}) end
+    if ev.cryo then
+      line(frame, {"gw.cryo-line", string.format("%.0f", ev.cryo.temperature), string.format("%.2g", ev.cryo.absorbed or 0)})
+      if ev.cryo.capped then line(frame, {"gw.cryo-capped", string.format("%.0f", 100 * ev.cryo.capped)}) end
+    end
     if ev.p.pulsar then
       local pct = v.crab_detected and 100 or math.min(100, 100 * v.cw_integration / CRAB_THRESHOLD)
       line(frame, {"gw.pulsar-line", string.format("%.0f", pct)})

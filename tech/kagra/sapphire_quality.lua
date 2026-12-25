@@ -10,14 +10,15 @@ return {
   era = "K",
   strand = "A",
   priority = "optional",
-  status = "todo",
+  status = "done",
   icon = "productivity-module-3",  -- TODO(art): an icon of its own
   prerequisites = {"gw-cryogenic-sapphire"},
   count = 200,
   packs = 3,
   data = "intermediate",
+  detector = {absorption = 0.5},
   rewards = {{type = "laboratory-productivity", modifier = 0.03}},
-  todo = {
-    "Give each sapphire test mass an absorption value; a better one leaves more of the heat budget for laser power. With Space Age, quality tiers could stand for it.",
+  done = {
+    "Give each sapphire test mass an absorption value; a better one leaves more of the heat budget for laser power. Each quality level of the item lowers it, and so does this technology.",
   },
 }

@@ -53,6 +53,11 @@ M.defaults = {
   relock = 10,           -- s to reacquire lock after a disturbance; local damping shortens it
   snr_threshold = 8,     -- the signal-to-noise ratio at which a signal counts as a detection
   superattenuator = false, -- superattenuators over the chambers can stand in for active isolation
+  sapphire_mass = 23,    -- kg: the heaviest sapphire test mass that can be grown (KAGRA's)
+  absorption = 1,        -- what a cold test mass absorbs of the beam, as a share of KAGRA's
+  cold_suspension = false, -- sapphire fibres carry a cold mass's heat away (2.42)
+  heat_cap = false,      -- the interferometer lowers its power to keep within the heat budget (K.13)
+  cooler_damping = false, -- cryocoolers do not shake the masses they cool (K.4)
 }
 
 -- Which direction is better for each numeric parameter.
@@ -61,6 +66,7 @@ M.BETTER = {
   readout_eff = "max", squeeze_db = "max", max_stages = "max", mass = "max",
   wavelength = "max", ground = "min", susp = "min", coating = "min", temperature = "min",
   nn = "min", freq = "min", mode_cleaner = "min", relock = "min", snr_threshold = "min", scatter = "min", h2_outgassing = "min",
+  sapphire_mass = "max", absorption = "min",
 }
 -- Parameters that take one of a list of values, worst first.
 M.RANKS = {
@@ -244,14 +250,18 @@ end
 
 -- Detector parameters for a force: defaults improved by every researched technology.
 -- class_key: a detector class (shared/detectors.lua), for technologies whose
--- class_detector applies to one class only.
+-- class_detector applies to one class only. class_key is a class's key, or a list of
+-- them for a detector of more than one kind, such as a KAGRA-type kilometre detector.
 function M.detector_params(is_researched, class_key)
   local p = copy(M.defaults)
+  local keys = type(class_key) == "table" and class_key or {class_key}
   for _, t in ipairs(M.all) do
     if (t.detector or t.class_detector) and is_researched(t.name) then
       for k, v in pairs(t.detector or {}) do p[k] = better(k, p[k], v) end
-      local own = class_key and t.class_detector and t.class_detector[class_key]
-      for k, v in pairs(own or {}) do p[k] = better(k, p[k], v) end
+      for _, key in ipairs(keys) do
+        local own = t.class_detector and t.class_detector[key]
+        for k, v in pairs(own or {}) do p[k] = better(k, p[k], v) end
+      end
     end
   end
   return p

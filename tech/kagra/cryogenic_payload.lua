@@ -10,7 +10,7 @@ return {
   era = "K",
   strand = "B",
   priority = "keep",
-  status = "todo",
+  status = "done",
   icon = "nuclear-power",  -- TODO(art): an icon of its own
   prerequisites = {"gw-type-a-suspension", "gw-cryogenic-sapphire", "gw-cryocoolers"},
   count = 300,
@@ -19,8 +19,8 @@ return {
   class_detector = {kagra = {temperature = 20}},  -- applies only to that detector class
   completes = {"gw-cryogenic-suspensions"},
   rewards = {{type = "laboratory-productivity", modifier = 0.05}},
-  todo = {
-    "Add the heat budget: the heat links' capacity limits the power a cold test mass can absorb.",
-    "Needs a KAGRA-type detector class in shared/detectors.lua (underground, cryostats, Type-A towers).",
+  done = {
+    "Add the heat budget: the heat links' capacity limits the power a cold test mass can absorb (scripts/detector/cryogenics.lua).",
+    "A kilometre detector is KAGRA-type when each station stands on tunnel with a cryostat and a Type-A tower against it, once K.6 is researched (scripts/detector/underground.lua).",
   },
 }

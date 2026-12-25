@@ -12,6 +12,7 @@ local S = require("scripts.detector.state")
 local evaluate = require("scripts.detector.evaluate")
 local Observe = require("scripts.detector.observe")
 local Lamps = require("scripts.detector.lamps")
+local Underground = require("scripts.detector.underground")
 local StatusPanel = require("scripts.gui.status_panel")
 local VacuumPanel = require("scripts.gui.vacuum_panel")
 
@@ -81,6 +82,13 @@ local function update()
     if v.entity.valid and v.locked and S.class_of(v) == S.KM then
       local stats = TechRuntime.stats(v.entity.force)
       stats.lock_seconds = (stats.lock_seconds or 0) + DT
+      -- A KAGRA-type detector: hours observing with a partner (MK.1), and its best range (MK.2).
+      if v.last.site and v.last.site.kagra then
+        if v.network and #v.network.partners > 0 then
+          stats.kagra_network_seconds = (stats.kagra_network_seconds or 0) + DT
+        end
+        stats.kagra_range = math.max(stats.kagra_range or 0, v.last.range or 0)
+      end
     end
     if v.entity.valid and S.class_of(v) == S.BENCH then
       v.lock_seconds = v.locked and (v.lock_seconds or 0) + DT or 0
@@ -89,6 +97,7 @@ local function update()
     end
     if v.entity.valid and v.last then Lamps.update(v, v.last) end
   end
+  Underground.maybe_earthquake(DT)
   Env.expire_transients()
   for _, force in pairs(game.forces) do
     TechRuntime.update(force, {best_range = best_range[force.index], best_lock = best_lock[force.index]})

@@ -10,7 +10,7 @@ return {
   era = "K",
   strand = "B",
   priority = "keep",
-  status = "todo",
+  status = "done",
   icon = "uranium-mining",  -- TODO(art): an icon of its own
   prerequisites = {"gw-lcgt", "gw-kilometre-beam-tube"},
   count = 250,
@@ -18,7 +18,7 @@ return {
   data = "intermediate",
   completes = {"gw-underground-siting"},
   rewards = {{type = "mining-drill-productivity-bonus", modifier = 0.1}},
-  todo = {
+  done = {
     "Let beam tubes run through tunnel tiles. Every tile must be dug first, and the arm needs drainage along its length.",
   },
 }
