@@ -29,8 +29,9 @@ M.defaults = {
                          -- or balanced homodyne ("bhd"), whose readout angle can be chosen
   readout_eff = 0.5,     -- Weiss: photodetector quantum efficiency 50%
   junk_light = 0,        -- light at a DC or homodyne photodetector that carries no signal, as a
-                         -- share of the local oscillator: higher-order modes and RF sidebands that
-                         -- no output mode cleaner has removed (scripts/detector/fittings.lua)
+                         -- share of the local oscillator: higher-order modes, from mismatched arms
+                         -- and from scattering off the mirrors, and RF sidebands, that no output
+                         -- mode cleaner has removed (scripts/detector/fittings.lua)
   squeeze_db = 0,        -- observed squeezing
   squeeze_fd = false,    -- frequency-dependent squeezing (filter cavity)
   max_stages = 1,        -- usable seismic isolation stages
