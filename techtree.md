@@ -1043,7 +1043,7 @@ flowchart LR
 ### Era 3 milestones
 
 - **M3.1 Cosmic Explorer target.** A BNS range of 5000 Mpc, a game target. The horizon study gives detection horizons in redshift rather than a BNS range.
-- **M3.2 LISA locks.** The LISA constellation holds lock. This milestone needs Space Age.
+- **M3.2 LISA locks.** The LISA constellation holds lock. With Space Age it would be built on space platforms; without, its spacecraft go up from a rocket silo.
 
 In era 3 the player detects signals in large numbers.
 The horizon study projects that a Cosmic Explorer network would detect compact binary mergers by the hundreds of thousands each year, and the game's Poisson arrivals reproduce this once the range is large.
@@ -1386,6 +1386,11 @@ Names that existed before 0.3.0 keep their old spelling, such as `gw-interferome
 - The cryostat of `K.10` stands against the test-mass chamber rather than replacing it, and holds its cold payload. Below 100 K a test mass needs one.
 - `2.40` and `2.43` unlock the cryocooler, and `2.43` the cryostat, so that the LIGO line can run cold without the KAGRA track. `2.40` also unlocks a silicon test mass.
 - `3.2` unlocks the tunnel and the drainage pump, which it shares with `K.2`.
+- `2.21` puts point absorbers on test masses put into a chamber with no cleanroom against it, and holds the arms to 400 kW. Other optics carry none.
+- `3.3` counts three kilometre detectors as a triangle when their main chambers are 10 to 600 tiles apart and no side is more than a quarter longer than another. The detectors keep their right-angled arms.
+- `3.4` makes two locked kilometre detectors within 40 tiles of each other a xylophone when one of them is below 200 K.
+- Without Space Age, `3.6` and `3.7` launch LISA Pathfinder and LISA's three spacecraft from a rocket silo, and `M3.2` completes once all four are up. Nothing is built on space platforms yet.
+- `3.8` is radars: four or more working radars spread over 500 tiles find the background after half an hour, and lab productivity rises by 10%.
 - `2.25` sets `rse`, the noise model's switch for signal recycling tuned for resonant sideband extraction, rather than `signal_recycling`.
 - `3.11` The speedmeter also needs the base game's utility science pack technology, because it costs utility science.
 - `M2.2` completes when a detector with `pulsar` from `2.2` finishes its search of the Crab pulsar, which takes a fixed integrated sensitivity rather than 1000 hours of lock.

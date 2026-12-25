@@ -85,6 +85,8 @@ remote.add_interface("gwifo", {
         end)(),
         -- Underground and cold (scripts/detector/underground.lua, cryogenics.lua).
         kagra = ev.site and ev.site.kagra or false,
+        xylophone = ev.xylophone and ev.xylophone.alone,
+        triangle = v.network and v.network.triangle or false,
         tunnel = ev.site and ev.site.tiles or 0,
         drainage = ev.site and {ev.site.pumps, ev.site.need},
         ground = ev.p.ground, nn = ev.p.nn, mass = ev.p.mass, laser_watts = ev.p.laser_watts,
@@ -175,6 +177,10 @@ remote.add_interface("gwifo", {
     return out
   end,
   tech_stats = function(force_name) return TechRuntime.stats(game.forces[force_name or "player"]) end,
+  -- For tests: set one of a force's statistics (scripts/tech_runtime.lua).
+  set_tech_stat = function(force_name, key, value)
+    TechRuntime.stats(game.forces[force_name or "player"])[key] = value
+  end,
   -- Whether a force's gamma-ray burst monitor is in orbit, and, for tests, setting it.
   grb_in_orbit = function(force_name, set)
     local force = game.forces[force_name or "player"]

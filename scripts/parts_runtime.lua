@@ -23,17 +23,21 @@ end
 ------------------------------------------------------------------------------
 
 P.GRB_MONITOR = "gw-grb-monitor"
+P.LISA_PATHFINDER = "gw-lisa-pathfinder"
+P.LISA_SPACECRAFT = "gw-lisa-spacecraft"
+-- LISA's three spacecraft make its constellation (3.7, M3.2).
+P.LISA_CRAFT = 3
 
--- How many burst monitors a rocket carries: in the cargo pod it lifts, or, before the pod
+-- How many of an item a rocket carries: in the cargo pod it lifts, or, before the pod
 -- leaves it, in the rocket's own hold.
-local function monitors_aboard(rocket)
+local function aboard(rocket, name)
   local n = 0
   local pod = rocket and rocket.valid and rocket.attached_cargo_pod
   for _, holder in ipairs({{pod, defines.inventory.cargo_unit}, {rocket, defines.inventory.rocket_silo_rocket}}) do
     local e, id = holder[1], holder[2]
     if e and e.valid then
       local ok, inv = pcall(e.get_inventory, id)
-      if ok and inv then n = n + inv.get_item_count(P.GRB_MONITOR) end
+      if ok and inv then n = n + inv.get_item_count(name) end
     end
   end
   return n
@@ -47,9 +51,50 @@ function P.put_in_orbit(force)
   force.print({"gw.grb-in-orbit"})
 end
 
+-- A force's LISA: whether LISA Pathfinder has flown, and how many spacecraft are up.
+function P.lisa(force)
+  storage.lisa = storage.lisa or {}
+  storage.lisa[force.index] = storage.lisa[force.index] or {pathfinder = false, spacecraft = 0}
+  return storage.lisa[force.index]
+end
+
+-- What a launch puts in orbit, by item name and count. LISA Pathfinder proves the
+-- drag-free flight that LISA's spacecraft need, so they hold their constellation only once
+-- it has flown (3.6, 3.7). Without Space Age the spacecraft go up from a rocket silo; all
+-- three fit in one rocket, as LISA's are to share one launch.
+function P.record_launch(force, counts)
+  if (counts[P.GRB_MONITOR] or 0) > 0 then P.put_in_orbit(force) end
+  local lisa = P.lisa(force)
+  if (counts[P.LISA_PATHFINDER] or 0) > 0 and not lisa.pathfinder then
+    lisa.pathfinder = true
+    force.print({"gw.lisa-pathfinder"})
+  end
+  local craft = counts[P.LISA_SPACECRAFT] or 0
+  if craft > 0 then
+    local before = lisa.spacecraft
+    lisa.spacecraft = lisa.spacecraft + craft
+    if before < P.LISA_CRAFT and lisa.spacecraft >= P.LISA_CRAFT then
+      force.print({lisa.pathfinder and "gw.lisa-constellation" or "gw.lisa-no-pathfinder"})
+    else
+      force.print({"gw.lisa-spacecraft", math.min(lisa.spacecraft, P.LISA_CRAFT), P.LISA_CRAFT})
+    end
+  end
+end
+
+-- Whether a force's LISA constellation holds lock (M3.2).
+function P.lisa_locked(force)
+  local lisa = P.lisa(force)
+  return lisa.pathfinder and lisa.spacecraft >= P.LISA_CRAFT
+end
+
 function P.on_rocket_launched(event)
   local silo = event.rocket_silo
-  if monitors_aboard(event.rocket) > 0 and silo and silo.valid then P.put_in_orbit(silo.force) end
+  if not (silo and silo.valid) then return end
+  local counts = {}
+  for _, name in ipairs({P.GRB_MONITOR, P.LISA_PATHFINDER, P.LISA_SPACECRAFT}) do
+    counts[name] = aboard(event.rocket, name)
+  end
+  P.record_launch(silo.force, counts)
 end
 
 ------------------------------------------------------------------------------

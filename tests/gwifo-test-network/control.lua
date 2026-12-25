@@ -106,6 +106,7 @@ local TESTS = {
     if a.partners ~= 3 then return fail("partners: " .. tostring(a.partners)) end
     local close = 0.25 + 0.75 * math.sqrt(2) * 100 / 1000
     log(string.format("GWTEST sizes: a %.3f b %.3f c %.3f p %.3f", a.network_size, b.network_size, c.network_size, p.network_size))
+    log("GWTEST ranges: " .. serpent.line({a = {a.range, a.notices, a.laser_watts}, c = {c.range, c.notices, c.laser_watts}}))
     if math.abs(a.network_size - (2 + close)) > 0.05 then return fail("size with a close partner: " .. a.network_size) end
     if not (b.network_size > a.network_size) then return fail("the distant detector does not gain more") end
     if p.network_size < 3 then return fail("a prototype does not gain from better detectors: " .. p.network_size) end
@@ -152,8 +153,19 @@ local TESTS = {
       return fail("a chamber vented when the arm was rebuilt: " .. vac.chamber_worst)
     end
     if vac.closed < 1 then return fail("no valve closed against the section at air") end
+    -- The triangle (3.3): three detectors 200 tiles apart.
+    storage.units.t1 = remote.call("gwifo", "build_demo", 1, 0, 6000, 24)
+    storage.units.t2 = remote.call("gwifo", "build_demo", 1, 200, 6000, 24)
+    storage.units.t3 = remote.call("gwifo", "build_demo", 1, 100, 6173, 24)
+  end,
+  [5900] = function()
+    local t1, t2, t3 = status("t1"), status("t2"), status("t3")
+    log("GWTEST triangle: " .. serpent.line({t1.locked, t1.triangle, t1.network_size, t2.triangle, t3.triangle}))
+    if not (t1.locked and t2.locked and t3.locked) then return fail("the triangle's detectors did not lock") end
+    if not (t1.triangle and t2.triangle and t3.triangle) then return fail("three detectors 200 tiles apart are no triangle") end
     log("GWTEST PASS (two equal detectors share detections; bonus " .. string.format("%.0f%%", 100 * storage.bonus_three)
-      .. " for three; Advanced Virgo counts as a distant partner; gate valves keep a broken arm's vacuum; a long-run tube mends it)")
+      .. " for three; Advanced Virgo counts as a distant partner; gate valves keep a broken arm's vacuum; a long-run tube mends it;"
+      .. " three detectors make a triangle)")
     storage.done = true
   end,
 }

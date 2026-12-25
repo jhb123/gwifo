@@ -14,6 +14,7 @@ superattenuator (2.11), lower a parameter instead.
 
 local Detectors = require("shared.detectors")
 local S = require("scripts.detector.state")
+local Noise = require("scripts.noise")
 
 local F = {}
 
@@ -295,6 +296,66 @@ function F.apply(p, ev, ctx)
     if all then p.ground = math.min(p.ground, F.SUPERATTENUATOR_GROUND) end
   end
   return p
+end
+
+------------------------------------------------------------------------------
+-- Point absorbers (2.21)
+------------------------------------------------------------------------------
+
+F.CLEANROOM = "gw-cleanroom"
+-- Advanced LIGO ran at about 200 to 400 kW in its arms in O3 and O4 rather than its
+-- 750 kW design, held back by point absorbers (Brooks et al. 2021).
+F.POINT_ABSORBER_ARM_W = 4e5
+-- A cold test mass with point absorbers absorbs more of the beam too: see
+-- POINT_ABSORBER_HEAT in scripts/detector/cryogenics.lua.
+
+-- The optics point absorbers settle on: the test masses' coatings (Brooks et al. 2021).
+local OPTICS = {[F.INPUT_TEST_MASS] = true}
+for _, name in ipairs(F.TEST_MASSES) do OPTICS[name] = true end
+
+local function contents_key(station)
+  local inv = station.get_inventory(defines.inventory.chest)
+  local parts = {}
+  for _, item in pairs(inv and inv.get_contents() or {}) do
+    if OPTICS[item.name] then parts[#parts + 1] = item.name .. ":" .. (item.quality or "") .. ":" .. item.count end
+  end
+  table.sort(parts)
+  return table.concat(parts, ",")
+end
+
+--[[
+Whether each test-mass station of a kilometre detector has point absorbers. A station whose
+test masses change with no cleanroom against it has them, until its optics are put in again
+with one. A detector built by /gw-demo starts clean (v.clean_install). Returns the set of
+dirty station unit numbers, and records it in ev.dirty.
+]]
+function F.track_cleanliness(v, ev, stations)
+  v.optics = v.optics or {}
+  local dirty = {}
+  for _, st in ipairs(stations) do
+    local key = contents_key(st)
+    local rec = v.optics[st.unit_number]
+    if not rec or rec.key ~= key then
+      local clean = #near(st, F.CLEANROOM, 0.6) > 0 or (not rec and v.clean_install)
+      rec = {key = key, dirty = not clean}
+      v.optics[st.unit_number] = rec
+    end
+    if rec.dirty then dirty[st.unit_number] = true end
+  end
+  ev.dirty = dirty
+  return dirty
+end
+
+-- Hold the arm power to what optics with point absorbers can take. Runs once the
+-- configuration is known.
+function F.point_absorbers(p, ev, config, missing)
+  if not (ev.dirty and next(ev.dirty)) then return end
+  local o = Noise.optics(p, config)
+  missing("point-absorbers", string.format("%.0f", F.POINT_ABSORBER_ARM_W / 1000))
+  if o.arm_power > F.POINT_ABSORBER_ARM_W then
+    p.laser_watts = p.laser_watts * F.POINT_ABSORBER_ARM_W / o.arm_power
+    ev.absorber_cap = F.POINT_ABSORBER_ARM_W / o.arm_power
+  end
 end
 
 return F

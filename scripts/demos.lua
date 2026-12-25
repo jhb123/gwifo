@@ -76,6 +76,8 @@ end
 -- opts.valves: tiles of the east arm, counted from the vertex, that hold gate valves.
 -- opts.kagra: build it KAGRA-type, underground with cryostats, Type-A towers, cryocoolers
 -- and sapphire test masses, and drainage pumps along its east arm.
+-- opts.flip: turn the whole layout half round the vertex, so that its arms run west and
+-- north, as a second detector on the same site needs (3.4).
 local function build_demo(surface, origin, force, arm_tubes, opts)
   local kagra = opts and opts.kagra
   local valves = {}
@@ -85,6 +87,7 @@ local function build_demo(surface, origin, force, arm_tubes, opts)
   local cx, cy = math.floor(origin.x), math.floor(origin.y)
   local O = {x = cx + 0.5, y = cy + 0.5}
   local span = arm_tubes + 6
+  local flip = opts and opts.flip
 
   -- The site: a block round the vertex and a strip along each arm.
   local areas = {
@@ -93,6 +96,12 @@ local function build_demo(surface, origin, force, arm_tubes, opts)
     {{cx - 3, cy + 2}, {cx + 4, cy + span + 3}},
     {{cx - 3, cy - FILTER_CAVITY - 4}, {cx + 4, cy - 2}},   -- the filter cavity, north
   }
+  if flip then
+    -- Tile ranges turn round the vertex's tile too.
+    for _, area in ipairs(areas) do
+      area[1], area[2] = {2 * cx - area[2][1], 2 * cy - area[2][2]}, {2 * cx - area[1][1], 2 * cy - area[1][2]}
+    end
+  end
   -- Generate every chunk the site touches first. Otherwise a chunk that generates
   -- later lays its own tiles and trees over the paving.
   for _, area in pairs(areas) do
@@ -125,6 +134,10 @@ local function build_demo(surface, origin, force, arm_tubes, opts)
   end
 
   local function make(name, x, y, direction)
+    if flip then
+      x, y = 2 * O.x - x, 2 * O.y - y
+      direction = direction and (direction + 8) % 16
+    end
     return surface.create_entity{name = name, position = {x, y}, force = force, raise_built = true,
                                  direction = direction}
   end
@@ -215,8 +228,10 @@ local function build_demo(surface, origin, force, arm_tubes, opts)
     place_around(surface, force, st, Fittings.SEISMOMETER, Fittings.SEISMOMETERS_PER_STATION)
   end
   register_vertex(vertex)
-  -- Built conditioned: the arms have been under vacuum for a year.
+  -- Built conditioned: the arms have been under vacuum for a year, and its optics were put
+  -- in clean (2.21).
   storage.vertices[vertex.unit_number].conditioned_hours = DEMO_AGE_HOURS
+  storage.vertices[vertex.unit_number].clean_install = true
   return vertex
 end
 

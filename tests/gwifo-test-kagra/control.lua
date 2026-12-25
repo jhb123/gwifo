@@ -24,7 +24,14 @@ end
 local function tech(name, on) game.forces.player.technologies[name].researched = on end
 
 local function find(name, area)
-  return game.surfaces[1].find_entities_filtered{name = name, area = area or {{-60, 3940}, {80, 4080}}}
+  return game.surfaces[1].find_entities_filtered{name = name, area = area or {{-8, 3992}, {80, 4080}}}
+end
+
+-- The east end station, or with `south` the south one.
+local function end_station(south)
+  for _, e in pairs(find("gw-end-station")) do
+    if (math.abs(e.position.y - 4000.5) < 0.1) ~= (south or false) then return e end
+  end
 end
 
 local TESTS = {
@@ -38,6 +45,10 @@ local TESTS = {
     remote.call("gwifo", "research_all")
     storage.unit = remote.call("gwifo", "build_demo", 1, 0, 4000, 24, {kagra = true})
     if not storage.unit then return fail("the KAGRA-type demo was not built") end
+    -- A warm detector on the same site, turned half round so that its arms run west and
+    -- north: with the cold one it makes a xylophone (3.4).
+    storage.warm = remote.call("gwifo", "build_demo", 1, -15, 3985, 24, {flip = true})
+    if not storage.warm then return fail("the second detector was not built") end
   end,
   [300] = function()
     local s = status()
@@ -77,6 +88,10 @@ local TESTS = {
     end
     if not s.cryo.capped then return fail("K.13 did not cap the laser power to the heat budget") end
     if not s.locked then return fail("the cold detector is out of lock: " .. serpent.line(s.problem_keys)) end
+    local w = remote.call("gwifo", "status").vertices[storage.warm] or {}
+    log("GWTEST xylophone: " .. serpent.line({cold = {s.xylophone, s.range}, warm = {w.locked, w.xylophone, w.range, w.problem_keys}}))
+    if not (s.xylophone and w.xylophone) then return fail("the two detectors on one site are no xylophone") end
+    if not (s.range > s.xylophone and s.range > w.xylophone) then return fail("the xylophone's range is no better than its parts") end
     storage.cold_range = s.range
     -- Without bKAGRA it cannot hold lock with cold masses.
     tech("gw-bkagra", false)
@@ -123,7 +138,7 @@ local TESTS = {
     local stats = remote.call("gwifo", "tech_stats", "player")
     if not ((stats.kagra_range or 0) > 0) then return fail("no KAGRA range was recorded for MK.2") end
     -- Fused silica cannot be cold.
-    local es = find("gw-end-station")[1]
+    local es = end_station(true)
     es.remove_item{name = "gw-sapphire-test-mass", count = 1}
     es.insert{name = "gw-fused-silica-test-mass", count = 1}
   end,
@@ -141,8 +156,38 @@ local TESTS = {
     tech("gw-underground-arms", true)
     t = game.surfaces[1].create_entity{name = "gw-beam-tube", position = pos, force = "player", raise_built = true}
     if not (t and t.valid) then return fail("a beam tube was refused on tunnel after underground arms") end
-    log(string.format("GWTEST PASS (KAGRA-type underground, cooled from %.0f K within the heat budget at %.1f Mpc; "
-      .. "drainage, iKAGRA, bKAGRA, earthquakes, fused silica and tube rules hold)", storage.t0, storage.cold_range))
+    -- Point absorbers (2.21): optics put in with no cleanroom against the chamber.
+    local es = end_station(true)
+    es.remove_item{name = "gw-fused-silica-test-mass", count = 1}
+    es.insert{name = "gw-sapphire-test-mass", count = 1}
+  end,
+  [3300] = function()
+    local s = status()
+    if not has(s.notices, "gw.notice-point-absorbers") then return fail("optics put in without a cleanroom are clean") end
+    -- Put them in again with a cleanroom against the chamber.
+    local es = end_station(true)
+    local c, placed = es.position, nil
+    -- Against its west side, off the paving: clear and pave the ground there first.
+    local pos = {c.x - 4, c.y}
+    local area = {{pos[1] - 1.5, pos[2] - 1.5}, {pos[1] + 1.5, pos[2] + 1.5}}
+    for _, e in pairs(game.surfaces[1].find_entities_filtered{area = area}) do
+      if e.type ~= "character" then e.destroy() end
+    end
+    local tiles = {}
+    for x = math.floor(area[1][1]), math.ceil(area[2][1]) do
+      for y = math.floor(area[1][2]), math.ceil(area[2][2]) do tiles[#tiles + 1] = {name = "gw-tunnel", position = {x, y}} end
+    end
+    game.surfaces[1].set_tiles(tiles)
+    placed = game.surfaces[1].create_entity{name = "gw-cleanroom", position = pos, force = "player", raise_built = true}
+    if not placed then return fail("no room for a cleanroom") end
+    es.remove_item{name = "gw-sapphire-test-mass", count = 1}
+    es.insert{name = "gw-fused-silica-test-mass", count = 1}
+  end,
+  [3400] = function()
+    local s = status()
+    if has(s.notices, "gw.notice-point-absorbers") then return fail("optics put in with a cleanroom still carry point absorbers") end
+    log(string.format("GWTEST PASS (KAGRA-type underground, cooled from %.0f K within the heat budget, %.1f Mpc as "
+      .. "a xylophone; drainage, iKAGRA, bKAGRA, earthquakes, fused silica, point absorbers and tube rules hold)", storage.t0, storage.cold_range))
     storage.done = true
   end,
 }

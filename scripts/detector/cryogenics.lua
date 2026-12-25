@@ -49,6 +49,8 @@ C.HEAT_LINK_W = 1
 C.BARE_LINK_W = 0.05
 -- Each quality level of a sapphire test mass cuts what it absorbs by this factor (K.14).
 C.QUALITY_ABSORPTION = 0.8
+-- How much more a mass with point absorbers absorbs (2.21; scripts/detector/fittings.lua).
+C.POINT_ABSORBER_HEAT = 3
 
 local function box(entity, margin)
   local p, h = entity.position, entity.tile_width / 2 + margin
@@ -159,6 +161,8 @@ function C.apply(v, p, ev, ctx, missing)
     -- The vertex holds both input masses.
     local masses = i == 1 and 2 or 1
     local a = i == 1 and 1 or (absorption_of(st, p) or 1)
+    -- Point absorbers (2.21) heat a cold mass too.
+    if ev.dirty and ev.dirty[st.unit_number] then a = a * C.POINT_ABSORBER_HEAT end
     local absorbed = o.arm_power * C.ABSORPTION * p.absorption * a * masses
     local heat_t = 20 * math.sqrt(absorbed / capacity(p, 20))
     if p.heat_cap and heat_t > floor and absorbed > 0 then

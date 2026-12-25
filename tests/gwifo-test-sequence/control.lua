@@ -70,27 +70,57 @@ local TESTS = {
     if #next_("no-such-technology") ~= 1 then return fail("an unknown technology was not reported") end
     log("GWTEST /gw-next reset forgets the tree")
   end,
+  [45] = function()
+    -- Pulsar timing (3.8): four powered radars 600 tiles apart, a minute short of finding
+    -- the background.
+    game.forces.player.technologies["gw-pulsar-timing-arrays"].researched = true
+    remote.call("gwifo", "set_tech_stat", "player", "pta_seconds", 4 * 30 * 60 - 40)
+    storage.lab_bonus = game.forces.player.laboratory_productivity_bonus
+    local s = game.surfaces[1]
+    for i, x in ipairs({-300, -100, 100, 300}) do
+      local y = (i % 2 == 0) and 250 or -250
+      s.request_to_generate_chunks({x, y}, 1)
+      s.force_generate_chunk_requests()
+      local area = {{x - 2, y - 3}, {x + 8, y + 3}}
+      for _, e in pairs(s.find_entities_filtered{area = area}) do if e.type ~= "character" then e.destroy() end end
+      local tiles = {}
+      for tx = x - 2, x + 8 do for ty = y - 3, y + 3 do tiles[#tiles + 1] = {name = "refined-concrete", position = {tx, ty}} end end
+      s.set_tiles(tiles)
+      s.create_entity{name = "electric-energy-interface", position = {x, y}, force = "player"}
+      s.create_entity{name = "medium-electric-pole", position = {x + 2.5, y + 0.5}, force = "player"}
+      s.create_entity{name = "radar", position = {x + 5, y}, force = "player"}
+    end
+  end,
   [50] = function()
     event("detection bbh 90 3")
     event("grb")
     event("detection bns 20 1")
     event("detection bns 20 2")
+    event("lisa")
     local s = remote.call("gwifo", "tech_stats", "player")
     if s.max_snr.bbh ~= 90 or s.max_heard_by ~= 3 or s.bns_with_grb ~= 2 or s.detections.bns ~= 2 then
       return fail("events were not counted: " .. serpent.line(s))
     end
-    for _, name in ipairs({"gw-milestone-gw170814", "gw-milestone-gw170817", "gw-milestone-gw250114"}) do
+    for _, name in ipairs({"gw-milestone-gw170814", "gw-milestone-gw170817", "gw-milestone-gw250114", "gw-milestone-lisa"}) do
       unlock(name)
     end
     log("GWTEST /gw-event counted detections, SNR, detectors and the burst monitor")
   end,
   [200] = function()
     local t = techs()
-    for _, name in ipairs({"gw-milestone-gw170814", "gw-milestone-gw170817", "gw-milestone-gw250114"}) do
+    for _, name in ipairs({"gw-milestone-gw170814", "gw-milestone-gw170817", "gw-milestone-gw250114", "gw-milestone-lisa"}) do
       if not t[name].researched then return fail(name .. " did not complete from its events") end
     end
     if t["gw-milestone-aplus"].researched then return fail("a range milestone completed with no detector") end
     log("GWTEST milestones complete from events in play")
+  end,
+  [1300] = function()
+    local s = remote.call("gwifo", "tech_stats", "player")
+    log("GWTEST pulsar timing: " .. serpent.line({s.pta_radars, s.pta_spread, s.pta_seconds, s.pta_found}))
+    if not s.pta_found then return fail("four radars 600 tiles apart did not find the background") end
+    if game.forces.player.laboratory_productivity_bonus <= storage.lab_bonus then
+      return fail("finding the background gave no lab productivity")
+    end
   end,
   [210] = function()
     local g = remote.call("gwifo", "parts_gallery", 1, 0, 40)
@@ -145,7 +175,7 @@ script.on_event(defines.events.on_rocket_launched, function()
     return fail("a rocket carried the burst monitor up, but it is not in orbit")
   end
   log("GWTEST the burst monitor reached orbit")
-  log("GWTEST PASS (" .. storage.total .. " technologies in order, reveals, completions, events, parts and a launch)")
+  log("GWTEST PASS (" .. storage.total .. " technologies in order, reveals, completions, events, parts, pulsar timing, LISA and a launch)")
   storage.done = true
 end)
 

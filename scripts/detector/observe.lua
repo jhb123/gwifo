@@ -16,6 +16,7 @@ local O = {}
 
 local DT = S.DT
 O.VIRGO_TECH = "gw-advanced-virgo"
+O.TRIANGLE_TECH = "gw-triangle-null-stream"
 
 -- Source types and how often each turns up among detections (game choice).
 O.SOURCES = {
@@ -215,8 +216,12 @@ function O.link_detectors()
     local list = {}
     for i, v in ipairs(observing) do
       local p = v.entity.position
-      list[i] = {x = p.x, y = p.y, surface = v.entity.surface.index, range = v.last.range}
+      list[i] = {x = p.x, y = p.y, surface = v.entity.surface.index, range = v.last.range,
+                 can_triangle = S.class_of(v) == S.KM}
     end
+    -- The triangle (3.3): three kilometre detectors round one site count as two.
+    local triangle = game.forces[index].technologies[O.TRIANGLE_TECH]
+    if triangle and triangle.researched then Network.find_triangles(list) end
     -- Advanced Virgo (2.30) joins a lone player's network from far away.
     local virgo = game.forces[index].technologies[O.VIRGO_TECH]
     if virgo and virgo.researched and not game.is_multiplayer() then
@@ -224,6 +229,7 @@ function O.link_detectors()
     end
     for i, v in ipairs(observing) do
       v.network = Network.gain(list, i)
+      v.network.triangle = list[i].triangle ~= nil
       for _, partner in ipairs(v.network.partners) do
         local other = observing[partner.index]
         if other then partner.entity = other.entity else partner.virgo = true end

@@ -13,6 +13,9 @@ local evaluate = require("scripts.detector.evaluate")
 local Observe = require("scripts.detector.observe")
 local Lamps = require("scripts.detector.lamps")
 local Underground = require("scripts.detector.underground")
+local Xylophone = require("scripts.detector.xylophone")
+local PartsRuntime = require("scripts.parts_runtime")
+local PulsarTiming = require("scripts.pulsar_timing")
 local StatusPanel = require("scripts.gui.status_panel")
 local VacuumPanel = require("scripts.gui.vacuum_panel")
 
@@ -65,6 +68,8 @@ local function update()
       settle_lock(v, ev)
     end
   end
+  -- Two detectors on one site may observe as a xylophone (3.4).
+  Xylophone.update(storage.vertices)
   -- Every detector's lock is settled: now they observe together, all under one sky.
   local signal, source = Network.signal(math.random(), DT), Observe.pick_source()
   local heard = false
@@ -98,9 +103,11 @@ local function update()
     if v.entity.valid and v.last then Lamps.update(v, v.last) end
   end
   Underground.maybe_earthquake(DT)
+  PulsarTiming.update(game.tick)
   Env.expire_transients()
   for _, force in pairs(game.forces) do
-    TechRuntime.update(force, {best_range = best_range[force.index], best_lock = best_lock[force.index]})
+    TechRuntime.update(force, {best_range = best_range[force.index], best_lock = best_lock[force.index],
+                               lisa_locked = PartsRuntime.lisa_locked(force)})
   end
   StatusPanel.refresh()
   VacuumPanel.refresh()

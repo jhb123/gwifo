@@ -147,6 +147,11 @@ local function evaluate(v)
   -- The parts that let the detector use its force's research.
   Fittings.apply(p, ev, {vertex = vertex, class = class, arms = arms, lasers = lasers, scan_arm = scan_arm})
   Underground.apply(p, ev, site, {vertex = vertex, class = class, arms = arms})
+  if class.key == "km" then
+    local stations = {vertex}
+    for _, arm in ipairs(arms) do stations[#stations + 1] = arm.end_station end
+    Fittings.track_cleanliness(v, ev, stations)
+  end
   local function missing(key, ...) table.insert(ev.notices, {"gw.notice-" .. key, ...}) end
 
   -- Recorder
@@ -181,6 +186,8 @@ local function evaluate(v)
     }
     -- The dials of the status panel (scripts/gui/tuning.lua).
     for k, value in pairs(v.tuning or {}) do ev.config[k] = value end
+    -- Optics with point absorbers take less power (2.21).
+    Fittings.point_absorbers(p, ev, ev.config, missing)
     -- Cold test masses settle their temperature, within the heat budget.
     Cryo.apply(v, p, ev, {vertex = vertex, arms = arms, config = ev.config, kagra = site.kagra}, missing)
     ev.curve = N.curve(p, ev.config)

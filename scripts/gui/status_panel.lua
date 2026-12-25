@@ -78,6 +78,8 @@ local function network_rows(v)
   if not net or #net.partners == 0 then return rows end
   rows[#rows + 1] = {"gw.net-size", string.format("%.2f", net.size),
                      string.format("%.0f", 100 * Network.DOUBLING_BONUS)}
+  if net.triangle then rows[#rows + 1] = {"gw.net-triangle"} end
+  if v.last and v.last.xylophone then rows[#rows + 1] = {"gw.net-xylophone", v.last.xylophone.name or "?"} end
   for k, p in ipairs(net.partners) do
     if k >= Network.MAX_SIZE then break end
     local name
