@@ -14,6 +14,6 @@ return {
   -- Its icon is modelled in art/parts/output_mode_cleaner.py: just render-parts output_mode_cleaner.
   graphics = "graphics/parts/output-mode-cleaner/",
   done = {
-    "Require one in the vertex chamber for DC or balanced homodyne readout; without it the detector falls back to heterodyne readout.",
+    "Without one in the vertex chamber, junk light (higher-order modes and RF sidebands) reaches a DC or homodyne photodetector and adds shot noise that squeezing does not lower.",
   },
 }

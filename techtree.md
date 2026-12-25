@@ -763,7 +763,7 @@ flowchart LR
 
 - **Strand.** C. **Prerequisites.** `2.2`, `1.15`. **Priority.** Keep.
 - **History.** Enhanced LIGO in 2009 replaced heterodyne readout with DC readout. The arms are held slightly off the dark fringe, so that a little carrier light reaches the output as a local oscillator. A cavity at the output, the output mode cleaner, removes the radio-frequency sidebands and the light in higher-order modes. GEO600 made the same change.
-- **Game.** Unlocks `gw-output-mode-cleaner` and `gw-ingaas-photodetector`, which go in the vertex chamber. Sets `readout = "dc"`, which removes the sqrt(3/2) shot-noise penalty of `1.11`, and raises `readout_eff`. Without the output mode cleaner the detector reads out heterodyne, keeping at most 60% of the light, and a `readout_eff` above 0.9 needs the InGaAs photodetector.
+- **Game.** Unlocks `gw-output-mode-cleaner` and `gw-ingaas-photodetector`, which go in the vertex chamber. Sets `readout = "dc"`, which removes the sqrt(3/2) shot-noise penalty of `1.11`, and raises `readout_eff`. DC readout works without the output mode cleaner, but the higher-order modes and RF sidebands it would strip reach the photodetector and add shot noise that squeezing does not lower (`junk_light`). A `readout_eff` above 0.9 needs the InGaAs photodetector.
 - **Sources.** Fricke et al. 2012; Hild et al. 2009; Buonanno, Chen & Mavalvala 2003.
 
 ### 2.25 Resonant sideband extraction

@@ -248,7 +248,11 @@ function N.terms_at(f, p, c, o, i)
   local qe_power = math.max(1e-9, p.readout_eff * o.bs_power)
 
   -- Weiss 5.1: shot noise, dx^2 ~ 1 / (eta P b^2 e^{-b(1-R)}), rising above the cavity pole.
-  t.shot = 6.0 / (o.gain * o.signal_gain * math.sqrt(qe_power / 0.25)) * shot_response(f, p, c, o) * sqz_shot
+  -- Junk light (p.junk_light, a share of the local oscillator) adds its own shot noise, which
+  -- the squeezing does not lower: the variances add.
+  local junk = p.readout ~= "rf" and (p.junk_light or 0) or 0
+  t.shot = 6.0 / (o.gain * o.signal_gain * math.sqrt(qe_power / 0.25)) * shot_response(f, p, c, o)
+    * math.sqrt(sqz_shot * sqz_shot + junk)
   if p.readout == "rf" then t.shot = t.shot * N.HETERODYNE_PENALTY end
   -- Weiss 5.4: radiation-pressure noise, ~ sqrt(P_arm) / (m f^2).
   t.radiation = 2e-4 * o.gain * o.signal_gain * math.sqrt(math.max(o.bs_power, 1e-9) / 0.5)

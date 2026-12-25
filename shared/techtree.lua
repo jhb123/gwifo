@@ -28,6 +28,9 @@ M.defaults = {
   readout = "rf",        -- heterodyne ("rf"), with a sqrt(3/2) shot-noise penalty, DC ("dc")
                          -- or balanced homodyne ("bhd"), whose readout angle can be chosen
   readout_eff = 0.5,     -- Weiss: photodetector quantum efficiency 50%
+  junk_light = 0,        -- light at a DC or homodyne photodetector that carries no signal, as a
+                         -- share of the local oscillator: higher-order modes and RF sidebands that
+                         -- no output mode cleaner has removed (scripts/detector/fittings.lua)
   squeeze_db = 0,        -- observed squeezing
   squeeze_fd = false,    -- frequency-dependent squeezing (filter cavity)
   max_stages = 1,        -- usable seismic isolation stages
@@ -65,7 +68,7 @@ M.BETTER = {
   passes = "max", finesse = "max", mirror_r = "max", signal_recycling = "max", recycling = "max", laser_watts = "max",
   readout_eff = "max", squeeze_db = "max", max_stages = "max", mass = "max",
   wavelength = "max", ground = "min", susp = "min", coating = "min", temperature = "min",
-  nn = "min", freq = "min", mode_cleaner = "min", relock = "min", snr_threshold = "min", scatter = "min", h2_outgassing = "min",
+  nn = "min", junk_light = "min", freq = "min", mode_cleaner = "min", relock = "min", snr_threshold = "min", scatter = "min", h2_outgassing = "min",
   sapphire_mass = "max", absorption = "min",
 }
 -- Parameters that take one of a list of values, worst first.

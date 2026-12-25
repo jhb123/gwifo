@@ -275,6 +275,23 @@ local function environment_test(t)
       return fail(string.format("losing the squeezer cost no range: %.4g -> %.4g Mpc", storage.squeezed_range, v.range))
     end
     log(string.format("GWTEST without its squeezer the range fell from %.4g to %.4g Mpc", storage.squeezed_range, v.range))
+    -- Take the output mode cleaner out: DC readout goes on, but junk light adds shot noise.
+    storage.cleaned_range = v.range
+    local vertex = game.surfaces[1].find_entities_filtered{name = "gw-vertex-chamber",
+      position = {storage.vx, storage.vy}, radius = 1}[1]
+    if not (vertex and vertex.remove_item{name = "gw-output-mode-cleaner", count = 10} > 0) then
+      return fail("the demo's vertex chamber has no output mode cleaner")
+    end
+    storage.env_tick = t - STEP + 70
+  elseif storage.env_step == 9 then
+    local missing = false
+    for _, key in ipairs(v.notices or {}) do if key == "gw.notice-output-mode-cleaner" then missing = true end end
+    if not missing then return fail("no notice of the missing output mode cleaner: " .. serpent.line(v.notices)) end
+    if not v.locked then return fail("lost lock without the output mode cleaner, which DC readout does not need") end
+    if not (v.range < storage.cleaned_range * 0.99) then
+      return fail(string.format("junk light cost no range: %.4g -> %.4g Mpc", storage.cleaned_range, v.range))
+    end
+    log(string.format("GWTEST without its output mode cleaner the range fell from %.4g to %.4g Mpc", storage.cleaned_range, v.range))
     log(string.format("GWTEST PASS (range %.3g -> %.4g Mpc; with drills %.4g Mpc, with labs %.4g Mpc, with a train %.4g Mpc; blast broke lock; relocked %d s after a vent; %d detections)",
       storage.basic_range, storage.quiet_range, storage.drill_range, storage.lab_range, storage.train_range,
       storage.vent_tries * STEP / 60 + 10, s.detections))
