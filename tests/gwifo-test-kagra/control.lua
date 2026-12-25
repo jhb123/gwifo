@@ -186,8 +186,26 @@ local TESTS = {
   [3400] = function()
     local s = status()
     if has(s.notices, "gw.notice-point-absorbers") then return fail("optics put in with a cleanroom still carry point absorbers") end
+    -- /gw-demo-kagra: forget every gravitational-wave technology, then build the KAGRA demo,
+    -- which researches the KAGRA track and what it needs, and nothing more.
+    for name, t in pairs(game.forces.player.technologies) do
+      if name:find("^gw%-") then t.researched = false end
+    end
+    storage.kagra_demo = remote.call("gwifo", "build_kagra_demo", 1, 150, 4000, 24)
+    if not storage.kagra_demo then return fail("/gw-demo-kagra built nothing") end
+    local techs = game.forces.player.technologies
+    if not techs["gw-kagra-upgrades"].researched then return fail("/gw-demo-kagra left the KAGRA track unresearched") end
+    if techs["gw-km-filter-cavity"].researched then return fail("/gw-demo-kagra researched the third generation") end
+  end,
+  [5800] = function()
+    local s = remote.call("gwifo", "status").vertices[storage.kagra_demo] or {}
+    log("GWTEST KAGRA demo: " .. serpent.line({locked = s.locked, kagra = s.kagra, cryo = s.cryo, range = s.range,
+      problems = s.problem_keys, notices = s.notices}))
+    if not s.kagra then return fail("/gw-demo-kagra did not build a KAGRA-type detector") end
+    if not s.locked then return fail("/gw-demo-kagra's detector did not lock: " .. serpent.line(s.problem_keys)) end
     log(string.format("GWTEST PASS (KAGRA-type underground, cooled from %.0f K within the heat budget, %.1f Mpc as "
-      .. "a xylophone; drainage, iKAGRA, bKAGRA, earthquakes, fused silica, point absorbers and tube rules hold)", storage.t0, storage.cold_range))
+      .. "a xylophone; drainage, iKAGRA, bKAGRA, earthquakes, fused silica, point absorbers and tube rules hold; "
+      .. "/gw-demo-kagra locks at %.1f Mpc)", storage.t0, storage.cold_range, s.range))
     storage.done = true
   end,
 }
