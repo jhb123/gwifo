@@ -40,6 +40,19 @@ commands.add_command("gw-demo-prototype", {"gw.command-demo-prototype"}, functio
   end
 end)
 
+commands.add_command("gw-demo-kagra", {"gw.command-demo-kagra"}, function(cmd)
+  local player = game.get_player(cmd.player_index)
+  if not player then return end
+  local n = Demos.clamp_arm(KM, tonumber(cmd.parameter) or Demos.KAGRA_ARM)
+  local pos = {x = player.position.x + 10, y = player.position.y + 8}
+  local vertex, blocker = Demos.build_kagra(player.surface, pos, player.force, n)
+  if vertex then
+    player.print({"gw.demo-kagra-built", n, gps(vertex)})
+  else
+    player.print({"gw.demo-blocked", gps(blocker)})
+  end
+end)
+
 commands.add_command("gw-fast", {"gw.command-fast"}, function(cmd)
   local player = game.get_player(cmd.player_index)
   if not (player and player.character) then return end

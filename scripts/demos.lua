@@ -392,6 +392,29 @@ local function research_all(force)
   for _, t in ipairs(T.techs) do force.technologies[t.name].researched = true end
 end
 
+-- KAGRA's arms: 3 km, at 20 m a tube.
+local KAGRA_ARM = 150
+
+-- Research the KAGRA track (tech/kagra/) and everything it needs, and nothing else, so that
+-- a KAGRA demo is what Kamioka built and not a detector of every era.
+local function research_kagra(force)
+  local function go(tech)
+    if tech.researched then return end
+    for _, p in pairs(tech.prerequisites) do go(p) end
+    tech.researched = true
+  end
+  for _, t in ipairs(T.techs) do
+    if t.era == "K" then go(force.technologies[t.name]) end
+  end
+end
+
+-- A KAGRA-type demo: the KAGRA track researched, and a detector in tunnel with sapphire test
+-- masses in cryostats, Type-A towers, cryocoolers and drainage (build_demo, opts.kagra).
+local function build_kagra_demo(surface, origin, force, arm_tubes)
+  research_kagra(force)
+  return build_demo(surface, origin, force, arm_tubes or KAGRA_ARM, {kagra = true})
+end
+
 -- A demo detector with every technology researched and a running factory inside its L.
 local function build_factory_demo(surface, origin, force, arm_tubes)
   local vertex, blocker = build_demo(surface, origin, force, arm_tubes)
@@ -432,6 +455,9 @@ end
 M.build = build_demo
 M.build_prototype = build_prototype_demo
 M.build_factory = build_factory_demo
+M.build_kagra = build_kagra_demo
+M.research_kagra = research_kagra
+M.KAGRA_ARM = KAGRA_ARM
 M.research_all = research_all
 M.kit_contents = kit_contents
 return M

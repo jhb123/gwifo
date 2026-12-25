@@ -37,6 +37,11 @@ It researches every gravitational-wave technology for your force and builds a Co
 The detector locks after about a minute and reaches a BNS range of 6.3 Gpc, and all the milestones that its range can reach then complete themselves.
 `/gw-demo-max 500` does the same with shorter arms.
 
+`/gw-demo-kagra` builds a KAGRA-type detector with 150-tube (3 km) arms, as at Kamioka.
+It researches the KAGRA track and the technologies it needs, and nothing else, and builds the detector underground in tunnel, with drainage, sapphire test masses in cryostats on Type-A towers, and cryocoolers.
+It locks once the arms have pumped down and the cryocoolers have cooled the test masses, which takes about a minute.
+`/gw-demo-kagra 50` does the same with shorter arms.
+
 `/gw-demo-factory` builds a detector with 200-tube arms and a running factory inside its L, to show the factory's noise on the noise curve.
 It researches every gravitational-wave technology, as `/gw-demo-max` does, and unlocks the engine unit recipe for the factory's assemblers.
 `/gw-factory off` stops the factory and its train, and `/gw-factory on` starts them again, so you can watch the factory's lines leave the curve and come back.

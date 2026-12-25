@@ -48,6 +48,12 @@ remote.add_interface("gwifo", {
   end,
   kit_contents = function(arm_tubes) return Demos.kit_contents(arm_tubes) end,
   research_all = function(force_name) Demos.research_all(game.forces[force_name or "player"]) end,
+  -- Research the KAGRA track and build a KAGRA-type demo (/gw-demo-kagra); returns its unit number.
+  build_kagra_demo = function(surface_index, x, y, arm_tubes, force_name)
+    local vertex = Demos.build_kagra(game.surfaces[surface_index], {x = x, y = y}, game.forces[force_name or "player"],
+                                     arm_tubes)
+    return vertex and vertex.unit_number
+  end,
   build_demo = function(surface_index, x, y, arm_tubes, opts)
     local vertex = Demos.build(game.surfaces[surface_index], {x = x, y = y}, game.forces.player, arm_tubes, opts)
     return vertex.unit_number
