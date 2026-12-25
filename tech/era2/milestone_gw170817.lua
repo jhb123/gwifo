@@ -12,7 +12,6 @@ return {
   priority = "keep",
   status = "done",
   milestone = true,
-  icon = "space-science-pack",  -- TODO(art): an icon of its own
   prerequisites = {"gw-gamma-ray-burst-monitor"},
   trigger = {bns_with_grb = true},
   rewards = {{type = "laboratory-productivity", modifier = 0.1}, {type = "mining-drill-productivity-bonus", modifier = 0.1}},

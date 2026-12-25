@@ -11,7 +11,6 @@ return {
   strand = "C",
   priority = "keep",
   status = "done",
-  icon = "lamp",  -- TODO(art): an icon of its own
   packs = 2,
   data = "basic",
   levels = {

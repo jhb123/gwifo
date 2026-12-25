@@ -11,7 +11,6 @@ return {
   strand = "C",
   priority = "optional",
   status = "done",
-  icon = "lamp",  -- TODO(art): an icon of its own
   prerequisites = {"gw-third-generation-studies"},
   count = 1500,
   packs = 5,

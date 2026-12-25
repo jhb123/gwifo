@@ -11,7 +11,6 @@ return {
   strand = "Spine",
   priority = "keep",
   status = "done",
-  icon = "production-science-pack",  -- TODO(art): an icon of its own
   prerequisites = {"gw-clio"},
   count = 250,
   packs = 3,

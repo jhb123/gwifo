@@ -10,9 +10,9 @@ return {
   size = 1,
   status = "working",
   recipe = {ingredients = {{"steel-plate", 5}, {"electronic-circuit", 10}}, time = 10},
-  -- Base-game art until it has its own. TODO(art): render it, put it in graphics/, and set `graphics`.
   placeholder = {icon = "pipe-to-ground", tint = {0.7, 0.9, 1.0}},
-  graphics = nil,
+  -- Modelled in art/parts/frequency_reference.py: just render-parts frequency_reference.
+  graphics = "graphics/parts/frequency-reference/",
   done = {
     "Stand beside the laser and lower the laser frequency noise (`freq`), in place of the research alone.",
   },

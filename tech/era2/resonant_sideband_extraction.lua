@@ -11,7 +11,6 @@ return {
   strand = "C",
   priority = "keep",
   status = "done",
-  icon = "effect-transmission",  -- TODO(art): an icon of its own
   prerequisites = {"gw-signal-recycling", "gw-output-mode-cleaner"},
   count = 200,
   packs = 3,

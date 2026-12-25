@@ -11,7 +11,6 @@ return {
   strand = "Spine",
   priority = "optional",
   status = "done",
-  icon = "effect-transmission",  -- TODO(art): an icon of its own
   prerequisites = {"gw-third-generation-studies"},
   count = 1500,
   packs = 5,

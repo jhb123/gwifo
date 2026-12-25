@@ -214,6 +214,15 @@ for stem in sorted(f[len("part-"):-len(".json")] for f in os.listdir(render_dir)
     write_lua(os.path.join("part_sprites", stem + ".lua"), entry)
     print("Wrote part", stem)
 
+# The parts that are never placed, such as a test mass, have only an icon: icon-part-<name>.png
+# with no part-<name>.json.
+for stem in sorted(f[len("icon-part-"):-len(".png")] for f in os.listdir(render_dir)
+                   if f.startswith("icon-part-") and f.endswith(".png")):
+    if os.path.exists(os.path.join(render_dir, f"part-{stem}.json")):
+        continue
+    icon(f"icon-part-{stem}", "graphics/parts/" + stem.replace("_", "-") + "/icon")
+    print("Wrote the icon of part", stem)
+
 if not os.path.exists(os.path.join(render_dir, "tubes.json")):
     sys.exit(0)
 

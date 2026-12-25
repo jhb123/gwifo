@@ -11,7 +11,6 @@ return {
   strand = "B",
   priority = "keep",
   status = "done",
-  icon = "fluid-handling",  -- TODO(art): an icon of its own
   prerequisites = {"gw-third-generation-studies", "gw-neg-pumps"},
   count = 2000,
   packs = 5,

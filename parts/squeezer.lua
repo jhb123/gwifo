@@ -10,9 +10,9 @@ return {
   size = 2,
   status = "working",
   recipe = {ingredients = {{"steel-plate", 10}, {"advanced-circuit", 10}, {"electronic-circuit", 10}}, time = 10},
-  -- Base-game art until it has its own. TODO(art): render it, put it in graphics/, and set `graphics`.
   placeholder = {icon = "beacon", tint = {0.8, 0.6, 1.0}},
-  graphics = nil,
+  -- Modelled in art/parts/squeezer.py: just render-parts squeezer.
+  graphics = "graphics/parts/squeezer/",
   done = {
     "Stand beside the vertex chamber and set `squeeze_db`, in place of the research alone.",
     "Give it a squeezing angle (1.30) to choose between shot noise and radiation-pressure noise.",

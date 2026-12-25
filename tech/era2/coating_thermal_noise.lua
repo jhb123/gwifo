@@ -11,7 +11,6 @@ return {
   strand = "A",
   priority = "keep",
   status = "done",
-  icon = "flammables",  -- TODO(art): an icon of its own
   prerequisites = {"gw-thermal-noise-theory", "gw-initial-ligo"},
   count = 150,
   packs = 3,

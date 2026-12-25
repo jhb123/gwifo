@@ -11,7 +11,6 @@ return {
   strand = "C",
   priority = "keep",
   status = "done",
-  icon = "space-science-pack",  -- TODO(art): an icon of its own
   prerequisites = {"gw-frequency-dependent-squeezing", "gw-cosmic-explorer-vacuum"},
   count = 2000,
   packs = 5,

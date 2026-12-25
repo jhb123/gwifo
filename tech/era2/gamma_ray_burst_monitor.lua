@@ -11,7 +11,6 @@ return {
   strand = "Spine",
   priority = "keep",
   status = "done",
-  icon = "rocket-silo",  -- TODO(art): an icon of its own
   prerequisites = {"gw-detector-network"},
   count = 300,
   packs = 3,

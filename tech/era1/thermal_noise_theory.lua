@@ -11,7 +11,6 @@ return {
   strand = "A",
   priority = "keep",
   status = "done",
-  icon = "flammables",  -- TODO(art): an icon of its own
   prerequisites = {"gw-interferometry"},
   count = 30,
   packs = 2,

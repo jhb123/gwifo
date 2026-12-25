@@ -14,9 +14,9 @@ return {
   size = 3,
   status = "working",
   recipe = {ingredients = {{"steel-plate", 10}, {"plastic-bar", 20}, {"electronic-circuit", 5}}, time = 10},
-  -- Base-game art until it has its own. TODO(art): render it, put it in graphics/, and set `graphics`.
   placeholder = {icon = "plastic-bar", tint = {0.95, 0.95, 1.0}},
-  graphics = nil,
+  -- Modelled in art/parts/cleanroom.py: just render-parts cleanroom.
+  graphics = "graphics/parts/cleanroom/",
   done = {
     "Keep point absorbers off the optics put into the test-mass chamber it stands against.",
   },

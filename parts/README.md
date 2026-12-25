@@ -50,12 +50,14 @@ Its description says so, and [TODO.md](../TODO.md) lists it with its `todo` list
 ## Art
 
 Every part without art marks its art slot with `TODO(art)`.
-To give a part its art, model it in Blender in `art/parts/<file>.py`, named after its file in `parts/`, with a `sprite` view and an `icon` view, as `art/parts/weber_bar.py` does.
+To give a part its art, model it in Blender in `art/parts/<file>.py`, named after its file in `parts/`, with a `sprite` view and an `icon` view.
+`art/parts/_kit.py` renders both views for a model, as `art/parts/cryostat.py` shows.
+A part that is never placed in the world, such as a test mass, sets `ICON_ONLY = True` and has only an icon. So does a beam tube, which is drawn as its detector's tube, tinted, and a tile, which is drawn as concrete, tinted.
 Keep everything that stands up inside the entity's collision box, which for a 3x3 machine is 1.2 tiles from its centre each way, since the player can walk up to it.
 The game draws the whole entity over a player beside its north half, so keep tall parts within about 1 tile of the centre from east to west, and draw no plinth or floor, which would cover the player's feet.
-The model's `check_footprint`, as in `weber_bar.py`, stops a render that breaks this.
+`check_footprint` in `_kit.py` stops a render that breaks this. A gate valve, which stands in a line of tube, may reach further.
 `just render-parts <file>` renders it into `graphics/parts/<name>/` and writes its sprite sizes to `prototypes/part_sprites/<file>.lua`.
 Then set `graphics` to that folder, and delete the `TODO(art)` comment.
 The part then joins the last row of `/gw-gallery` by itself, and `just check-icons` checks its icon.
-`prototypes/parts.lua` draws a machine with its rendered sprite. A building still needs its sprite added there in place of the chest's.
+`prototypes/parts.lua` draws a machine, a building and a powered part with its rendered sprite.
 `grep -rn "TODO(art)"` lists every slot still waiting.

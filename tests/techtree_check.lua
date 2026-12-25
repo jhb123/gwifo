@@ -245,7 +245,7 @@ do
   local problems = {}
   for _, t in ipairs(T.all) do
     if not t.icon then
-      local path = "graphics/technology/" .. t.name:gsub("^gw%-", "") .. ".png"
+      local path = "graphics/technology/" .. (t.locale_key or t.name):gsub("^gw%-", "") .. ".png"
       local fh = io.open(root .. "/" .. path, "rb")
       if fh then fh:close() else problems[#problems + 1] = t.name .. ": " .. path end
     end

@@ -12,7 +12,6 @@ return {
   priority = "optional",
   status = "done",
   milestone = true,
-  icon = "rocket-silo",  -- TODO(art): an icon of its own
   prerequisites = {"gw-amorphous-silicon-coatings", "gw-newtonian-noise-subtraction-2"},
   trigger = {range = 1100},
   rewards = {{type = "laboratory-productivity", modifier = 0.25}, {type = "mining-drill-productivity-bonus", modifier = 0.25}},

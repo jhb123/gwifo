@@ -14,9 +14,9 @@ return {
   power = "100kW",
   status = "working",
   recipe = {ingredients = {{"steel-plate", 15}, {"pipe", 10}, {"advanced-circuit", 5}}, time = 10},
-  -- Base-game art until it has its own. TODO(art): render it, put it in graphics/, and set `graphics`.
   placeholder = {icon = "heat-boiler", tint = {0.6, 0.95, 1.0}},
-  graphics = nil,
+  -- Modelled in art/parts/cryocooler.py: just render-parts cryocooler.
+  graphics = "graphics/parts/cryocooler/",
   done = {
     "Consume power and cool the test mass it stands beside. Without K.4, add a vibration line to that test mass.",
   },

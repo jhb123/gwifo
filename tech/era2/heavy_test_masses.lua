@@ -11,7 +11,6 @@ return {
   strand = "A",
   priority = "keep",
   status = "done",
-  icon = "steel-processing",  -- TODO(art): an icon of its own
   prerequisites = {"gw-heavy-fused-silica", "gw-milestone-aplus", "production-science-pack"},
   count = 600,
   packs = 4,

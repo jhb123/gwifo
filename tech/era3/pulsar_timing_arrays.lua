@@ -11,7 +11,6 @@ return {
   strand = "Spine",
   priority = "cut first",
   status = "done",
-  icon = "radar",  -- TODO(art): an icon of its own
   prerequisites = {"gw-third-generation-studies"},
   count = 1000,
   packs = 5,

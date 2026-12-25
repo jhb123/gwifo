@@ -11,7 +11,6 @@ return {
   strand = "C",
   priority = "keep",
   status = "done",
-  icon = "effect-transmission",  -- TODO(art): an icon of its own
   prerequisites = {"gw-fringe-lock", "gw-low-loss-mirrors"},
   count = 60,
   packs = 2,

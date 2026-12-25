@@ -11,7 +11,6 @@ return {
   strand = "C",
   priority = "keep",
   status = "done",
-  icon = "kovarex-enrichment-process",  -- TODO(art): an icon of its own
   prerequisites = {"gw-frequency-dependent-squeezing", "gw-milestone-aplus", "production-science-pack"},
   count = 700,
   packs = 4,

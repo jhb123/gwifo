@@ -11,7 +11,6 @@ return {
   strand = "Spine",
   priority = "cut first",
   status = "done",
-  icon = "laser",  -- TODO(art): an icon of its own
   prerequisites = {"gw-initial-ligo"},
   count = 150,
   packs = 3,

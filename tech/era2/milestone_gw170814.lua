@@ -12,7 +12,6 @@ return {
   priority = "keep",
   status = "done",
   milestone = true,
-  icon = "radar",  -- TODO(art): an icon of its own
   prerequisites = {"gw-detector-network"},
   trigger = {heard_by = 3},
   rewards = {{type = "laboratory-speed", modifier = 0.1}},

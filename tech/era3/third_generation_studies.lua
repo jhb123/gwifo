@@ -11,7 +11,6 @@ return {
   strand = "Spine",
   priority = "keep",
   status = "done",
-  icon = "space-science-pack",  -- TODO(art): an icon of its own
   prerequisites = {"gw-milestone-first-detection", "utility-science-pack"},
   count = 1000,
   packs = 5,

@@ -11,7 +11,6 @@ return {
   strand = "Spine",
   priority = "optional",
   status = "partial",
-  icon = "space-science-pack",  -- TODO(art): an icon of its own
   prerequisites = {"gw-lisa-pathfinder"},
   count = 3000,
   packs = 6,

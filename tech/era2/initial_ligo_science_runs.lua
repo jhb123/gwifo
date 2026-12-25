@@ -11,7 +11,6 @@ return {
   strand = "Spine",
   priority = "optional",
   status = "done",
-  icon = "radar",  -- TODO(art): an icon of its own
   prerequisites = {"gw-initial-ligo"},
   trigger = {custom = true},
   rewards = {{type = "laboratory-productivity", modifier = 0.05}},

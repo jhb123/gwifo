@@ -2,6 +2,8 @@
 Procedural Blender models for the mod's icons: the technologies and the strain data.
 Each icon is one function in ICONS, a small scene lit and drawn like the buildings
 (ham_chamber.py), and the prologue's icons reuse the Weber bar (art/parts/weber_bar.py).
+The prologue and the strain data are here; era1.py, era2.py, era3.py and kagra.py hold
+the rest, and kit.py the materials and shapes they share.
 
 Run through just render-icons, or one icon at a time:
   blender -b -P art/icons/icons.py -- --icon gw-weber-bar --out OUT
@@ -22,175 +24,15 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Euler, Matrix, Vector
 
 sys.dont_write_bytecode = True
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "ham-chamber"))
-sys.path.insert(0, os.path.join(HERE, "..", "parts"))
-import ham_chamber as H  # noqa: E402  (builds the materials and reads the arguments)
-import weber_bar as W  # noqa: E402
-
-box, cyl, ring = H.box, H.cyl, H.ring
-AXIS_X = (0, math.pi / 2, 0)
-AXIS_Y = (math.pi / 2, 0, 0)
-
-M = dict(W.M)
-M.update({
-    "grid": H.glow("spacetime grid", (0.15, 0.6, 1.0), 0.9),
-    "grid_dim": H.glow("faint grid", (0.06, 0.25, 0.7), 0.35),
-    "sun": H.glow("star", (1.0, 0.55, 0.15), 2.2),
-    "planet": H.gritty("planet", (0.45, 0.35, 0.28), roughness=0.7, dirt=0.3),
-    "orbit": H.glow("orbit", (1.0, 0.7, 0.25), 1.0),
-    "void": H.material("event horizon", (0.0, 0.0, 0.0), roughness=1.0),
-    "disc_hot": H.glow("hot disc", (1.0, 0.7, 0.35), 1.6),
-    "disc": H.glow("accretion disc", (1.0, 0.3, 0.03), 1.1),
-    "photon": H.glow("photon ring", (1.0, 0.9, 0.7), 3.0),
-    "wave": H.glow("wave", (0.2, 0.7, 1.0), 0.8),
-    "star_blue": H.glow("blue star", (0.4, 0.6, 1.0), 2.0),
-    "paper": H.material("paper", (0.86, 0.84, 0.76), roughness=0.85),
-    "type": H.material("typescript", (0.08, 0.08, 0.1), roughness=0.7),
-    "red": H.gritty("red ink", (0.6, 0.03, 0.03), roughness=0.4, dirt=0.05),
-    "bead": H.gritty("bead", (0.55, 0.42, 0.12), metallic=0.8, roughness=0.3, dirt=0.1),
-    "hot": H.glow("hot spot", (1.0, 0.3, 0.03), 3.0),
-    "frost": H.gritty("frost", (0.82, 0.86, 0.9), metallic=0.3, roughness=0.5, dirt=0.1, grain=1.2),
-    "helium": H.glow("liquid helium", (0.3, 0.7, 1.0), 1.0),
-    "pulse": H.glow("pulse", (1.0, 0.65, 0.1), 2.0),
-    "flat": H.glow("quiet trace", (0.2, 1.0, 0.3), 1.2),
-    # The strain data's three tiers, in the colours of their science-pack tints.
-    "tier1": H.gritty("tier 1 plastic", (0.12, 0.35, 0.85), roughness=0.35, dirt=0.15),
-    "tier2": H.gritty("tier 2 plastic", (0.08, 0.6, 0.25), roughness=0.3, dirt=0.15),
-    "tier3": H.gritty("tier 3 plastic", (0.22, 0.03, 0.45), roughness=0.3, dirt=0.15),
-    "tape": H.gritty("magnetic tape", (0.12, 0.07, 0.04), roughness=0.35, dirt=0.05),
-    "label": H.material("label", (0.9, 0.9, 0.86), roughness=0.7),
-    "chirp": H.glow("chirp", (0.8, 0.4, 1.0), 2.0),
-    "steel": H.gritty("bright steel", (0.6, 0.6, 0.62), metallic=1.0, roughness=0.3, dirt=0.15),
-})
-
-
-# ---------------------------------------------------------------------------
-# Shapes
-# ---------------------------------------------------------------------------
-
-def line(name, points, r, mat, smooth=False):
-    """A round line through points, smoothed into a curve if smooth."""
-    curve = bpy.data.curves.new(name, "CURVE")
-    curve.dimensions = "3D"
-    curve.bevel_depth = r
-    curve.bevel_resolution = 3
-    curve.use_fill_caps = True
-    spline = curve.splines.new("NURBS" if smooth else "POLY")
-    spline.points.add(len(points) - 1)
-    for p, co in zip(spline.points, points):
-        p.co = (*co, 1)
-    if smooth:
-        spline.order_u = 3
-        spline.use_endpoint_u = True
-        spline.resolution_u = 16
-    o = bpy.data.objects.new(name, curve)
-    H.link(o)
-    o.data.materials.append(mat)
-    return o
-
-
-def sphere(name, r, loc, mat, segments=48):
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=loc, segments=segments, ring_count=segments // 2)
-    o = bpy.context.object
-    o.name = name
-    o.data.materials.append(mat)
-    for p in o.data.polygons:
-        p.use_smooth = True
-    return o
-
-
-def torus(name, major, minor, loc, mat, rot=(0, 0, 0), scale=(1, 1, 1)):
-    bpy.ops.mesh.primitive_torus_add(major_radius=major, minor_radius=minor, location=loc, rotation=rot,
-                                     major_segments=96, minor_segments=16)
-    o = bpy.context.object
-    o.name = name
-    o.scale = scale
-    o.data.materials.append(mat)
-    for p in o.data.polygons:
-        p.use_smooth = True
-    return o
-
-
-def text(name, body, size, loc, mat, rot=(math.pi / 2, 0, 0), extrude=0.05, align="CENTER"):
-    curve = bpy.data.curves.new(name, "FONT")
-    curve.body = body
-    curve.size = size
-    curve.extrude = extrude
-    curve.bevel_depth = extrude * 0.2
-    curve.align_x = align
-    curve.align_y = "CENTER"
-    o = bpy.data.objects.new(name, curve)
-    H.link(o)
-    o.location = loc
-    o.rotation_euler = rot
-    o.data.materials.append(mat)
-    return o
-
-
-def surface_grid(f, half=3.0, lines=11, steps=80, r=0.05, mat=None, z0=0.0):
-    """Grid lines over a surface z = f(x, y), as on a picture of curved spacetime."""
-    mat = mat or M["grid"]
-    for i in range(lines):
-        c = -half + 2 * half * i / (lines - 1)
-        for along_x in (True, False):
-            pts = []
-            for j in range(steps + 1):
-                u = -half + 2 * half * j / steps
-                x, y = (u, c) if along_x else (c, u)
-                pts.append((x, y, z0 + f(x, y)))
-            line("grid line", pts, r, mat)
-
-
-def well(depth=1.4, width=0.7):
-    """A gravity well: a dip that deepens towards the centre."""
-    return lambda x, y: -depth / (1 + (x * x + y * y) / (width * width)) ** 0.8
-
-
-def ellipse(name, a, b, z, mat, r=0.02, rot=0.0, cx=0.0, cy=0.0, n=96):
-    pts = []
-    for i in range(n + 1):
-        t = 2 * math.pi * i / n
-        x, y = a * math.cos(t), b * math.sin(t)
-        pts.append((cx + x * math.cos(rot) - y * math.sin(rot), cy + x * math.sin(rot) + y * math.cos(rot), z))
-    return line(name, pts, r, mat)
-
-
-def sheet(name, w, h, loc, rot=(0, 0, 0), mat=None, lines=14, typed=True):
-    """A typed page lying in its local xy plane."""
-    box(name, (w, h, 0.006), loc, mat or M["paper"], bevel=0, rot=rot)
-    if not typed:
-        return
-    rnd = random.Random(name)
-    # Lines of typescript as thin dark bars in the page's frame.
-    m = Matrix.Translation(loc) @ Euler(rot).to_matrix().to_4x4()
-    for i in range(lines):
-        length = w * (0.75 if i % 5 != 4 else rnd.uniform(0.3, 0.6))
-        y = h / 2 - h * 0.12 - i * (h * 0.76 / lines)
-        p = m @ Vector((-w * 0.4 + length / 2, y, 0.004))
-        box("typescript", (length, h * 0.012, 0.002), tuple(p), M["type"], bevel=0, rot=rot)
-
-
-def bar_only(cx, cy, cz, scale=1.0, crystals=True, ends=None):
-    """A bare Weber bar, scale times the game's drawing size."""
-    r, length = W.BAR_R * scale, W.BAR_L * scale
-    cyl("bar", r, length, (cx, cy, cz), M["aluminium"], rot=AXIS_X, verts=96, bevel=0.01)
-    for sx in (-1, 1):
-        ring("bar end chamfer", r - 0.01, r - 0.08 * scale, 0.02, (cx + sx * length / 2, cy, cz),
-             ends or M["aluminium"], rot=AXIS_X, verts=96)
-    if crystals:
-        n = 14
-        for row in (-0.2, 0.2):
-            for i in range(n):
-                a = 2 * math.pi * (i + 0.5 * (row > 0)) / n
-                box("crystal", (0.16 * scale, 0.14 * scale, 0.03 * scale),
-                    (cx + row * length / 2, cy + r * math.cos(a), cz + r * math.sin(a)), M["piezo"], bevel=0.003,
-                    rot=(a - math.pi / 2, 0, 0))
-    return r, length
-
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from kit import *  # noqa: E402,F401,F403  (the materials M and the shapes)
+from kit import H, W, M, AXIS_X, line, sphere, torus, text, surface_grid, well, ellipse, sheet, bar_only  # noqa: E402
+import era1  # noqa: E402
+import era2  # noqa: E402
+import era3  # noqa: E402
+import kagra  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Era 0: the prologue
@@ -413,11 +255,18 @@ ICONS = {
     # The mod's tab in the crafting menu and Factoriopedia.
     "gwifo": (icon_weber_bar, "group", (0.55, -1, 0.75)),
 }
+# The technologies of eras 1 to 3 and the KAGRA track, each in a module of its own.
+for era in (era1, era2, era3, kagra):
+    ICONS.update(era.ICONS)
 
 
 def camera(objs, direction, fill=0.95, res=512):
     """An orthographic camera along direction, framed on objs."""
-    pts = [o.matrix_world @ Vector(c) for o in objs if o.type in ("MESH", "CURVE", "FONT") for c in o.bound_box]
+    # Bring scales set after an object was made, and the text's layout, up to date first.
+    bpy.context.view_layer.update()
+    graph = bpy.context.evaluated_depsgraph_get()
+    pts = [o.matrix_world @ Vector(c) for o in objs if o.type in ("MESH", "CURVE", "FONT")
+           for c in o.evaluated_get(graph).bound_box]
     d = Vector(direction).normalized()
     cam_data = bpy.data.cameras.new("camera")
     cam = bpy.data.objects.new("camera", cam_data)

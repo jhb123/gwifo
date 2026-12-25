@@ -12,7 +12,6 @@ return {
   priority = "optional",
   status = "done",
   milestone = true,
-  icon = "space-science-pack",  -- TODO(art): an icon of its own
   prerequisites = {"gw-lisa"},
   trigger = {custom = true},
   rewards = {{type = "laboratory-productivity", modifier = 0.5}},

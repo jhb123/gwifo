@@ -11,7 +11,6 @@ return {
   strand = "Spine",
   priority = "cut first",
   status = "done",
-  icon = "gate",  -- TODO(art): an icon of its own
   prerequisites = {"gw-bkagra"},
   count = 200,
   packs = 3,

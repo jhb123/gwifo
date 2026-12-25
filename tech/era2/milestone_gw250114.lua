@@ -12,7 +12,6 @@ return {
   priority = "optional",
   status = "done",
   milestone = true,
-  icon = "space-science-pack",  -- TODO(art): an icon of its own
   prerequisites = {"gw-milestone-first-detection"},
   trigger = {snr = {bbh = 80}},
   rewards = {{type = "laboratory-productivity", modifier = 0.05}},

@@ -11,7 +11,6 @@ return {
   strand = "C",
   priority = "optional",
   status = "done",
-  icon = "discharge-defense-equipment",  -- TODO(art): an icon of its own
   prerequisites = {"gw-quantum-noise"},
   count = 40,
   packs = 2,

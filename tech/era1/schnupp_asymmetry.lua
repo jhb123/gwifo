@@ -11,7 +11,6 @@ return {
   strand = "C",
   priority = "optional",
   status = "partial",
-  icon = "circuit-network",  -- TODO(art): an icon of its own
   prerequisites = {"gw-fringe-lock", "gw-power-recycling"},
   count = 60,
   packs = 2,

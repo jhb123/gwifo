@@ -11,7 +11,6 @@ return {
   strand = "B",
   priority = "optional",
   status = "done",
-  icon = "fluid-handling",  -- TODO(art): an icon of its own
   prerequisites = {"gw-cryocoolers"},
   count = 200,
   packs = 3,

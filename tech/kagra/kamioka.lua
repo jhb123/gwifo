@@ -11,7 +11,6 @@ return {
   strand = "B",
   priority = "keep",
   status = "done",
-  icon = "uranium-mining",  -- TODO(art): an icon of its own
   prerequisites = {"gw-observatory-proposals", "gw-seismic-isolation-2", "chemical-science-pack"},
   count = 150,
   packs = 3,

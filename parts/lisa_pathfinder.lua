@@ -13,9 +13,9 @@ return {
   stack_size = 1,
   send_to_orbit_mode = "automated",
   recipe = {ingredients = {{"satellite", 1}, {"gw-fused-silica-test-mass", 2}, {"processing-unit", 50}}, time = 30},
-  -- Base-game art until it has its own. TODO(art): render it, put it in graphics/, and set `graphics`.
   placeholder = {icon = "satellite", tint = {0.75, 0.85, 1.0}},
-  graphics = nil,
+  -- Its icon is modelled in art/parts/lisa_pathfinder.py: just render-parts lisa_pathfinder.
+  graphics = "graphics/parts/lisa-pathfinder/",
   done = {
     "Launch it from a rocket silo, which proves the drag-free flight LISA needs.",
   },

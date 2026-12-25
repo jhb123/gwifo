@@ -11,7 +11,6 @@ return {
   strand = "C",
   priority = "optional",
   status = "done",
-  icon = "advanced-combinators",  -- TODO(art): an icon of its own
   prerequisites = {"gw-signal-recycling", "gw-quantum-noise"},
   count = 80,
   packs = 2,

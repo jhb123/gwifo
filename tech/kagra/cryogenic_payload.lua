@@ -11,7 +11,6 @@ return {
   strand = "B",
   priority = "keep",
   status = "done",
-  icon = "nuclear-power",  -- TODO(art): an icon of its own
   prerequisites = {"gw-type-a-suspension", "gw-cryogenic-sapphire", "gw-cryocoolers"},
   count = 300,
   packs = 3,

@@ -11,7 +11,6 @@ return {
   strand = "A",
   priority = "optional",
   status = "done",
-  icon = "rocket-silo",  -- TODO(art): an icon of its own
   prerequisites = {"gw-heavy-fused-silica", "gw-milestone-asharp", "utility-science-pack"},
   count = 1000,
   packs = 5,

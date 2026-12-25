@@ -11,7 +11,6 @@ return {
   strand = "Spine",
   priority = "optional",
   status = "done",
-  icon = "radar",  -- TODO(art): an icon of its own
   prerequisites = {"gw-fabry-perot-cavities", "gw-power-recycling", "gw-observatory-proposals", "chemical-science-pack"},
   count = 150,
   packs = 3,

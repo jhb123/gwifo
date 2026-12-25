@@ -14,9 +14,9 @@ return {
   power = "30kW",
   status = "working",
   recipe = {ingredients = {{"pipe", 5}, {"electric-engine-unit", 1}, {"steel-plate", 2}}, time = 4},
-  -- Base-game art until it has its own. TODO(art): render it, put it in graphics/, and set `graphics`.
   placeholder = {icon = "pump", tint = {0.6, 0.75, 0.9}},
-  graphics = nil,
+  -- Modelled in art/parts/drainage_pump.py: just render-parts drainage_pump.
+  graphics = "graphics/parts/drainage-pump/",
   done = {
     "Keep a detector's tunnel dry while it has power: one for every 100 tiles of tunnel under the detector.",
   },

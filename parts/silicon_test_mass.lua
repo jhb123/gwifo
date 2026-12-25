@@ -12,9 +12,9 @@ return {
   kind = "component",  -- building, machine, tube, powered, tile, component or item (parts/README.md)
   status = "working",
   recipe = {ingredients = {{"steel-plate", 10}, {"processing-unit", 2}}, time = 4},
-  -- Base-game art until it has its own. TODO(art): render it, put it in graphics/, and set `graphics`.
   placeholder = {icon = "steel-plate", tint = {0.55, 0.55, 0.6}},
-  graphics = nil,
+  -- Its icon is modelled in art/parts/silicon_test_mass.py: just render-parts silicon_test_mass.
+  graphics = "graphics/parts/silicon-test-mass/",
   done = {
     "A test mass that can run cold at 123 K; with a 1064 nm laser it absorbs far more heat.",
   },

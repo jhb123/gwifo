@@ -11,7 +11,6 @@ return {
   strand = "A",
   priority = "optional",
   status = "done",
-  icon = "rocket-silo",  -- TODO(art): an icon of its own
   prerequisites = {"gw-2-micron-laser", "gw-heavy-test-masses"},
   count = 1200,
   packs = 5,

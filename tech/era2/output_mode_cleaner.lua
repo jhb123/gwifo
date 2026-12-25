@@ -11,7 +11,6 @@ return {
   strand = "C",
   priority = "keep",
   status = "done",
-  icon = "processing-unit",  -- TODO(art): an icon of its own
   prerequisites = {"gw-initial-ligo", "gw-mode-cleaner"},
   count = 150,
   packs = 3,

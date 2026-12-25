@@ -11,7 +11,6 @@ return {
   strand = "B",
   priority = "keep",
   status = "done",
-  icon = "mining-productivity",  -- TODO(art): an icon of its own
   packs = 2,
   data = "basic",
   levels = {

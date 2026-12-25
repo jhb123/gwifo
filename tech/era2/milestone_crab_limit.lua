@@ -12,7 +12,6 @@ return {
   priority = "keep",
   status = "done",
   milestone = true,
-  icon = "radar",  -- TODO(art): an icon of its own
   prerequisites = {"gw-initial-ligo"},
   trigger = {crab = true},
   rewards = {{type = "laboratory-productivity", modifier = 0.1}},

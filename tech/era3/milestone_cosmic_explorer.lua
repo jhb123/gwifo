@@ -12,7 +12,6 @@ return {
   priority = "keep",
   status = "done",
   milestone = true,
-  icon = "space-science-pack",  -- TODO(art): an icon of its own
   prerequisites = {"gw-km-filter-cavity", "gw-cosmic-explorer-vacuum"},
   trigger = {range = 5000},
   rewards = {{type = "laboratory-productivity", modifier = 0.5}, {type = "mining-drill-productivity-bonus", modifier = 0.5}},

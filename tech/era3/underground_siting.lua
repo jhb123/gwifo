@@ -11,7 +11,6 @@ return {
   strand = "B",
   priority = "optional",
   status = "done",
-  icon = "uranium-mining",  -- TODO(art): an icon of its own
   prerequisites = {"gw-third-generation-studies"},
   count = 1500,
   packs = 5,

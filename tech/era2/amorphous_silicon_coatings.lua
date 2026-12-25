@@ -11,7 +11,6 @@ return {
   strand = "A",
   priority = "optional",
   status = "done",
-  icon = "low-density-structure",  -- TODO(art): an icon of its own
   prerequisites = {"gw-cryogenic-silicon-test-masses", "gw-low-loss-coatings"},
   count = 1200,
   packs = 5,

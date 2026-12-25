@@ -12,7 +12,6 @@ return {
   priority = "keep",
   status = "done",
   milestone = true,
-  icon = "automation-science-pack",  -- TODO(art): an icon of its own
   prerequisites = {"gw-milestone-prototype-lock"},
   trigger = {basic_data = 100},
   rewards = {{type = "laboratory-productivity", modifier = 0.05}},

@@ -11,7 +11,6 @@ return {
   strand = "C",
   priority = "keep",
   status = "done",
-  icon = "advanced-combinators",  -- TODO(art): an icon of its own
   prerequisites = {"gw-fabry-perot-cavities"},
   count = 60,
   packs = 2,

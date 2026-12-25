@@ -11,7 +11,6 @@ return {
   strand = "B",
   priority = "cut first",
   status = "done",
-  icon = "gate",  -- TODO(art): an icon of its own
   prerequisites = {"gw-pendulum-suspension"},
   count = 30,
   packs = 2,

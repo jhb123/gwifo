@@ -33,10 +33,18 @@ local function layer(l, kind)
   }
 end
 
--- The rendered sprite sizes of a part with art, or nil.
+-- The rendered sprite sizes of a part with art, or nil. A beam tube keeps its detector's
+-- tube sprites, and a tile is drawn as concrete, so only their icons are rendered.
 local function sprites_of(part)
-  if not part.graphics then return nil end
+  if not part.graphics or part.kind == "tube" or part.kind == "tile" then return nil end
   return require("prototypes.part_sprites." .. part.module:gsub("^parts%.", ""))
+end
+
+-- A still picture of a rendered part: the part, its shadow, and anything that glows.
+local function picture_of(d)
+  local layers = {layer(d.main), layer(d.shadow, "shadow")}
+  if d.glow then layers[#layers + 1] = layer(d.glow, "glow") end
+  return {layers = layers}
 end
 
 -- A placeholder part says so in its description.
@@ -84,7 +92,12 @@ local function placeholder_building(part)
   e.inventory_size = 1
   e.max_health = 200 * part.size
   boxes(e, part.size)
-  restyle(e.picture, part.placeholder.tint, part.size)
+  local d = sprites_of(part)
+  if d then
+    e.picture = picture_of(d)
+  else
+    restyle(e.picture, part.placeholder.tint, part.size)
+  end
   return e
 end
 
@@ -132,7 +145,8 @@ local function beam_tube(part)
   e.icons = icons_of(part)
   e.localised_description = description(part, "entity")
   e.minable = {mining_time = 0.2, result = part.name}
-  if not part.graphics then restyle(e.pictures, part.placeholder.tint) end
+  -- It keeps the tube's sprites, tinted so that it can be told apart.
+  restyle(e.pictures, part.placeholder.tint)
   return e
 end
 
@@ -155,8 +169,13 @@ local function powered(part)
   e.energy_source = {type = "electric", usage_priority = "secondary-input",
                      buffer_capacity = kw .. "kJ", input_flow_limit = (kw * 2) .. "kW"}
   e.pictures, e.animation, e.animations = nil, nil, nil
-  e.picture = table.deepcopy(data.raw.container["steel-chest"].picture)
-  restyle(e.picture, part.placeholder.tint, part.size)
+  local d = sprites_of(part)
+  if d then
+    e.picture = picture_of(d)
+  else
+    e.picture = table.deepcopy(data.raw.container["steel-chest"].picture)
+    restyle(e.picture, part.placeholder.tint, part.size)
+  end
   e.max_health = 200 * part.size
   boxes(e, part.size)
   return e

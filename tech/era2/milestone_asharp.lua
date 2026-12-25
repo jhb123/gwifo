@@ -12,7 +12,6 @@ return {
   priority = "keep",
   status = "done",
   milestone = true,
-  icon = "productivity-module-3",  -- TODO(art): an icon of its own
   prerequisites = {"gw-milestone-aplus", "gw-heavy-test-masses", "gw-heavier-suspensions", "gw-newtonian-noise-subtraction", "gw-megawatt-arms", "gw-10db-squeezing", "gw-crystalline-coatings"},
   trigger = {range = 600},
   rewards = {{type = "laboratory-productivity", modifier = 0.2}, {type = "mining-drill-productivity-bonus", modifier = 0.2}},
