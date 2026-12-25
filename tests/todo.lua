@@ -107,7 +107,7 @@ end
 -- What a technology does, from its fields
 ------------------------------------------------------------------------------
 
-local CLASS = {kagra = "KAGRA-type"}
+local CLASS = {kagra = "KAGRA-type", km = "kilometre", prototype = "prototype"}
 local SOURCE = {bbh = "binary black hole", bns = "binary neutron star", nsbh = "neutron star and black hole", burst = "burst"}
 
 local function trigger_text(tr)
@@ -150,7 +150,11 @@ local function effects_of(t, levels)
   for _, class in ipairs(sorted_keys(t.class_detector or {})) do
     local params = t.class_detector[class]
     for _, k in ipairs(sorted_keys(params)) do
-      item(false, string.format("For %s detectors, sets `%s = %s`, which waits for that detector class", CLASS[class] or class, k, value(params[k])))
+      -- The detector classes of shared/detectors.lua, and the KAGRA type
+      -- (scripts/detector/underground.lua); any other key waits for its class.
+      local known = CLASS[class] ~= nil
+      item(known, string.format("For %s detectors, sets `%s = %s`%s", CLASS[class] or class, k, value(params[k]),
+        known and "" or ", which waits for that detector class"))
     end
   end
   for _, r in ipairs(t.recipes or {}) do item(true, "Unlocks `" .. r .. "`") end

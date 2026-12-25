@@ -138,6 +138,9 @@ function Q.event(force, out, arg)
   elseif kind == "grb" then
     PartsRuntime.put_in_orbit(force)
     out.print({"gw.event-grb"})
+  elseif kind == "lisa" then
+    PartsRuntime.record_launch(force, {[PartsRuntime.LISA_PATHFINDER] = 1, [PartsRuntime.LISA_SPACECRAFT] = PartsRuntime.LISA_CRAFT})
+    out.print({"gw.event-lisa"})
   elseif kind == "earthquake" then
     out.print({"gw.event-earthquake", Underground.earthquake(force)})
   elseif kind == "crab" then

@@ -10,19 +10,18 @@ return {
   era = 3,
   strand = "Spine",
   priority = "optional",
-  status = "todo",
+  status = "done",
   milestone = true,
   icon = "space-science-pack",  -- TODO(art): an icon of its own
   prerequisites = {"gw-lisa"},
   trigger = {custom = true},
   rewards = {{type = "laboratory-productivity", modifier = 0.5}},
-  todo = {
-    "Needs Space Age and the LISA constellation (3.7).",
+  done = {
+    "Needs the LISA constellation (3.7): three spacecraft in orbit after LISA Pathfinder. Without Space Age they go up from a rocket silo.",
   },
 
   -- Runtime hooks (control stage).
   condition = function(force, ctx)
-    -- TODO(game): Return true once the LISA constellation holds lock.
-    return false
+    return ctx.lisa_locked
   end,
 }

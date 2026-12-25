@@ -73,4 +73,16 @@ check(inside, "a detector hears everything that a less sensitive one does")
 local s = W.signal(0.02, 1)
 check(math.abs(W.snr(s, 15) / W.snr(s, 10) - 1.5) < 1e-9, "loudness goes as the range")
 check(math.abs(W.combined_snr({8, 6}) - 10) < 1e-9, "signal-to-noise ratios add as squares")
+
+-- The triangle (3.3): three detectors 200 tiles apart on one site count as two.
+local tri = W.find_triangles({{x = 0, y = 0, surface = 1, range = 100}, {x = 200, y = 0, surface = 1, range = 100},
+  {x = 100, y = 173, surface = 1, range = 100}, {x = 5000, y = 0, surface = 1, range = 100}})
+check(tri[1].triangle and tri[1].triangle == tri[2].triangle and tri[2].triangle == tri[3].triangle
+  and not tri[4].triangle, "three detectors at the corners of a triangle are found, and a distant one is not")
+local inside_size = W.gain({tri[1], tri[2], tri[3]}, 1).size
+check(math.abs(inside_size - 2) < 1e-9, string.format("a triangle counts as two detectors: %.3f", inside_size))
+local outside_size = W.gain(tri, 4).size
+check(math.abs(outside_size - 3) < 1e-9, string.format("and as two to a distant partner: %.3f", outside_size - 1))
+check(not W.find_triangles({{x = 0, y = 0, surface = 1}, {x = 500, y = 0, surface = 1}, {x = 100, y = 50, surface = 1}})[1].triangle,
+  "three detectors in a lopsided triangle are not one")
 if failed then os.exit(1) end

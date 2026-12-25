@@ -39,6 +39,11 @@ W.THRESHOLD_SNR = 8
 -- with Advanced Virgo's binary neutron star range in its third observing run (about 50 Mpc,
 -- Abbott et al., Phys. Rev. X 13, 041039, 2023).
 W.VIRGO_RANGE = 50
+-- The triangle (3.3): three detectors at the corners of a triangle on one site measure both
+-- polarisations, and count as two detectors. Each counts its two triangle partners as half
+-- a detector each, and an outsider counts each of the three as two thirds of one.
+W.TRIANGLE_PARTNER = 0.5
+W.TRIANGLE_SHARE = 2 / 3
 
 function W.separation_credit(distance)
   return W.SAME_SITE + (1 - W.SAME_SITE) * math.min(1, distance / W.FULL_SEPARATION)
@@ -51,7 +56,8 @@ end
 
 function W.bonus(size) return W.DOUBLING_BONUS * math.log(size, 2) end
 
--- What detector i of a list gains from the others. Each has x, y, surface and range.
+-- What detector i of a list gains from the others. Each has x, y, surface and range, and
+-- `triangle`, the same key for the three detectors of a triangle (3.3).
 -- Partners come back in order of credit, the most valuable first.
 function W.gain(detectors, i)
   local me = detectors[i]
@@ -66,6 +72,12 @@ function W.gain(detectors, i)
       p.separation = p.distance and W.separation_credit(p.distance) or 1
       p.sensitivity = W.sensitivity_credit(me.range, other.range)
       p.credit = p.separation * p.sensitivity
+      if other.triangle and other.triangle == me.triangle then
+        p.separation, p.triangle = W.TRIANGLE_PARTNER, true
+        p.credit = p.separation * p.sensitivity
+      elseif other.triangle then
+        p.credit = p.credit * W.TRIANGLE_SHARE
+      end
       partners[#partners + 1] = p
     end
   end
@@ -84,6 +96,38 @@ end
 -- hears one with probability 1 - exp(-r dt). draw: a random number from 0 to 1.
 function W.signal(draw, dt)
   return -math.log(math.max(1 - draw, 1e-12)) / dt
+end
+
+-- Which of a list of detectors form triangles (3.3): three on one surface whose main
+-- chambers are each TRIANGLE_MIN to TRIANGLE_MAX tiles from the other two, with no side
+-- more than TRIANGLE_SKEW longer than another. Sets `triangle` on each, to the index of the
+-- first of its three. Each detector joins one triangle at most, and one whose
+-- `can_triangle` is false, such as a prototype, none.
+W.TRIANGLE_MIN, W.TRIANGLE_MAX, W.TRIANGLE_SKEW = 10, 600, 1.25
+function W.find_triangles(list)
+  local function d(a, b)
+    if a.surface ~= b.surface or a.x == nil or b.x == nil then return nil end
+    return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2)
+  end
+  local n = #list
+  for i = 1, n do
+    for j = i + 1, n do
+      for k = j + 1, n do
+        local a, b, c = list[i], list[j], list[k]
+        if not (a.triangle or b.triangle or c.triangle)
+            and a.can_triangle ~= false and b.can_triangle ~= false and c.can_triangle ~= false then
+          local s = {d(a, b), d(b, c), d(a, c)}
+          if s[1] and s[2] and s[3] then
+            local lo, hi = math.min(s[1], s[2], s[3]), math.max(s[1], s[2], s[3])
+            if lo >= W.TRIANGLE_MIN and hi <= W.TRIANGLE_MAX and hi <= lo * W.TRIANGLE_SKEW then
+              a.triangle, b.triangle, c.triangle = i, i, i
+            end
+          end
+        end
+      end
+    end
+  end
+  return list
 end
 
 -- How loudly a detector with a given range hears that signal, or nil if it does not.

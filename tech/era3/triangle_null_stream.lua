@@ -10,7 +10,7 @@ return {
   era = 3,
   strand = "Spine",
   priority = "optional",
-  status = "todo",
+  status = "done",
   icon = "effect-transmission",  -- TODO(art): an icon of its own
   prerequisites = {"gw-third-generation-studies"},
   count = 1500,
@@ -18,7 +18,7 @@ return {
   data = "cosmological",
   data_per_unit = 2,
   rewards = {{type = "laboratory-speed", modifier = 0.2}},
-  todo = {
-    "Recognise a triangular layout of three interferometers, and count it as two detectors for the network bonus.",
+  done = {
+    "Recognise a triangular layout of three interferometers, and count it as two detectors for the network bonus: three kilometre detectors whose main chambers are 10 to 600 tiles apart, in a triangle with no side more than a quarter longer than another (shared/network.lua).",
   },
 }

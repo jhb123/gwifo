@@ -10,7 +10,7 @@ return {
   era = 3,
   strand = "Spine",
   priority = "cut first",
-  status = "todo",
+  status = "done",
   icon = "radar",  -- TODO(art): an icon of its own
   prerequisites = {"gw-third-generation-studies"},
   count = 1000,
@@ -18,7 +18,7 @@ return {
   data = "cosmological",
   data_per_unit = 2,
   rewards = {{type = "laboratory-speed", modifier = 0.1}},
-  todo = {
-    "A radar-based side branch.",
+  done = {
+    "A radar-based side branch: working radars spread across the map time pulsars, and find the background once they have timed enough (scripts/pulsar_timing.lua).",
   },
 }
