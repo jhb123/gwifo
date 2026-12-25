@@ -26,6 +26,7 @@ for i, t in ipairs(T.techs) do
       is_title = first,
       indent = first and 0 or 1,
       trigger = {type = "research", technology = t.name},
+      image = t.tip_image and ("__gwifo__/" .. t.tip_image) or nil,
     }
     first = false
   end

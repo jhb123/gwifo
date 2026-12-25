@@ -12,7 +12,7 @@ return {
   priority = "keep",
   status = "done",
   icon = "laser",  -- TODO(art): an icon of its own
-  prerequisites = {"gw-quadruple-suspensions", "gw-heavy-fused-silica", "gw-doped-tantala-coatings", "gw-thermal-compensation", "gw-prestabilised-laser", "gw-output-mode-cleaner", "gw-resonant-sideband-extraction"},
+  prerequisites = {"gw-quadruple-suspensions", "gw-heavy-fused-silica", "gw-doped-tantala-coatings", "gw-thermal-compensation", "gw-prestabilised-laser-3", "gw-output-mode-cleaner", "gw-resonant-sideband-extraction"},
   count = 400,
   packs = 3,
   data = "intermediate",

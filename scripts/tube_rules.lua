@@ -11,9 +11,11 @@ local M = {}
 
 local AXES = {{{x = 1, y = 0}, {x = -1, y = 0}}, {{x = 0, y = 1}, {x = 0, y = -1}}}
 
+-- A tube, or tube ghost, at p of any of the names that join the tube `name`.
 local function tube_at(surface, p, name)
-  return surface.find_entity(name, p)
-    or surface.find_entities_filtered{position = p, ghost_name = name, limit = 1}[1]
+  local names = Detectors.classes[Detectors.by_tube[name]].tubes
+  return surface.find_entities_filtered{position = p, name = names, limit = 1}[1]
+    or surface.find_entities_filtered{position = p, ghost_name = names, limit = 1}[1]
 end
 
 -- Which axes (1 = east-west, 2 = north-south) have a tube `name` beside position p.

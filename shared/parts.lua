@@ -17,6 +17,6 @@ for _, module in ipairs(require("parts.index")) do
 end
 
 -- Whether a part is placed in the world, and so has an entity.
-function P.is_placed(part) return part.kind == "building" or part.kind == "machine" end
+function P.is_placed(part) return part.kind == "building" or part.kind == "machine" or part.kind == "tube" end
 
 return P

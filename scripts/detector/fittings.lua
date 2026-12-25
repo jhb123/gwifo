@@ -28,6 +28,19 @@ F.GATE_VALVE = "gw-gate-valve"
 F.INPUT_TEST_MASS = "gw-input-test-mass"
 F.POWER_RECYCLING_MIRROR = "gw-power-recycling-mirror"
 F.SIGNAL_RECYCLING_MIRROR = "gw-signal-recycling-mirror"
+-- The test masses an end station may hold. Only the low-loss ones let `susp` fall (1.27).
+F.TEST_MASS = "gw-test-mass"
+F.FUSED_SILICA_TEST_MASS = "gw-fused-silica-test-mass"
+F.SAPPHIRE_TEST_MASS = "gw-sapphire-test-mass"
+F.TEST_MASSES = {F.TEST_MASS, F.FUSED_SILICA_TEST_MASS, F.SAPPHIRE_TEST_MASS}
+F.LOW_LOSS_TEST_MASSES = {F.FUSED_SILICA_TEST_MASS, F.SAPPHIRE_TEST_MASS}
+
+-- How many of a list of items an entity holds.
+function F.count_any(entity, names)
+  local n = 0
+  for _, name in ipairs(names) do n = n + count_item(entity, name) end
+  return n
+end
 
 -- Tiles from a laser's edge that its frequency reference may stand, as for the data box.
 F.REFERENCE_REACH = 3
@@ -209,6 +222,17 @@ function F.apply(p, ev, ctx)
   if (p.signal_recycling > 1 or p.rse) and count_item(vertex, F.SIGNAL_RECYCLING_MIRROR) < 1 then
     p.signal_recycling, p.rse, p.sr_detuning = 1, false, false
     missing("signal-recycling-mirror")
+  end
+
+  -- A steel test mass rings with its own mechanical loss, whatever hangs it (1.27).
+  if p.susp < 1 then
+    for _, arm in pairs(arms) do
+      if arm.end_station and F.count_any(arm.end_station, F.LOW_LOSS_TEST_MASSES) < 1 then
+        p.susp = 1
+        missing("fused-silica-test-mass")
+        break
+      end
+    end
   end
 
   -- The laser's frequency is held to a reference cavity beside it (1.14), and its light

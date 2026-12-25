@@ -33,7 +33,7 @@ function G.scan_arm(vertex, class, d)
   local tiles = {}
   local blocked
   while #tiles < class.max_arm do
-    local tube = surface.find_entity(class.tube, p)
+    local tube = surface.find_entities_filtered{position = p, name = class.tubes, limit = 1}[1]
     local valve = not tube and surface.find_entity(G.GATE_VALVE, p)
     if tube then
       tiles[#tiles + 1] = {kind = "tube", unit = tube.unit_number}

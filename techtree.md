@@ -92,7 +92,7 @@ The three tiers are the items `gw-basic-strain-data`, `gw-intermediate-strain-da
 The thresholds are game choices.
 Initial LIGO reached a range of 15 Mpc in S5 and the A+ design range is 325 Mpc, so the first threshold rewards a working kilometre detector and the second rewards a detector near the A+ design.
 The game's Advanced LIGO build gives 173 Mpc in `just calibrate`, which falls between them.
-`just check-tree` checks that the technologies paid in each tier take a detector past the threshold of the next. Basic data takes 200-tile arms to 53 Mpc, and intermediate data takes them to 344 Mpc.
+`just check-tree` checks that the technologies paid in each tier take a detector past the threshold of the next. Basic data takes 200-tile arms to 24 Mpc, near the 15 Mpc of initial LIGO, and intermediate data takes them to 344 Mpc.
 
 Each era's entry technologies cost the tier below, so that the player can start an era with the detector built in the era before.
 Within era 2, an A+ detector earns the tier 3 strain data that the A# and Voyager upgrades and era 3 cost.

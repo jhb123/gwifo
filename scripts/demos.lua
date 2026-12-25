@@ -165,7 +165,7 @@ local function build_demo(surface, origin, force, arm_tubes, opts)
   vertex.insert{name = Fittings.SIGNAL_RECYCLING_MIRROR, count = 1}
   for _, es in pairs({east, south}) do
     es.insert{name = "gw-seismic-isolation-stack", count = 4}
-    es.insert{name = "gw-test-mass", count = 1}
+    es.insert{name = Fittings.FUSED_SILICA_TEST_MASS, count = 1}
   end
   -- Seismometers round each test-mass chamber, for Newtonian noise subtraction.
   for _, st in pairs({vertex, east, south}) do
@@ -250,7 +250,7 @@ local function build_prototype_demo(surface, origin, force, arm_tubes, from_air)
   vertex.insert{name = Fittings.SIGNAL_RECYCLING_MIRROR, count = 1}
   for _, e in pairs(ends) do
     e.insert{name = "gw-seismic-isolation-stack", count = 2}
-    e.insert{name = "gw-test-mass", count = 1}
+    e.insert{name = Fittings.FUSED_SILICA_TEST_MASS, count = 1}
   end
   register_vertex(vertex)
   if not from_air then storage.vertices[vertex.unit_number].conditioned_hours = DEMO_AGE_HOURS end
@@ -284,7 +284,7 @@ local function kit_contents(arm_tubes)
     {KM.tube, 2 * arm_tubes + 4}, {"gw-pump-turbo", pumps},
     {KM.laser, 1}, {KM.recorder, 1},
     {"gw-seismic-isolation-stack", 12}, {"gw-beam-splitter", 1},
-    {"gw-test-mass", 2}, {"gw-photodetector", 1},
+    {Fittings.FUSED_SILICA_TEST_MASS, 2}, {"gw-photodetector", 1},
     {Fittings.INPUT_TEST_MASS, 2}, {Fittings.POWER_RECYCLING_MIRROR, 1}, {Fittings.SIGNAL_RECYCLING_MIRROR, 1},
     {Fittings.MODE_CLEANER, 1}, {Fittings.FREQUENCY_REFERENCE, 1}, {Fittings.SQUEEZER, 1},
     {Fittings.SEISMOMETER, 3 * Fittings.SEISMOMETERS_PER_STATION}, {KM.tube, FILTER_CAVITY},

@@ -10,7 +10,7 @@ return {
   era = 3,
   strand = "B",
   priority = "keep",
-  status = "partial",
+  status = "done",
   icon = "fluid-handling",  -- TODO(art): an icon of its own
   prerequisites = {"gw-third-generation-studies", "gw-neg-pumps"},
   count = 2000,
@@ -18,8 +18,9 @@ return {
   data = "cosmological",
   data_per_unit = 2,
   detector = {scatter = 0.03, neg_coating = true},
+  recipes = {"gw-long-run-beam-tube"},
   rewards = {{type = "laboratory-productivity", modifier = 0.2}},
-  todo = {
-    "Unlock a cheaper long-run beam tube; a 40 km arm is 2000 tiles.",
+  done = {
+    "Unlock a cheaper long-run beam tube (parts/long_run_beam_tube.lua); a 40 km arm is 2000 tiles.",
   },
 }

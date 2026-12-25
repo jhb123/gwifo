@@ -86,12 +86,18 @@ D.classes = {
   },
 }
 
--- Class keys by entity name.
+-- Class keys by entity name. A class's `tubes` are its own tube and the beam tubes of
+-- parts/ that join it (kind "tube", such as 3.5's long-run tube), which arms mix freely.
+local Parts = require("shared.parts")
 D.by_vertex, D.by_tube = {}, {}
 for key, class in pairs(D.classes) do
   class.key = key
+  class.tubes = {class.tube}
+  for _, part in ipairs(Parts.list) do
+    if part.kind == "tube" and part.tube_of == class.tube then class.tubes[#class.tubes + 1] = part.name end
+  end
   D.by_vertex[class.vertex] = key
-  D.by_tube[class.tube] = key
+  for _, name in ipairs(class.tubes) do D.by_tube[name] = key end
 end
 
 -- Whether a square laser shines straight down an arm: it touches the side of the square

@@ -140,19 +140,20 @@ local TESTS = {
     if vac.stash < 5 then return fail("the section beyond the far valve was not kept: " .. vac.stash) end
     if vac.stash_max > 1e-5 then return fail("the section beyond the far valve vented: " .. vac.stash_max) end
     if vac.chamber_worst > 1e-5 then return fail("the vertex vented through a closed valve: " .. vac.chamber_worst) end
-    game.surfaces[1].create_entity{name = "gw-beam-tube", position = {0.5 + 3 + 14, 3000.5}, force = "player",
+    -- Mend it with a long-run tube (3.5), which joins the kilometre tubes in an arm.
+    game.surfaces[1].create_entity{name = "gw-long-run-beam-tube", position = {0.5 + 3 + 14, 3000.5}, force = "player",
       raise_built = true}
   end,
   [5250] = function()
     local vac = remote.call("gwifo", "vacuum", storage.units.g)
     log("GWTEST rebuilt: " .. serpent.line({closed = vac.closed, chamber = vac.chamber_worst, stash = vac.stash}))
-    if vac.stash ~= 0 then return fail("the kept section did not rejoin the arm") end
+    if vac.stash ~= 0 then return fail("the kept section did not rejoin the arm through a long-run tube") end
     if vac.chamber_worst > 1e-5 then
       return fail("a chamber vented when the arm was rebuilt: " .. vac.chamber_worst)
     end
     if vac.closed < 1 then return fail("no valve closed against the section at air") end
     log("GWTEST PASS (two equal detectors share detections; bonus " .. string.format("%.0f%%", 100 * storage.bonus_three)
-      .. " for three; Advanced Virgo counts as a distant partner; gate valves keep a broken arm's vacuum)")
+      .. " for three; Advanced Virgo counts as a distant partner; gate valves keep a broken arm's vacuum; a long-run tube mends it)")
     storage.done = true
   end,
 }
