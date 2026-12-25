@@ -20,7 +20,7 @@ return {
   rewards = {{type = "inserter-stack-size-bonus", modifier = 1}},
   done = {
     "DC readout removes the sqrt(3/2) shot-noise penalty of heterodyne readout (1.11) in scripts/noise.lua.",
-    "Make the output mode cleaner (parts/output_mode_cleaner.lua) in the vertex chamber what DC readout needs.",
+    "Make the output mode cleaner (parts/output_mode_cleaner.lua) in the vertex chamber strip the junk light that otherwise adds shot noise to DC readout.",
     "Unlock the high quantum efficiency InGaAs photodetector (parts/ingaas_photodetector.lua), which `readout_eff` above 0.9 needs.",
   },
 }

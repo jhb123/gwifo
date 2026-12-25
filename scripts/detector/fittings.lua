@@ -63,10 +63,14 @@ F.SHORT_CAVITY_MAX_SQUEEZE_DB = 10
 -- quantum efficiency InGaAs one (99 %, Vahlbruch et al. 2016 measured 15 dB with such
 -- photodiodes).
 F.STANDARD_QE = 0.9
--- What heterodyne readout (1.11) keeps of the light, once the Schnupp asymmetry (1.12) has
--- removed its separate modulation optics: a detector without an output mode cleaner falls
--- back to it.
-F.HETERODYNE_READOUT_EFF = 0.6
+-- DC readout works without an output mode cleaner, but then the higher-order modes of an
+-- imperfect contrast and the RF sidebands reach the photodetector with the local oscillator:
+-- light that adds shot noise and carries no signal, and that squeezing does not touch (Fricke
+-- et al. 2012). Junk light half as strong as the local oscillator makes DC readout no better
+-- than heterodyne.
+-- TODO(balance): a share chosen for the game; Fricke et al. 2012 give the power at the dark
+-- port before and after Enhanced LIGO's output mode cleaner, from which it could be set.
+F.JUNK_LIGHT = 0.5
 -- The ground motion a superattenuator over every test-mass chamber leaves, as 2.12's
 -- active platforms do (Braccini et al. 2005 measured more, but the game asks for parity).
 F.SUPERATTENUATOR_GROUND = 0.01
@@ -234,11 +238,10 @@ function F.apply(p, ev, ctx)
     missing("mode-cleaner")
   end
 
-  -- DC readout (2.24) and balanced homodyne readout (2.32) read the light that the output
-  -- mode cleaner passes; without one the detector reads out heterodyne, as before 2.24.
+  -- DC readout (2.24) and balanced homodyne readout (2.32) work without an output mode
+  -- cleaner, but the junk light it would have removed adds shot noise.
   if p.readout ~= "rf" and count_item(vertex, F.OUTPUT_MODE_CLEANER) < 1 then
-    p.readout = "rf"
-    p.readout_eff = math.min(p.readout_eff, F.HETERODYNE_READOUT_EFF)
+    p.junk_light = F.JUNK_LIGHT
     missing("output-mode-cleaner")
   end
   -- A readout that keeps more than the standard photodetector turns into signal needs the
