@@ -11,7 +11,6 @@ return {
   strand = "C",
   priority = "optional",
   status = "done",
-  icon = "kovarex-enrichment-process",  -- TODO(art): an icon of its own
   prerequisites = {"gw-two-photon-formalism"},
   count = 60,
   packs = 2,

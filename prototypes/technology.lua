@@ -9,10 +9,11 @@
 local T = require("shared.techtree")
 
 -- A technology's own icon, rendered by art/icons/icons.py (just render-icons), or the
--- base-game icon that its file borrows until it has one.
+-- base-game icon that its file borrows until it has one. Every level of a technology in
+-- levels shares the icon of its file's name.
 local function icon(t)
   if t.icon then return "__base__/graphics/technology/" .. t.icon .. ".png" end
-  return "__gwifo__/graphics/technology/" .. t.name:gsub("^gw%-", "") .. ".png"
+  return "__gwifo__/graphics/technology/" .. (t.locale_key or t.name):gsub("^gw%-", "") .. ".png"
 end
 
 local function fmt(v)

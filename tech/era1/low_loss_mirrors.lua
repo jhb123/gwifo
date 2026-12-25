@@ -11,7 +11,6 @@ return {
   strand = "A",
   priority = "keep",
   status = "done",
-  icon = "solar-energy",  -- TODO(art): an icon of its own
   prerequisites = {"gw-fused-silica"},
   count = 50,
   packs = 2,

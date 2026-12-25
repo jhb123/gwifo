@@ -11,7 +11,6 @@ return {
   strand = "C",
   priority = "keep",
   status = "done",
-  icon = "laser",  -- TODO(art): an icon of its own
   packs = 3,
   data = "basic",
   rewards = {{type = "character-crafting-speed", modifier = 0.25}},

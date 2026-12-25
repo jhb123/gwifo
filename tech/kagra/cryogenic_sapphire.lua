@@ -11,7 +11,6 @@ return {
   strand = "A",
   priority = "keep",
   status = "done",
-  icon = "low-density-structure",  -- TODO(art): an icon of its own
   prerequisites = {"gw-thermal-noise-theory", "gw-fused-silica", "gw-observatory-proposals", "chemical-science-pack"},
   count = 150,
   packs = 3,

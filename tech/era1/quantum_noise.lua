@@ -11,7 +11,6 @@ return {
   strand = "C",
   priority = "keep",
   status = "done",
-  icon = "discharge-defense-equipment",  -- TODO(art): an icon of its own
   prerequisites = {"gw-fringe-lock"},
   count = 40,
   packs = 2,

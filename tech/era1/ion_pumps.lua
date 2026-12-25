@@ -11,7 +11,6 @@ return {
   strand = "B",
   priority = "keep",
   status = "done",
-  icon = "electric-energy-distribution-1",  -- TODO(art): an icon of its own
   prerequisites = {"gw-interferometry"},
   count = 50,
   packs = 2,

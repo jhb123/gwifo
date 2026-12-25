@@ -12,7 +12,6 @@ return {
   priority = "keep",
   status = "done",
   milestone = true,
-  icon = "gate",  -- TODO(art): an icon of its own
   prerequisites = {"gw-fringe-lock", "gw-pendulum-suspension"},
   trigger = {prototype_lock = 600},
   rewards = {{type = "laboratory-speed", modifier = 0.1}},

@@ -10,9 +10,9 @@ return {
   size = 1,
   status = "working",
   recipe = {ingredients = {{"steel-plate", 2}, {"electronic-circuit", 5}}, time = 2},
-  -- Base-game art until it has its own. TODO(art): render it, put it in graphics/, and set `graphics`.
   placeholder = {icon = "small-lamp", tint = {0.5, 1.0, 0.6}},
-  graphics = nil,
+  -- Modelled in art/parts/seismometer.py: just render-parts seismometer.
+  graphics = "graphics/parts/seismometer/",
   done = {
     "Placed round the end stations, an array of them lowers `nn`, in place of the research alone.",
   },

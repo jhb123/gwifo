@@ -11,7 +11,6 @@ return {
   strand = "Spine",
   priority = "keep",
   status = "done",
-  icon = "radar",  -- TODO(art): an icon of its own
   prerequisites = {"gw-cryogenic-payload", "gw-ikagra"},
   count = 300,
   packs = 3,

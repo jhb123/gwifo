@@ -11,7 +11,6 @@ return {
   strand = "B",
   priority = "keep",
   status = "done",
-  icon = "fluid-wagon",  -- TODO(art): an icon of its own
   prerequisites = {"gw-cryogenic-sapphire"},
   count = 150,
   packs = 3,

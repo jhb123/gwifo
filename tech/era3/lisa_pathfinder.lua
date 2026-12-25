@@ -11,7 +11,6 @@ return {
   strand = "Spine",
   priority = "optional",
   status = "partial",
-  icon = "space-science-pack",  -- TODO(art): an icon of its own
   prerequisites = {"gw-third-generation-studies", "space-science-pack"},
   count = 1000,
   packs = 6,

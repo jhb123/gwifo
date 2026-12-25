@@ -14,9 +14,9 @@ return {
   size = 3,
   status = "working",
   recipe = {ingredients = {{"steel-plate", 30}, {"pipe", 10}, {"advanced-circuit", 5}}, time = 10},
-  -- Base-game art until it has its own. TODO(art): render it, put it in graphics/, and set `graphics`.
   placeholder = {icon = "storage-tank", tint = {0.7, 0.85, 1.0}},
-  graphics = nil,
+  -- Modelled in art/parts/cryostat.py: just render-parts cryostat.
+  graphics = "graphics/parts/cryostat/",
   done = {
     "Hold the cold payload of the test-mass chamber it touches in a KAGRA-type detector, with a cool-down time; opening it means warming it first.",
   },

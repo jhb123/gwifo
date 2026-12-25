@@ -11,7 +11,6 @@ return {
   strand = "Spine",
   priority = "keep",
   status = "done",
-  icon = "radar",  -- TODO(art): an icon of its own
   prerequisites = {"gw-kamioka", "gw-cryogenic-sapphire", "gw-cryocoolers"},
   count = 200,
   packs = 3,

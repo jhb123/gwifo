@@ -11,7 +11,6 @@ return {
   strand = "B",
   priority = "keep",
   status = "done",
-  icon = "robotics",  -- TODO(art): an icon of its own
   prerequisites = {"gw-monolithic-suspensions", "gw-active-seismic-isolation"},
   count = 250,
   packs = 3,

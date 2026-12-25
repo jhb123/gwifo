@@ -11,7 +11,6 @@ return {
   strand = "C",
   priority = "keep",
   status = "done",
-  icon = "laser-turret",  -- TODO(art): an icon of its own
   prerequisites = {"gw-argon-laser", "gw-pound-drever-hall"},
   count = 60,
   packs = 2,

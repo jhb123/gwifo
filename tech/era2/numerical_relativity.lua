@@ -11,7 +11,6 @@ return {
   strand = "Spine",
   priority = "optional",
   status = "done",
-  icon = "processing-unit",  -- TODO(art): an icon of its own
   prerequisites = {"gw-matched-filtering"},
   count = 200,
   packs = 3,

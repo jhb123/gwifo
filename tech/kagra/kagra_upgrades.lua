@@ -11,7 +11,6 @@ return {
   strand = "Spine",
   priority = "optional",
   status = "done",
-  icon = "productivity-module-3",  -- TODO(art): an icon of its own
   prerequisites = {"gw-kagra-interferometer", "gw-frequency-dependent-squeezing"},
   count = 400,
   packs = 3,

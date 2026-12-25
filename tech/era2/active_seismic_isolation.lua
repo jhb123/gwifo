@@ -11,7 +11,6 @@ return {
   strand = "B",
   priority = "keep",
   status = "done",
-  icon = "advanced-material-processing-2",  -- TODO(art): an icon of its own
   prerequisites = {"gw-seismic-isolation-2", "gw-initial-ligo"},
   count = 200,
   packs = 3,

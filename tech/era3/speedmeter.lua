@@ -11,7 +11,6 @@ return {
   strand = "C",
   priority = "cut first",
   status = "done",
-  icon = "speed-module-3",  -- TODO(art): an icon of its own
   prerequisites = {"gw-balanced-homodyne-readout", "gw-quantum-nondemolition", "utility-science-pack"},
   count = 1500,
   packs = 5,

@@ -11,7 +11,6 @@ return {
   strand = "C",
   priority = "keep",
   status = "done",
-  icon = "circuit-network",  -- TODO(art): an icon of its own
   prerequisites = {"gw-output-mode-cleaner", "gw-advanced-ligo"},
   count = 400,
   packs = 3,

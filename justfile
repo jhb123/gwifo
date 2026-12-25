@@ -356,6 +356,7 @@ check-icons:
     @python3 -I "{{root}}/art/icons/check_icons.py" "{{root}}" "{{build}}/icon-check.png"
 
 # Render the parts that art/parts/ models, such as the Weber bar, or only those named: just render-parts weber_bar
+# (art/parts/_kit.py describes how a model is written)
 render-parts *names:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -363,11 +364,14 @@ render-parts *names:
     out="{{build}}/sprites-parts"
     rm -rf "$out" && mkdir -p "$out"
     names="{{names}}"
-    [ -n "$names" ] || names=$(cd "{{root}}/art/parts" && ls *.py | sed 's/\.py$//')
+    # A file whose name starts with _ holds shared code, not a part.
+    [ -n "$names" ] || names=$(cd "{{root}}/art/parts" && ls *.py | grep -v '^_' | sed 's/\.py$//')
     for n in $names; do
         model="{{root}}/art/parts/$n.py"
         [ -f "$model" ] || { echo "no model art/parts/$n.py"; exit 1; }
-        for view in sprite icon; do
+        # A part that is never placed in the world has only an icon.
+        views="sprite icon"; grep -q '^ICON_ONLY = True' "$model" && views="icon"
+        for view in $views; do
             stem="part-$n"; [ "$view" = icon ] && stem="icon-part-$n"
             echo "rendering $stem"
             "{{blender}}" -b -P "$model" -- --view "$view" --out "$out/$stem" --samples 48 > "$out/$stem.log" 2>&1 \

@@ -11,7 +11,6 @@ return {
   strand = "B",
   priority = "keep",
   status = "done",
-  icon = "steel-axe",  -- TODO(art): an icon of its own
   prerequisites = {"gw-interferometry"},
   count = 40,
   packs = 2,

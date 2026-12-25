@@ -13,9 +13,9 @@ return {
   kind = "component",  -- building, machine, tube, powered, tile, component or item (parts/README.md)
   status = "working",
   recipe = {ingredients = {{"steel-plate", 10}, {"advanced-circuit", 2}}, time = 4},
-  -- Base-game art until it has its own. TODO(art): render it, put it in graphics/, and set `graphics`.
   placeholder = {icon = "steel-plate", tint = {0.55, 0.7, 1.0}},
-  graphics = nil,
+  -- Its icon is modelled in art/parts/sapphire_test_mass.py: just render-parts sapphire_test_mass.
+  graphics = "graphics/parts/sapphire-test-mass/",
   done = {
     "A test mass for a KAGRA-type detector, whose thermal noise falls with `temperature`.",
   },

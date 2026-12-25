@@ -11,7 +11,6 @@ return {
   strand = "C",
   priority = "keep",
   status = "done",
-  icon = "electric-energy-distribution-1",  -- TODO(art): an icon of its own
   prerequisites = {"gw-power-recycling"},
   count = 80,
   packs = 2,

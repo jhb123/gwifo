@@ -11,7 +11,6 @@ return {
   strand = "B",
   priority = "keep",
   status = "done",
-  icon = "battery-equipment",  -- TODO(art): an icon of its own
   prerequisites = {"gw-cryopumps", "gw-third-generation-studies"},
   count = 500,
   packs = 5,

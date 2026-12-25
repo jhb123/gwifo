@@ -11,7 +11,6 @@ return {
   strand = "Spine",
   priority = "optional",
   status = "done",
-  icon = "concrete",  -- TODO(art): an icon of its own
   prerequisites = {"gw-orbital-decay", "gw-delay-lines-1"},
   count = 50,
   packs = 2,

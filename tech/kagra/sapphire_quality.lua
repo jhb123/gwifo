@@ -11,7 +11,6 @@ return {
   strand = "A",
   priority = "optional",
   status = "done",
-  icon = "productivity-module-3",  -- TODO(art): an icon of its own
   prerequisites = {"gw-cryogenic-sapphire"},
   count = 200,
   packs = 3,

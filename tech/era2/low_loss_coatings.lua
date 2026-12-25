@@ -11,7 +11,6 @@ return {
   strand = "A",
   priority = "keep",
   status = "done",
-  icon = "low-density-structure",  -- TODO(art): an icon of its own
   prerequisites = {"gw-doped-tantala-coatings", "gw-advanced-ligo"},
   count = 400,
   packs = 3,

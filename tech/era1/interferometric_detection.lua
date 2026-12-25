@@ -12,7 +12,6 @@ return {
   strand = "Spine",
   priority = "keep",
   status = "done",
-  icon = "radar",  -- TODO(art): an icon of its own
   hidden_until = "gw-general-relativity",
   prerequisites = {"gw-weber-bar"},
   research_trigger = {type = "craft-item", item = "gw-basic-strain-data"},

@@ -11,7 +11,6 @@ return {
   strand = "C",
   priority = "keep",
   status = "done",
-  icon = "laser-shooting-speed",  -- TODO(art): an icon of its own
   prerequisites = {"gw-interferometry"},
   count = 40,
   packs = 2,

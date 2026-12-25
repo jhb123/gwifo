@@ -11,7 +11,6 @@ return {
   strand = "C",
   priority = "keep",
   status = "done",
-  icon = "kovarex-enrichment-process",  -- TODO(art): an icon of its own
   prerequisites = {"gw-squeezed-light", "gw-output-mode-cleaner"},
   count = 250,
   packs = 3,

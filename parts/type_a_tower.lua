@@ -13,9 +13,9 @@ return {
   size = 3,
   status = "working",
   recipe = {ingredients = {{"steel-plate", 60}, {"iron-gear-wheel", 30}, {"electronic-circuit", 10}}, time = 10},
-  -- Base-game art until it has its own. TODO(art): render it, put it in graphics/, and set `graphics`.
   placeholder = {icon = "radar", tint = {0.9, 0.8, 0.6}},
-  graphics = nil,
+  -- Modelled in art/parts/type_a_tower.py: just render-parts type_a_tower.
+  graphics = "graphics/parts/type-a-tower/",
   done = {
     "A tall building over each test-mass chamber of a KAGRA-type detector that lowers `ground` without power.",
   },

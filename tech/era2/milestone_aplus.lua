@@ -12,7 +12,6 @@ return {
   priority = "keep",
   status = "done",
   milestone = true,
-  icon = "kovarex-enrichment-process",  -- TODO(art): an icon of its own
   prerequisites = {"gw-advanced-ligo", "gw-frequency-dependent-squeezing", "gw-balanced-homodyne-readout", "gw-low-loss-coatings", "gw-scattered-light-baffles"},
   trigger = {range = 325},
   rewards = {{type = "laboratory-productivity", modifier = 0.15}, {type = "mining-drill-productivity-bonus", modifier = 0.15}},

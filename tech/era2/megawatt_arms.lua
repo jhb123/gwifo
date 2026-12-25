@@ -11,7 +11,6 @@ return {
   strand = "C",
   priority = "keep",
   status = "done",
-  icon = "solar-energy",  -- TODO(art): an icon of its own
   prerequisites = {"gw-parametric-instability-dampers", "gw-thermal-compensation", "gw-milestone-aplus", "production-science-pack"},
   count = 600,
   packs = 4,

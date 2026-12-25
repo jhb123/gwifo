@@ -11,7 +11,6 @@ return {
   strand = "B",
   priority = "optional",
   status = "done",
-  icon = "robotics",  -- TODO(art): an icon of its own
   prerequisites = {"gw-quadruple-suspensions", "gw-milestone-asharp", "utility-science-pack"},
   count = 1000,
   packs = 5,

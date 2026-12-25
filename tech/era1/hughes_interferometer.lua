@@ -12,7 +12,6 @@ return {
   priority = "optional",
   status = "done",
   milestone = true,
-  icon = "radar",  -- TODO(art): an icon of its own
   prerequisites = {"gw-interferometry", "gw-fringe-lock"},
   trigger = {basic_data = 1},
   rewards = {{type = "laboratory-speed", modifier = 0.05}},

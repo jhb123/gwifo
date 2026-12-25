@@ -11,7 +11,6 @@ return {
   strand = "B",
   priority = "keep",
   status = "done",
-  icon = "uranium-mining",  -- TODO(art): an icon of its own
   prerequisites = {"gw-lcgt", "gw-kilometre-beam-tube"},
   count = 250,
   packs = 3,

@@ -11,7 +11,6 @@ return {
   strand = "A",
   priority = "keep",
   status = "done",
-  icon = "low-density-structure",  -- TODO(art): an icon of its own
   prerequisites = {"gw-coating-thermal-noise"},
   count = 200,
   packs = 3,

@@ -9,9 +9,9 @@ return {
   kind = "component",  -- building, machine, component or item (parts/README.md)
   status = "working",
   recipe = {ingredients = {{"steel-plate", 10}, {"copper-plate", 5}}, time = 4},
-  -- Base-game art until it has its own. TODO(art): render it, put it in graphics/, and set `graphics`.
   placeholder = {icon = "steel-plate", tint = {0.8, 1.0, 1.0}},
-  graphics = nil,
+  -- Its icon is modelled in art/parts/input_test_mass.py: just render-parts input_test_mass.
+  graphics = "graphics/parts/input-test-mass/",
   done = {
     "Require one in the vertex chamber for each arm once `finesse` is above 0.",
   },

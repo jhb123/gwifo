@@ -11,7 +11,6 @@ return {
   strand = "B",
   priority = "keep",
   status = "done",
-  icon = "low-density-structure",  -- TODO(art): an icon of its own
   prerequisites = {"gw-fused-silica", "gw-initial-ligo"},
   count = 200,
   packs = 3,

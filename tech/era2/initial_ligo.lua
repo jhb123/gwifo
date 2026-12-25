@@ -11,7 +11,6 @@ return {
   strand = "Spine",
   priority = "keep",
   status = "done",
-  icon = "laser",  -- TODO(art): an icon of its own
   prerequisites = {"gw-kilometre-beam-tube", "gw-prestabilised-laser", "gw-schnupp-asymmetry"},
   count = 200,
   packs = 3,

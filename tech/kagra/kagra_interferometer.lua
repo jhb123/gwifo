@@ -11,7 +11,6 @@ return {
   strand = "C",
   priority = "keep",
   status = "done",
-  icon = "effect-transmission",  -- TODO(art): an icon of its own
   prerequisites = {"gw-bkagra", "gw-resonant-sideband-extraction"},
   count = 300,
   packs = 3,

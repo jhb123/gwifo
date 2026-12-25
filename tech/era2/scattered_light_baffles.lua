@@ -11,7 +11,6 @@ return {
   strand = "A",
   priority = "optional",
   status = "done",
-  icon = "stone-wall",  -- TODO(art): an icon of its own
   prerequisites = {"gw-kilometre-beam-tube"},
   count = 300,
   packs = 3,

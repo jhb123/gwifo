@@ -12,7 +12,6 @@ return {
   strand = "Spine",
   priority = "keep",
   status = "done",
-  icon = "production-science-pack",  -- TODO(art): an icon of its own
   prerequisites = {"gw-orbital-decay", "gw-fabry-perot-cavities", "gw-power-recycling", "gw-seismic-isolation-2", "gw-ultra-high-vacuum", "gw-fused-silica"},
   count = 150,
   packs = 2,

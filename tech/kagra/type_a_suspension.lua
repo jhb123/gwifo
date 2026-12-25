@@ -11,7 +11,6 @@ return {
   strand = "B",
   priority = "keep",
   status = "done",
-  icon = "mining-productivity",  -- TODO(art): an icon of its own
   prerequisites = {"gw-lcgt", "gw-seismic-isolation-2"},
   count = 250,
   packs = 3,

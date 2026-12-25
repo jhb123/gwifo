@@ -11,7 +11,6 @@ return {
   strand = "A",
   priority = "cut first",
   status = "done",
-  icon = "speed-module-3",  -- TODO(art): an icon of its own
   prerequisites = {"gw-thermal-compensation"},
   count = 200,
   packs = 3,

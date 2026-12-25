@@ -30,7 +30,7 @@ To add a technology, write its file, add its line to `index.lua`, and add its na
 | `era` | `0`, `1`, `2`, `3`, or `"K"` for the KAGRA track |
 | `strand`, `priority` | The strand and priority columns of `techtree.md`, kept for reference |
 | `status` | `"done"`, `"partial"` (some of the effect is in the game), or `"todo"` (none of it is). A technology that is not done says so in its description |
-| `icon` | A base-game technology icon to borrow, marked `TODO(art)`, until the technology has an icon of its own. Leave it out once `art/icons/icons.py` models the icon and `just render-icons` has rendered it to `graphics/technology/` |
+| `icon` | A base-game technology icon to borrow, marked `TODO(art)`, until the technology has an icon of its own. Leave it out once `art/icons/icons.py`, or the module for its era beside it, models the icon and `just render-icons` has rendered it to `graphics/technology/` |
 | `prerequisites` | Technology names. Names without the `gw-` prefix are base-game technologies, such as `chemical-science-pack` |
 | `count`, `time` | Research units, and seconds per unit. `time` defaults to 15 for technologies that cost no strain data and 30 for the rest |
 | `packs` | How many of the base game's science packs each unit costs, from red (1) to white (6). The era sets the default |

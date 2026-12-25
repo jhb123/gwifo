@@ -9,9 +9,9 @@ return {
   kind = "component",  -- building, machine, component or item (parts/README.md)
   status = "working",
   recipe = {ingredients = {{"electronic-circuit", 2}, {"copper-plate", 5}}, time = 4},
-  -- Base-game art until it has its own. TODO(art): render it, put it in graphics/, and set `graphics`.
   placeholder = {icon = "electronic-circuit", tint = {1.0, 0.9, 0.5}},
-  graphics = nil,
+  -- Its icon is modelled in art/parts/power_recycling_mirror.py: just render-parts power_recycling_mirror.
+  graphics = "graphics/parts/power-recycling-mirror/",
   done = {
     "Require one in the vertex chamber for `recycling` to apply.",
   },

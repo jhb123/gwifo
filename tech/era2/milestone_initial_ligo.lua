@@ -12,7 +12,6 @@ return {
   priority = "keep",
   status = "done",
   milestone = true,
-  icon = "laser",  -- TODO(art): an icon of its own
   prerequisites = {"gw-initial-ligo"},
   trigger = {range = 15},
   rewards = {{type = "laboratory-productivity", modifier = 0.05}},

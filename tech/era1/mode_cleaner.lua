@@ -11,7 +11,6 @@ return {
   strand = "C",
   priority = "keep",
   status = "done",
-  icon = "fluid-handling",  -- TODO(art): an icon of its own
   prerequisites = {"gw-fringe-lock"},
   count = 30,
   packs = 2,

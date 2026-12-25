@@ -11,7 +11,6 @@ return {
   strand = "A",
   priority = "optional",
   status = "done",
-  icon = "productivity-module-3",  -- TODO(art): an icon of its own
   prerequisites = {"gw-low-loss-coatings", "gw-milestone-aplus", "production-science-pack"},
   count = 700,
   packs = 4,
