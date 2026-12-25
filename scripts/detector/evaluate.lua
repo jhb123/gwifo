@@ -11,6 +11,7 @@ local Detectors = require("shared.detectors")
 local Strain = require("shared.strain_data")
 local G = require("scripts.detector.geometry")
 local Envelope = require("scripts.detector.envelope")
+local Fittings = require("scripts.detector.fittings")
 local S = require("scripts.detector.state")
 local DT, DIRS, DIR_NAMES = S.DT, S.DIRS, S.DIR_NAMES
 local class_of, gps, gps_of, gps_pos = S.class_of, S.gps, S.gps, S.gps_pos
@@ -28,11 +29,13 @@ local function evaluate(v)
 
   -- Arms. `sealed` arms end in an end station and hold vacuum; the interferometer
   -- needs two of them at least the class's min_arm long.
-  local arms, short = {}, {}
+  local arms, short, valved = {}, {}, {}
   for i, d in ipairs(DIRS) do
     local arm = scan_arm(vertex, class, d)
     if arm then
       arm.dir = i
+      local part = G.valved_part(arm)
+      if part then table.insert(valved, part) end
       if arm.blocked then
         table.insert(ev.problems, {"gw.problem-pump-turned", gps_of(arm.blocked)})
       end
@@ -44,7 +47,7 @@ local function evaluate(v)
     end
   end
   local sealed = {}
-  for _, list in ipairs({arms, short}) do
+  for _, list in ipairs({arms, short, valved}) do
     for _, arm in ipairs(list) do if #sealed < 2 then table.insert(sealed, arm) end end
   end
 
@@ -85,7 +88,8 @@ local function evaluate(v)
   end
 
   -- Laser: it must touch the chamber opposite an arm, because it shines through the beam
-  -- splitter and straight on down that arm. With no arm yet, any side will do.
+  -- splitter and straight on down that arm, or touch an input mode cleaner that does (1.15).
+  -- With no arm yet, any side will do. An argon-ion laser also needs cooling water (1.10).
   local beside = class.reach + 2.5
   local near = {
     {vertex.position.x - beside, vertex.position.y - beside},
@@ -94,22 +98,20 @@ local function evaluate(v)
   local laser_dirs = {}
   for _, arm in ipairs(arms) do laser_dirs[#laser_dirs + 1] = DIRS[arm.dir] end
   if #arms == 0 then laser_dirs = DIRS end
-  local function in_line(l)
-    for _, d in ipairs(laser_dirs) do
-      if Detectors.shines_down(vertex.position, class.reach - 0.5, l.position, l.tile_width / 2, d) then return true end
+  local lasers = Fittings.find_lasers(vertex, class, laser_dirs)
+  local laser_power, warm = 0, false
+  for _, l in ipairs(lasers) do
+    local fraction = power_fraction(l.laser)
+    if fraction > 0.5 and not Fittings.cool(l.laser, DT) then
+      fraction, warm = 0, true
     end
-    return false
-  end
-  local laser_power, laser_found = 0, false
-  for _, l in pairs(surface.find_entities_filtered{name = class.laser, area = near}) do
-    if in_line(l) then
-      laser_found = true
-      laser_power = math.max(laser_power, power_fraction(l))
-    end
+    laser_power = math.max(laser_power, fraction)
   end
   ev.laser_fraction = laser_power
+  ev.lasers = lasers
   if laser_power <= 0.5 then
-    table.insert(ev.problems, {laser_found and "gw.problem-laser-power" or "gw.problem-laser"})
+    local key = #lasers == 0 and "gw.problem-laser" or (warm and "gw.problem-laser-cooling" or "gw.problem-laser-power")
+    table.insert(ev.problems, {key})
   end
 
   -- Chamber contents. Effective isolation is set by the worst-isolated chamber.
@@ -131,6 +133,9 @@ local function evaluate(v)
   if stages < 1 then
     table.insert(ev.problems, {"gw.problem-isolation"})
   end
+
+  -- The parts that let the detector use its force's research.
+  Fittings.apply(p, ev, {vertex = vertex, class = class, arms = arms, lasers = lasers, scan_arm = scan_arm})
 
   -- Recorder
   ev.recorder = surface.find_entities_filtered{name = class.recorder, area = near}[1]
@@ -162,6 +167,8 @@ local function evaluate(v)
       chamber_gas = ev.vacuum.chamber,
       env = ev.env,
     }
+    -- The dials of the status panel (scripts/gui/tuning.lua).
+    for k, value in pairs(v.tuning or {}) do ev.config[k] = value end
     ev.curve = N.curve(p, ev.config)
     ev.range = N.range(ev.curve)
     ev.limit, ev.limit_freq = N.limiting_term(ev.curve)

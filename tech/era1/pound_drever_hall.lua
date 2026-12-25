@@ -10,7 +10,7 @@ return {
   era = 1,
   strand = "C",
   priority = "keep",
-  status = "partial",
+  status = "done",
   icon = "advanced-combinators",  -- TODO(art): an icon of its own
   prerequisites = {"gw-fabry-perot-cavities"},
   count = 60,
@@ -19,7 +19,7 @@ return {
   detector = {freq = 0.01},
   recipes = {"gw-frequency-reference"},
   rewards = {{type = "character-crafting-speed", modifier = 0.1}},
-  todo = {
+  done = {
     "Make the frequency reference (parts/frequency_reference.lua) beside the laser what lowers `freq`, instead of the research alone.",
   },
 }

@@ -19,6 +19,40 @@ function P.on_built(entity)
 end
 
 ------------------------------------------------------------------------------
+-- The gamma-ray burst monitor (2.5)
+------------------------------------------------------------------------------
+
+P.GRB_MONITOR = "gw-grb-monitor"
+
+-- How many burst monitors a rocket carries: in the cargo pod it lifts, or, before the pod
+-- leaves it, in the rocket's own hold.
+local function monitors_aboard(rocket)
+  local n = 0
+  local pod = rocket and rocket.valid and rocket.attached_cargo_pod
+  for _, holder in ipairs({{pod, defines.inventory.cargo_unit}, {rocket, defines.inventory.rocket_silo_rocket}}) do
+    local e, id = holder[1], holder[2]
+    if e and e.valid then
+      local ok, inv = pcall(e.get_inventory, id)
+      if ok and inv then n = n + inv.get_item_count(P.GRB_MONITOR) end
+    end
+  end
+  return n
+end
+
+-- Put a force's burst monitor in orbit, which GW170817 (M2.5) waits for.
+function P.put_in_orbit(force)
+  storage.grb_in_orbit = storage.grb_in_orbit or {}
+  if storage.grb_in_orbit[force.index] then return end
+  storage.grb_in_orbit[force.index] = true
+  force.print({"gw.grb-in-orbit"})
+end
+
+function P.on_rocket_launched(event)
+  local silo = event.rocket_silo
+  if monitors_aboard(event.rocket) > 0 and silo and silo.valid then P.put_in_orbit(silo.force) end
+end
+
+------------------------------------------------------------------------------
 -- Gallery
 ------------------------------------------------------------------------------
 

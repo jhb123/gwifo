@@ -24,6 +24,7 @@ way a player reaches it:
 local T = require("shared.techtree")
 local TechRuntime = require("scripts.tech_runtime")
 local Observe = require("scripts.detector.observe")
+local PartsRuntime = require("scripts.parts_runtime")
 
 local Q = {}
 
@@ -129,9 +130,12 @@ function Q.event(force, out, arg)
     local snr, heard_by = tonumber(words[3]) or 12, tonumber(words[4]) or 1
     Observe.report(force, source, snr, heard_by, nil)
     out.print({"gw.event-detection", {"gw.source-" .. source}, string.format("%.0f", snr), heard_by})
+  elseif kind == "massgap" then
+    -- A neutron star and a black hole of 3.4 solar masses, as GW230529 was.
+    Observe.report(force, "nsbh", 12, 1, nil, {3.4, 1.4})
+    out.print({"gw.event-mass-gap"})
   elseif kind == "grb" then
-    storage.grb_in_orbit = storage.grb_in_orbit or {}
-    storage.grb_in_orbit[force.index] = true
+    PartsRuntime.put_in_orbit(force)
     out.print({"gw.event-grb"})
   elseif kind == "crab" then
     TechRuntime.stats(force).crab = true

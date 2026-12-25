@@ -10,19 +10,20 @@ return {
   era = 2,
   strand = "Spine",
   priority = "optional",
-  status = "todo",
+  status = "done",
   milestone = true,
   icon = "space-science-pack",  -- TODO(art): an icon of its own
   prerequisites = {"gw-milestone-first-detection"},
   trigger = {custom = true},
   rewards = {{type = "laboratory-speed", modifier = 0.05}},
-  todo = {
-    "Detections have no masses yet, so nothing can fall in a mass gap. Give some detections a mass-gap remnant or component (GW190521, GW190814, GW230529).",
+  done = {
+    "Give detections masses, some of them in a mass gap below 5 or above 65 solar masses (GW190521, GW190814, GW230529).",
   },
 
   -- Runtime hooks (control stage).
+  -- Each detection draws its component masses (scripts/detector/observe.lua); a few fall in
+  -- the gap below 5 solar masses or above 65.
   condition = function(force, ctx)
-    -- TODO(game): Decide how a detection turns out to be a mass-gap object, then return true once one has.
-    return false
+    return (ctx.stats.mass_gap or 0) > 0
   end,
 }

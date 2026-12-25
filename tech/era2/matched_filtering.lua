@@ -10,14 +10,15 @@ return {
   era = 2,
   strand = "Spine",
   priority = "optional",
-  status = "todo",
+  status = "done",
   icon = "circuit-network",  -- TODO(art): an icon of its own
   prerequisites = {"gw-observatory-proposals", "chemical-science-pack"},
   count = 150,
   packs = 3,
   data = "basic",
+  detector = {snr_threshold = 6},
   rewards = {{type = "laboratory-productivity", modifier = 0.03}},
-  todo = {
-    "Lower the detection threshold SNR (Network.THRESHOLD_SNR in shared/network.lua), so more signals count.",
+  done = {
+    "Lower the detection threshold SNR from 8 to 6 (snr_threshold, which shared/network.lua reads), so more signals count.",
   },
 }

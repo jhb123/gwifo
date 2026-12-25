@@ -10,7 +10,7 @@ return {
   era = 3,
   strand = "C",
   priority = "keep",
-  status = "partial",
+  status = "done",
   icon = "space-science-pack",  -- TODO(art): an icon of its own
   prerequisites = {"gw-frequency-dependent-squeezing", "gw-cosmic-explorer-vacuum"},
   count = 2000,
@@ -19,7 +19,7 @@ return {
   data_per_unit = 2,
   detector = {squeeze_db = 12},
   rewards = {{type = "laboratory-speed", modifier = 0.5}},
-  todo = {
+  done = {
     "Require a second long beam tube for the filter cavity.",
   },
 }

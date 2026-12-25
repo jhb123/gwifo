@@ -10,7 +10,7 @@ return {
   era = 2,
   strand = "C",
   priority = "keep",
-  status = "partial",
+  status = "done",
   icon = "kovarex-enrichment-process",  -- TODO(art): an icon of its own
   prerequisites = {"gw-squeezed-light", "gw-output-mode-cleaner"},
   count = 250,
@@ -19,7 +19,7 @@ return {
   detector = {squeeze_db = 3},
   recipes = {"gw-squeezer"},
   rewards = {{type = "laboratory-speed", modifier = 0.1}},
-  todo = {
+  done = {
     "Make the squeezer (parts/squeezer.lua) beside the vertex what sets `squeeze_db`, instead of the research alone.",
   },
 }

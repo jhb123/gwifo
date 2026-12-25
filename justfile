@@ -151,7 +151,7 @@ test-sequence: _factorio (_sandbox "sequence")
     @rm -f "{{build}}/sequence/test.zip"
     @"{{factorio_bin}}" -c "{{build}}/sequence/config.ini" --mod-directory "{{build}}/sequence/mods" --create "{{build}}/sequence/test.zip" > "{{build}}/sequence/create.log" 2>&1 \
         || { grep -A4 -i "error" "{{build}}/sequence/create.log"; exit 1; }
-    @"{{factorio_bin}}" -c "{{build}}/sequence/config.ini" --mod-directory "{{build}}/sequence/mods" --benchmark "{{build}}/sequence/test.zip" --benchmark-ticks 300 > "{{build}}/sequence/bench.log" 2>&1 \
+    @"{{factorio_bin}}" -c "{{build}}/sequence/config.ini" --mod-directory "{{build}}/sequence/mods" --benchmark "{{build}}/sequence/test.zip" --benchmark-ticks 3000 > "{{build}}/sequence/bench.log" 2>&1 \
         || { grep -A4 -i "error" "{{build}}/sequence/bench.log" "{{build}}/sequence/write/factorio-current.log"; exit 1; }
     @grep -oh "GWTEST.*" "{{build}}/sequence/bench.log" "{{build}}/sequence/write/factorio-current.log" | awk '!seen[$0]++'
     @grep -q "GWTEST PASS" "{{build}}/sequence/bench.log" "{{build}}/sequence/write/factorio-current.log"
@@ -161,7 +161,7 @@ test-network: _factorio (_sandbox "network")
     @rm -f "{{build}}/network/test.zip"
     @"{{factorio_bin}}" -c "{{build}}/network/config.ini" --mod-directory "{{build}}/network/mods" --create "{{build}}/network/test.zip" > "{{build}}/network/create.log" 2>&1 \
         || { grep -A4 -i "error" "{{build}}/network/create.log"; exit 1; }
-    @"{{factorio_bin}}" -c "{{build}}/network/config.ini" --mod-directory "{{build}}/network/mods" --benchmark "{{build}}/network/test.zip" --benchmark-ticks 5000 > "{{build}}/network/bench.log" 2>&1 \
+    @"{{factorio_bin}}" -c "{{build}}/network/config.ini" --mod-directory "{{build}}/network/mods" --benchmark "{{build}}/network/test.zip" --benchmark-ticks 5400 > "{{build}}/network/bench.log" 2>&1 \
         || { grep -A4 -i "error" "{{build}}/network/bench.log" "{{build}}/network/write/factorio-current.log"; exit 1; }
     @grep -oh "GWTEST.*" "{{build}}/network/bench.log" "{{build}}/network/write/factorio-current.log" | awk '!seen[$0]++'
     @grep -q "GWTEST PASS" "{{build}}/network/bench.log" "{{build}}/network/write/factorio-current.log"

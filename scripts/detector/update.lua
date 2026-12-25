@@ -17,9 +17,9 @@ local VacuumPanel = require("scripts.gui.vacuum_panel")
 
 local DT = S.DT
 
--- Time to reacquire lock after a parametric instability or a large disturbance.
--- Local damping (tech/era1/local_damping.lua) is to shorten it for prototypes.
-local RELOCK_TICKS = 600
+-- Time to reacquire lock after a parametric instability or a large disturbance: the
+-- detector's `relock` in seconds, which local damping (tech/era1/local_damping.lua) shortens.
+local function relock_ticks(ev) return math.floor(((ev.p and ev.p.relock) or 10) * 60) end
 local PI_LOCK_LOSS_RATE = 1 / 60
 
 -- Settle one detector's lock from its evaluation, and say when it changes.
@@ -31,7 +31,7 @@ local function settle_lock(v, ev)
   if v.locked and loss then
     -- Ground motion beyond what the servos can follow, as an earthquake does at LIGO.
     v.locked = false
-    v.relock_until = game.tick + RELOCK_TICKS
+    v.relock_until = game.tick + relock_ticks(ev)
     local where, tag = loss.where, ""
     if where and where.object_name then          -- an entity: a rocket silo
       if where.valid then tag = S.gps(where) end
@@ -44,7 +44,7 @@ local function settle_lock(v, ev)
     if not was_locked then force.print({"gw.locked", S.gps(v.entity)}) end
     if ev.curve.optics.pi_unstable and math.random() < PI_LOCK_LOSS_RATE * DT then
       v.locked = false
-      v.relock_until = game.tick + RELOCK_TICKS
+      v.relock_until = game.tick + relock_ticks(ev)
       force.print({"gw.pi-lock-loss", S.gps(v.entity)})
     end
   end
@@ -77,6 +77,11 @@ local function update()
   end
   if heard then storage.detections = storage.detections + 1 end
   for _, v in pairs(storage.vertices) do
+    -- Hours of lock for the science runs (2.28): every locked kilometre detector counts.
+    if v.entity.valid and v.locked and S.class_of(v) == S.KM then
+      local stats = TechRuntime.stats(v.entity.force)
+      stats.lock_seconds = (stats.lock_seconds or 0) + DT
+    end
     if v.entity.valid and S.class_of(v) == S.BENCH then
       v.lock_seconds = v.locked and (v.lock_seconds or 0) + DT or 0
       local index = v.entity.force.index

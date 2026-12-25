@@ -7,12 +7,15 @@ Fields and hooks: parts/README.md. Name and description: locale/en/parts.cfg.
 return {
   name = "gw-grb-monitor",
   kind = "item",  -- building, machine, component or item (parts/README.md)
-  status = "placeholder",
+  status = "working",
   recipe = {ingredients = {{"satellite", 1}}, time = 10},
+  -- A rocket silo launches it as soon as it is loaded, as it does a satellite, and
+  -- scripts/parts_runtime.lua marks the force's monitor as in orbit.
+  send_to_orbit_mode = "automated",
   -- Base-game art until it has its own. TODO(art): render it, put it in graphics/, and set `graphics`.
   placeholder = {icon = "satellite", tint = {1.0, 0.75, 0.4}},
   graphics = nil,
-  todo = {
+  done = {
     "Launch it from a rocket silo and mark the force's monitor as in orbit (storage.grb_in_orbit[force index] = true), which GW170817 (M2.5) needs.",
   },
 }

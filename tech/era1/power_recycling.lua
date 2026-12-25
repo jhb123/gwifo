@@ -10,7 +10,7 @@ return {
   era = 1,
   strand = "C",
   priority = "keep",
-  status = "partial",
+  status = "done",
   icon = "electric-energy-distribution-2",  -- TODO(art): an icon of its own
   prerequisites = {"gw-pound-drever-hall"},
   count = 80,
@@ -19,8 +19,8 @@ return {
   detector = {recycling = 10},
   recipes = {"gw-power-recycling-mirror"},
   rewards = {{type = "worker-robot-speed", modifier = 0.1}},
-  todo = {
+  done = {
     "Require the power-recycling mirror (parts/power_recycling_mirror.lua) in the vertex chamber for `recycling` to apply.",
-    "techtree.md asks for 1.13 or 1.12; this follows the existing tree and needs 1.14, which needs 1.13.",
+    "techtree.md asks for 1.13 or 1.12; Factorio cannot say 'or', so this needs 1.14, which needs 1.13, and techtree.md lists it where the game departs from the document.",
   },
 }

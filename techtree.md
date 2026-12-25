@@ -1377,14 +1377,15 @@ Names that existed before 0.3.0 keep their old spelling, such as `gw-interferome
 
 - Factorio cannot make one prerequisite or another. `1.8` needs `1.12`, and `1.16` needs `1.14`, which needs `1.13`.
 - `2.9a` Titanium sublimation pumps is a game addition beside `2.9`, kept from the tree before 0.3.0 as a pump in strand B.
-- `1.3` The Hughes interferometer and `2.28` The initial LIGO science runs are scripted, like milestones. `1.3` completes with the first unit of basic strain data, and `2.28` waits for a condition that is not written yet.
+- `1.3` The Hughes interferometer and `2.28` The initial LIGO science runs are scripted, like milestones. `1.3` completes with the first unit of basic strain data, and `2.28` after 1000 seconds of lock by the force's kilometre detectors, each second standing for an hour of a science run.
 - `2.1` unlocks the turbo pumping station as well as the kilometre beam tube, and `2.2` unlocks the kilometre laser and data recorder as well as the chambers. `1.9` unlocks the ion pump.
 - `2.23` is one technology at 125 W rather than three levels.
 - `2.25` sets `rse`, the noise model's switch for signal recycling tuned for resonant sideband extraction, rather than `signal_recycling`.
 - `3.11` The speedmeter also needs the base game's utility science pack technology, because it costs utility science.
 - `M2.2` completes when a detector with `pulsar` from `2.2` finishes its search of the Crab pulsar, which takes a fixed integrated sensitivity rather than 1000 hours of lock.
 - `M2.4` needs one signal heard by three detectors, and `M2.6` needs two binary neutron star detections.
-- `M2.8`, `M3.2`, `MK.1`, and `MK.2` have no condition in the game yet, so they never complete. The KAGRA track's detector parameters wait for a KAGRA-type detector class.
+- `M2.8` completes with the first detection that has a component in a mass gap. Detections draw their masses in the game, and a few per cent fall in a gap.
+- `M3.2`, `MK.1`, and `MK.2` have no condition in the game yet, so they never complete. The KAGRA track's detector parameters wait for a KAGRA-type detector class.
 - Most parts that entries unlock are placeholders in `parts/`, which can be built but do nothing yet.
 
 ## Cutting the tree

@@ -10,13 +10,13 @@ return {
   era = 2,
   strand = "Spine",
   priority = "keep",
-  status = "partial",
+  status = "done",
   milestone = true,
   icon = "space-science-pack",  -- TODO(art): an icon of its own
   prerequisites = {"gw-gamma-ray-burst-monitor"},
   trigger = {bns_with_grb = true},
   rewards = {{type = "laboratory-productivity", modifier = 0.1}, {type = "mining-drill-productivity-bonus", modifier = 0.1}},
-  todo = {
-    "Nothing puts a gamma-ray burst monitor in orbit yet (see 2.5), so this cannot complete.",
+  done = {
+    "Put a gamma-ray burst monitor in orbit with a rocket (2.5), so that this can complete.",
   },
 }

@@ -10,19 +10,21 @@ return {
   era = 2,
   strand = "Spine",
   priority = "cut first",
-  status = "todo",
+  status = "done",
   icon = "laser",  -- TODO(art): an icon of its own
   prerequisites = {"gw-initial-ligo"},
   count = 150,
   packs = 3,
   data = "intermediate",
   rewards = {{type = "laboratory-productivity", modifier = 0.02}},
-  todo = {
+  done = {
     "Raise the strain data yield from each detection.",
   },
 
   -- Runtime hooks (control stage).
+  -- A calibrated detector knows its strain to a few per cent, so each detection is worth
+  -- more: one more unit of strain data, and another for each 32 of its SNR.
   on_detection = function(force, detection)
-    -- TODO(game): Raise the strain data each detection writes.
+    detection.record(1 + math.floor((detection.snr or 0) / 32))
   end,
 }

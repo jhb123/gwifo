@@ -261,6 +261,21 @@ local function environment_test(t)
       if storage.vent_tries > 8 then return fail("the arm did not pump down again after venting") end
       return -- try again next step
     end
+    -- The parts: take the squeezer away, and the detector should lose its squeezing and
+    -- say so (scripts/detector/fittings.lua).
+    storage.squeezed_range = v.range
+    local squeezer = game.surfaces[1].find_entities_filtered{name = "gw-squeezer", limit = 1}[1]
+    if not squeezer then return fail("the demo has no squeezer") end
+    squeezer.destroy{raise_destroy = true}
+    storage.env_tick = t - STEP + 70
+  elseif storage.env_step == 8 then
+    local missing = false
+    for _, key in ipairs(v.notices or {}) do if key == "gw.notice-squeezer" then missing = true end end
+    if not missing then return fail("no notice of the missing squeezer: " .. serpent.line(v.notices)) end
+    if not (v.range < storage.squeezed_range * 0.99) then
+      return fail(string.format("losing the squeezer cost no range: %.4g -> %.4g Mpc", storage.squeezed_range, v.range))
+    end
+    log(string.format("GWTEST without its squeezer the range fell from %.4g to %.4g Mpc", storage.squeezed_range, v.range))
     log(string.format("GWTEST PASS (range %.3g -> %.4g Mpc; with drills %.4g Mpc, with labs %.4g Mpc, with a train %.4g Mpc; blast broke lock; relocked %d s after a vent; %d detections)",
       storage.basic_range, storage.quiet_range, storage.drill_range, storage.lab_range, storage.train_range,
       storage.vent_tries * STEP / 60 + 10, s.detections))
@@ -389,9 +404,10 @@ script.on_event(defines.events.on_tick, function(e)
     end
     if not ((pinfo.speed.n2 or 0) > 0 and (pinfo.speed.h2 or 0) > 0) then return fail("pump panel shows no pump speed") end
     if not (pinfo.pump_in or pinfo.pump_out) then return fail("pump panel finds no neighbouring pumps") end
-    -- The demo's tubes, not the loose ones from the kink test.
+    -- The demo's arm tubes, not the loose ones from the kink test, nor the filter cavity
+    -- that runs north from the vertex and holds no vacuum of its own.
     local tubes = game.surfaces[1].find_entities_filtered{name = "gw-beam-tube",
-      area = {{storage.vx0 - 5, storage.vy0 - 5}, {storage.vx0 + ARM_TUBES + 10, storage.vy0 + ARM_TUBES + 10}}}
+      area = {{storage.vx0 - 5, storage.vy0 - 2}, {storage.vx0 + ARM_TUBES + 10, storage.vy0 + ARM_TUBES + 10}}}
     local high, sealed = 0, 0
     for _, e in pairs(tubes) do
       local info = remote.call("gwifo", "vacuum_info", e.unit_number)

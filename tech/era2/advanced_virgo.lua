@@ -10,14 +10,14 @@ return {
   era = 2,
   strand = "Spine",
   priority = "optional",
-  status = "todo",
+  status = "done",
   icon = "radar",  -- TODO(art): an icon of its own
   prerequisites = {"gw-detector-network", "gw-advanced-ligo"},
   count = 300,
   packs = 3,
   data = "intermediate",
   rewards = {{type = "laboratory-speed", modifier = 0.1}},
-  todo = {
+  done = {
     "Count as a third distant detector for the network bonus in a single-player game (shared/network.lua).",
   },
 }

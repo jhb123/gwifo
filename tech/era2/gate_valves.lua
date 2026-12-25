@@ -10,7 +10,7 @@ return {
   era = 2,
   strand = "B",
   priority = "optional",
-  status = "todo",
+  status = "done",
   icon = "gate",  -- TODO(art): an icon of its own
   prerequisites = {"gw-kilometre-beam-tube"},
   count = 150,
@@ -18,7 +18,7 @@ return {
   data = "basic",
   recipes = {"gw-gate-valve"},
   rewards = {{type = "character-running-speed", modifier = 0.1}},
-  todo = {
+  done = {
     "Make the gate valve (parts/gate_valve.lua) split an arm's vacuum into sections (scripts/vacuum.lua), so that a broken tube vents only its own section.",
   },
 }

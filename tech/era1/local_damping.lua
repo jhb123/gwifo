@@ -10,19 +10,15 @@ return {
   era = 1,
   strand = "B",
   priority = "cut first",
-  status = "todo",
+  status = "done",
   icon = "gate",  -- TODO(art): an icon of its own
   prerequisites = {"gw-pendulum-suspension"},
   count = 30,
   packs = 2,
   data = "basic",
+  detector = {relock = 4},  -- s; shadow sensors and coil drivers damp the swing
   rewards = {{type = "character-running-speed", modifier = 0.1}},
-  todo = {
+  done = {
     "Shorten the time a prototype takes to relock after a disturbance.",
   },
-
-  -- Runtime hooks (control stage).
-  on_researched = function(force)
-    -- TODO(game): Shorten the time a prototype takes to relock after a disturbance (RELOCK_TICKS in scripts/detector/update.lua).
-  end,
 }

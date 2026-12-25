@@ -25,8 +25,8 @@ M.defaults = {
   rse = false,           -- that mirror set for resonant sideband extraction instead
   laser_watts = 0.5,     -- Weiss: 0.5 W at 5000 Angstrom
   wavelength = 5e-7,     -- m; longer light upconverts less scattered-light noise
-  readout = "rf",        -- heterodyne ("rf"), DC ("dc") or balanced homodyne ("bhd").
-                         -- scripts/noise.lua does not read it yet: see tech 1.11 and 2.24
+  readout = "rf",        -- heterodyne ("rf"), with a sqrt(3/2) shot-noise penalty, DC ("dc")
+                         -- or balanced homodyne ("bhd"), whose readout angle can be chosen
   readout_eff = 0.5,     -- Weiss: photodetector quantum efficiency 50%
   squeeze_db = 0,        -- observed squeezing
   squeeze_fd = false,    -- frequency-dependent squeezing (filter cavity)
@@ -34,10 +34,15 @@ M.defaults = {
   ground = 1,            -- residual ground motion after active isolation
   mass = 10,             -- test mass, kg (Weiss: 10 kg)
   susp = 1,              -- suspension thermal noise factor (steel wire = 1)
-  coating = 1,           -- coating thermal noise factor
+  coating = 1.3,         -- coating thermal noise factor: undoped tantala. Titania doping (2.18)
+                         -- cuts the loss angle by about 40% (Harry et al. 2007), to 1, the
+                         -- coatings of Advanced LIGO that scripts/noise.lua is fitted to
   temperature = 300,     -- test mass temperature, K
   nn = 1,                -- Newtonian noise remaining after subtraction
   freq = 1,              -- laser frequency noise coupling
+  mode_cleaner = 1,      -- what an input mode cleaner leaves of the laser noise
+  sr_detuning = false,   -- the signal-recycling mirror can be detuned (the Mizuno dial)
+  squeeze_angle = false, -- the squeezing angle can be chosen (the two-photon formalism)
   scatter = 1,           -- scattered light factor
   uhv = false,           -- bakeout: 24 h at 200 C removes the walls' water (M890001 IV.D)
   h2_outgassing = 1.5e-10, -- Torr L/s/cm^2 of hydrogen after 1 h: standard 304L steel
@@ -45,6 +50,9 @@ M.defaults = {
   tcs = false,           -- thermal compensation: allows high power on the beam splitter
   pi_damping = false,    -- parametric instability dampers: allows high arm power
   pulsar = false,        -- continuous-wave search for the Crab pulsar
+  relock = 10,           -- s to reacquire lock after a disturbance; local damping shortens it
+  snr_threshold = 8,     -- the signal-to-noise ratio at which a signal counts as a detection
+  superattenuator = false, -- superattenuators over the chambers can stand in for active isolation
 }
 
 -- Which direction is better for each numeric parameter.
@@ -52,7 +60,7 @@ M.BETTER = {
   passes = "max", finesse = "max", mirror_r = "max", signal_recycling = "max", recycling = "max", laser_watts = "max",
   readout_eff = "max", squeeze_db = "max", max_stages = "max", mass = "max",
   wavelength = "max", ground = "min", susp = "min", coating = "min", temperature = "min",
-  nn = "min", freq = "min", scatter = "min", h2_outgassing = "min",
+  nn = "min", freq = "min", mode_cleaner = "min", relock = "min", snr_threshold = "min", scatter = "min", h2_outgassing = "min",
 }
 -- Parameters that take one of a list of values, worst first.
 M.RANKS = {

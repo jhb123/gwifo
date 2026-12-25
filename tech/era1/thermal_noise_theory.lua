@@ -16,6 +16,6 @@ return {
   count = 30,
   packs = 2,
   data = "basic",
-  reveals = {"suspension", "coating"},
+  reveals = {"suspension"},
   rewards = {{type = "laboratory-productivity", modifier = 0.02}},
 }

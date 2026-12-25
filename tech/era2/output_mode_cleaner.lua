@@ -10,7 +10,7 @@ return {
   era = 2,
   strand = "C",
   priority = "keep",
-  status = "partial",
+  status = "done",
   icon = "processing-unit",  -- TODO(art): an icon of its own
   prerequisites = {"gw-initial-ligo", "gw-mode-cleaner"},
   count = 150,
@@ -18,7 +18,7 @@ return {
   data = "intermediate",
   detector = {readout_eff = 0.9, readout = "dc"},
   rewards = {{type = "inserter-stack-size-bonus", modifier = 1}},
-  todo = {
-    "scripts/noise.lua ignores `readout`: DC readout should remove the sqrt(3/2) shot-noise penalty of heterodyne readout (1.11).",
+  done = {
+    "DC readout removes the sqrt(3/2) shot-noise penalty of heterodyne readout (1.11) in scripts/noise.lua.",
   },
 }

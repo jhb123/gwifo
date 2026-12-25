@@ -10,7 +10,7 @@ return {
   era = 1,
   strand = "C",
   priority = "keep",
-  status = "partial",
+  status = "done",
   icon = "lamp",  -- TODO(art): an icon of its own
   packs = 2,
   data = "basic",
@@ -19,7 +19,7 @@ return {
     {name = "gw-delay-lines-2", prerequisites = {"gw-delay-lines-1"}, count = 80, detector = {passes = 16}, rewards = {{type = "laboratory-speed", modifier = 0.15}}},
     {name = "gw-delay-lines-3", prerequisites = {"gw-delay-lines-2"}, count = 150, detector = {passes = 64}, rewards = {{type = "laboratory-speed", modifier = 0.2}}},
   },
-  todo = {
+  done = {
     "Add a scattered-light penalty that grows with `passes` (light scattered between the spots).",
   },
 }

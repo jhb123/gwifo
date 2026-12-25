@@ -29,8 +29,8 @@ Only three commands need more than macOS and Factorio.
 | `just test-scenario` | Loads the prologue scenario headless with `--test-scenario` and checks that its steam plant, science line, labs, and furnaces run and that the player has the kit |
 | `just play-prologue` | Links the mod and starts the prologue scenario in the game |
 | `just test-factory` | Runs `tests/gwifo-test-factory`, which builds the demo factory and checks that every machine runs, its noise reaches the curve, and `/gw-factory off` removes it |
-| `just test-network` | Runs `tests/gwifo-test-network`, which builds four detectors and checks that they share detections, that each one's bonus follows from its partners, and that one out of lock does not count |
-| `just test-sequence` | Runs `tests/gwifo-test-sequence`, which checks that each era appears in turn, steps through every technology with `/gw-next`, completes milestones with `/gw-event`, and lays out every part |
+| `just test-network` | Runs `tests/gwifo-test-network`, which builds four detectors and checks that they share detections, that each one's bonus follows from its partners, that one out of lock does not count, that Advanced Virgo counts as a distant partner, and that gate valves keep the vacuum of a broken arm |
+| `just test-sequence` | Runs `tests/gwifo-test-sequence`, which checks that each era appears in turn, steps through every technology with `/gw-next`, completes milestones with `/gw-event`, lays out every part, and launches a gamma-ray burst monitor into orbit in a rocket |
 | `just screenshots-factory` | Runs the demo-factory test with graphics and saves its screenshots to `.build/factory/write/script-output/gwifo-factory/` |
 | `just screenshots-prototype` | Runs the prototype test, then saves pictures of a prototype to `.build/prototype/write/script-output/gwifo-prototype/` |
 | `just screenshots-bars` | Runs the Weber bar test, then saves pictures of a working bar by day and by night to `.build/bars/write/script-output/gwifo-bars/` |

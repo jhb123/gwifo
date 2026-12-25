@@ -10,7 +10,7 @@ return {
   era = 1,
   strand = "C",
   priority = "keep",
-  status = "partial",
+  status = "done",
   icon = "effect-transmission",  -- TODO(art): an icon of its own
   prerequisites = {"gw-fringe-lock", "gw-low-loss-mirrors"},
   count = 60,
@@ -19,7 +19,7 @@ return {
   detector = {finesse = 150},
   recipes = {"gw-input-test-mass"},
   rewards = {{type = "laboratory-speed", modifier = 0.1}},
-  todo = {
+  done = {
     "Require an input test mass (parts/input_test_mass.lua) in the vertex chamber once finesse is above 0.",
   },
 }

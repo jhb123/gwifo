@@ -15,6 +15,7 @@ local S = require("scripts.detector.state")
 local O = {}
 
 local DT = S.DT
+O.VIRGO_TECH = "gw-advanced-virgo"
 
 -- Source types and how often each turns up among detections (game choice).
 O.SOURCES = {
@@ -87,14 +88,61 @@ local function record_detection(v, source, snr)
   }
 end
 
+-- Solar masses at the edges of the two mass gaps: between the heaviest neutron star and the
+-- lightest black hole of X-ray binaries, and where pair-instability supernovae should leave
+-- no black hole at all (Abbott et al., ApJL 896, L44, 2020; Abbott et al., PRL 125, 101102,
+-- 2020; Abac et al., ApJL 970, L34, 2024).
+O.LOWER_GAP = {2.5, 5}
+O.UPPER_GAP = {65, 130}
+-- How often a detection of each kind has a component in a gap (game choices, which make the
+-- mass-gap milestone M2.8 come within a few dozen detections): GW190814's 2.6 solar-mass
+-- partner, GW230529's 2.5 to 4.5, and GW190521's 85 and 66.
+O.GAP_CHANCE = {bbh_upper = 0.04, bbh_lower = 0.02, nsbh_lower = 0.08}
+
+local function uniform(a, b) return a + (b - a) * math.random() end
+
+-- The component masses of a detection, heaviest first, in solar masses, or nil for a burst.
+function O.draw_masses(source)
+  if source == "bns" then
+    local a, b = uniform(1.1, 2.0), uniform(1.1, 2.0)
+    return {math.max(a, b), math.min(a, b)}
+  elseif source == "nsbh" then
+    local bh = math.random() < O.GAP_CHANCE.nsbh_lower and uniform(O.LOWER_GAP[1], O.LOWER_GAP[2]) or uniform(5, 30)
+    return {bh, uniform(1.2, 2.0)}
+  elseif source == "bbh" then
+    local r = math.random()
+    if r < O.GAP_CHANCE.bbh_upper then
+      local m1 = uniform(O.UPPER_GAP[1] + 5, 100)
+      return {m1, uniform(O.UPPER_GAP[1], m1)}
+    elseif r < O.GAP_CHANCE.bbh_upper + O.GAP_CHANCE.bbh_lower then
+      return {uniform(18, 30), uniform(O.LOWER_GAP[1], 3)}
+    end
+    -- A falling power law in the primary, from 5 to 50 solar masses.
+    local m1 = 5 * (50 / 5) ^ (math.random() ^ 1.6)
+    return {m1, uniform(5, m1)}
+  end
+end
+
+-- Which gap a detection's masses fall in, "lower", "upper" or nil.
+function O.mass_gap(masses)
+  for _, m in ipairs(masses or {}) do
+    if m >= O.LOWER_GAP[1] and m < O.LOWER_GAP[2] then return "lower" end
+    if m >= O.UPPER_GAP[1] and m < O.UPPER_GAP[2] then return "upper" end
+  end
+end
+
 -- Tell the technology runtime about a detection. best: the detector that heard it
--- loudest, or nil for one made up by /gw-event.
-function O.report(force, source, snr, heard_by, best)
+-- loudest, or nil for one made up by /gw-event. masses: the components' masses, or nil to
+-- draw them.
+function O.report(force, source, snr, heard_by, best, masses)
+  masses = masses or O.draw_masses(source)
   TechRuntime.on_detection(force, {
     source = source,
     snr = snr,
     heard_by = heard_by,
     detector = best,
+    masses = masses,
+    mass_gap = O.mass_gap(masses),
     -- Extra strain data for this detection, at the detector that heard it loudest.
     record = function(amount)
       if best and best.entity.valid and best.last then return record_data(best, amount) end
@@ -108,7 +156,7 @@ end
 function O.detect(force, observing, signal, source)
   local snrs, best, best_snr = {}, nil, 0
   for _, v in ipairs(observing) do
-    local snr = Network.snr(signal, v.last.range)
+    local snr = Network.snr(signal, v.last.range, v.last.p.snr_threshold)
     if snr then
       snrs[#snrs + 1] = snr
       if snr > best_snr then best, best_snr = v, snr end
@@ -163,15 +211,23 @@ function O.link_detectors()
       table.insert(by_force[index], v)
     end
   end
-  for _, observing in pairs(by_force) do
+  for index, observing in pairs(by_force) do
     local list = {}
     for i, v in ipairs(observing) do
       local p = v.entity.position
       list[i] = {x = p.x, y = p.y, surface = v.entity.surface.index, range = v.last.range}
     end
+    -- Advanced Virgo (2.30) joins a lone player's network from far away.
+    local virgo = game.forces[index].technologies[O.VIRGO_TECH]
+    if virgo and virgo.researched and not game.is_multiplayer() then
+      list[#list + 1] = {surface = -1, range = Network.VIRGO_RANGE}
+    end
     for i, v in ipairs(observing) do
       v.network = Network.gain(list, i)
-      for _, partner in ipairs(v.network.partners) do partner.entity = observing[partner.index].entity end
+      for _, partner in ipairs(v.network.partners) do
+        local other = observing[partner.index]
+        if other then partner.entity = other.entity else partner.virgo = true end
+      end
     end
   end
   return by_force

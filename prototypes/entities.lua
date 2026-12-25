@@ -227,7 +227,7 @@ local function chamber(name, tint, slots, size, art)
 end
 
 -- 5x5: the size the art is rendered for (CHAMBER_SIZE in art/ham-chamber/ham_chamber.py).
-local vertex = chamber("gw-vertex-chamber", nil, 6, 5, sprite_data["vertex-chamber"])
+local vertex = chamber("gw-vertex-chamber", nil, 8, 5, sprite_data["vertex-chamber"])
 local end_station = chamber("gw-end-station", nil, 6, 5, sprite_data["end-station"])
 local recorder = chamber("gw-data-recorder", {0.8, 0.6, 1.0}, 16, 1)
 
@@ -253,12 +253,13 @@ do
   t.pictures.vertical_window_background = empty
   bench[#bench + 1] = t
 
-  bench[#bench + 1] = chamber("gw-prototype-vertex-chamber", nil, 6, 1, bench_data["vertex-chamber"])
+  bench[#bench + 1] = chamber("gw-prototype-vertex-chamber", nil, 8, 1, bench_data["vertex-chamber"])
   bench[#bench + 1] = chamber("gw-prototype-end-chamber", nil, 6, 1, bench_data["end-chamber"])
   bench[#bench + 1] = chamber("gw-prototype-data-box", nil, 8, 1, bench_data["data-box"])
 
-  -- Electric parts, 1x1. An argon-ion laser turns a
-  -- fraction of a percent of its input into light, so 0.5 W needs kilowatts.
+  -- Electric parts, 1x1. An argon-ion laser turns a fraction of a percent of its input
+  -- into light, so 0.5 W needs tens of kilowatts; the script lowers its draw once the
+  -- Nd:YAG laser (1.17) is researched (scripts/detector/fittings.lua).
   local function small(name, usage)
     local e = consumer(name, nil, usage)
     e.collision_box = {{-0.35, -0.35}, {0.35, 0.35}}
@@ -270,7 +271,7 @@ do
     bench[#bench + 1] = e
     return e
   end
-  small("gw-prototype-laser", "10kW").light = {intensity = 0.4, size = 3, color = {0.3, 1, 0.4}}
+  small("gw-prototype-laser", "60kW").light = {intensity = 0.4, size = 3, color = {0.3, 1, 0.4}}
   small("gw-prototype-turbo-pump", "2kW")
   small("gw-prototype-ion-pump", "1kW")
 end

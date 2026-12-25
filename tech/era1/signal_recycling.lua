@@ -10,7 +10,7 @@ return {
   era = 1,
   strand = "C",
   priority = "keep",
-  status = "partial",
+  status = "done",
   icon = "electric-energy-distribution-1",  -- TODO(art): an icon of its own
   prerequisites = {"gw-power-recycling"},
   count = 80,
@@ -19,7 +19,7 @@ return {
   detector = {signal_recycling = 1.5},
   recipes = {"gw-signal-recycling-mirror"},
   rewards = {{type = "laboratory-speed", modifier = 0.1}},
-  todo = {
+  done = {
     "Require the signal-recycling mirror (parts/signal_recycling_mirror.lua) at the dark port.",
     "Add the proposed parameter `sr_detuning`, which the Mizuno limit (1.20) turns into a dial.",
   },

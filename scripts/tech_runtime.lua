@@ -35,6 +35,8 @@ end
 --   max_heard_by the most detectors that heard one signal
 --   crab         whether the Crab pulsar search has finished
 --   bns_with_grb binary neutron stars detected with a gamma-ray burst monitor in orbit
+--   mass_gap     detections with a component in a mass gap
+--   lock_seconds seconds of lock summed over the force's kilometre detectors
 function R.stats(force)
   storage.tech_stats = storage.tech_stats or {}
   local s = storage.tech_stats[force.index]
@@ -172,6 +174,14 @@ function R.on_detection(force, detection)
   s.max_heard_by = math.max(s.max_heard_by, detection.heard_by or 1)
   if source == "bns" and storage.grb_in_orbit and storage.grb_in_orbit[force.index] then
     s.bns_with_grb = s.bns_with_grb + 1
+  end
+  if detection.mass_gap then
+    s.mass_gap = (s.mass_gap or 0) + 1
+    if s.mass_gap == 1 then
+      local m = detection.masses
+      force.print({"gw.mass-gap-" .. detection.mass_gap, {"gw.source-" .. source},
+        string.format("%.1f", m[1]), string.format("%.1f", m[2])})
+    end
   end
   local techs = force.technologies
   for _, t in ipairs(with_hook.on_detection) do

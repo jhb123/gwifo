@@ -10,7 +10,7 @@ return {
   era = 1,
   strand = "C",
   priority = "keep",
-  status = "partial",
+  status = "done",
   icon = "laser-shooting-speed",  -- TODO(art): an icon of its own
   prerequisites = {"gw-interferometry"},
   count = 40,
@@ -19,7 +19,7 @@ return {
   detector = {laser_watts = 0.5},
   recipes = {"gw-prototype-laser"},
   rewards = {},
-  todo = {
+  done = {
     "Make the argon-ion laser draw heavy power and a flow of cooling water, which the Nd:YAG laser (1.17) removes.",
   },
 }

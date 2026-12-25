@@ -35,6 +35,11 @@ W.SAME_SITE = 0.25
 -- A signal's signal-to-noise ratio at the edge of a detector's range.
 W.THRESHOLD_SNR = 8
 
+-- Advanced Virgo (2.30): in a game of one player, a partner that is always far away,
+-- with Advanced Virgo's binary neutron star range in its third observing run (about 50 Mpc,
+-- Abbott et al., Phys. Rev. X 13, 041039, 2023).
+W.VIRGO_RANGE = 50
+
 function W.separation_credit(distance)
   return W.SAME_SITE + (1 - W.SAME_SITE) * math.min(1, distance / W.FULL_SEPARATION)
 end
@@ -84,10 +89,15 @@ end
 -- How loudly a detector with a given range hears that signal, or nil if it does not.
 -- Loudness goes as range over distance, and the rate as the volume, the cube. Detectors
 -- at the cap on the rate (shared/strain_data.lua) all hear a signal equally loudly.
-function W.snr(signal, range)
-  local rate = Strain.detection_rate(range)
-  if rate <= 0 or signal > rate then return nil end
-  return W.THRESHOLD_SNR * (rate / math.max(signal, 1e-12)) ^ (1 / 3)
+-- threshold: the SNR a detection needs, THRESHOLD_SNR unless matched filtering (2.3) has
+-- lowered it. A lower threshold reaches as much further as THRESHOLD_SNR / threshold, so
+-- more of the signals count, but only for a detector that detects at all.
+function W.snr(signal, range, threshold)
+  threshold = threshold or W.THRESHOLD_SNR
+  if Strain.detection_rate(range) <= 0 then return nil end
+  local rate = Strain.detection_rate(range * W.THRESHOLD_SNR / threshold)
+  if signal > rate then return nil end
+  return threshold * (rate / math.max(signal, 1e-12)) ^ (1 / 3)
 end
 
 -- Several detectors together: their squares add.

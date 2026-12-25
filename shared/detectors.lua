@@ -13,6 +13,8 @@ Pure data, shared by the control stage and the calibration scripts.
   tube_diameter     m
   leak_per_tile     air leaking in, Torr L/s
   permeation_per_tile  water coming through rubber seals, Torr L/s, or nil
+  needs_configuration  whether it locks only with input test masses and a power-recycling
+                    mirror in its vertex chamber
   limits            the best value of a technology parameter that the class's parts can
                     use (shared/techtree.lua limit_params), or nil
   free_stages       isolation stages the bare suspension gives, before any stack
@@ -38,6 +40,7 @@ D.classes = {
     laser = "gw-laser", recorder = "gw-data-recorder",
     metres_per_tile = 20, unit = "km", text = "",
     free_stages = 0, lamps = true,
+    needs_configuration = true,  -- the parts of initial LIGO (2.2), scripts/detector/fittings.lua
     min_arm = 8,
     max_arm = 2000,          -- 40 km: Cosmic Explorer
     default_arm = 24,
