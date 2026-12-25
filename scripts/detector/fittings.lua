@@ -1,0 +1,275 @@
+--[[
+The parts that let a detector use what its force has researched (parts/, shared/parts.lua).
+
+Research sets what a detector could do (shared/techtree.lua detector_params). The hardware
+built into it decides what it does: a finesse needs input test masses in the vertex chamber,
+squeezing needs a squeezer beside it, and so on. Without the part a parameter falls back to
+what the detector had before, and the status panel says which part is missing. A kilometre
+detector needs the whole initial LIGO configuration (2.2) before it can lock at all.
+
+Each rule names the parameter, the value it falls back to, and how to tell whether the part
+is there. Rules that a part satisfies as an alternative to research, such as the
+superattenuator (2.11), lower a parameter instead.
+]]
+
+local Detectors = require("shared.detectors")
+local S = require("scripts.detector.state")
+
+local F = {}
+
+local count_item = S.count_item
+
+F.FREQUENCY_REFERENCE = "gw-frequency-reference"
+F.MODE_CLEANER = "gw-mode-cleaner"
+F.SQUEEZER = "gw-squeezer"
+F.SEISMOMETER = "gw-seismometer"
+F.SUPERATTENUATOR = "gw-superattenuator"
+F.INPUT_TEST_MASS = "gw-input-test-mass"
+F.POWER_RECYCLING_MIRROR = "gw-power-recycling-mirror"
+F.SIGNAL_RECYCLING_MIRROR = "gw-signal-recycling-mirror"
+
+-- Tiles from a laser's edge that its frequency reference may stand, as for the data box.
+F.REFERENCE_REACH = 3
+-- Seismometers that make a full array round one test-mass station, and how far from the
+-- station's edge they may stand (Driggers, Harms & Adhikari 2012 placed a few to a dozen).
+F.SEISMOMETERS_PER_STATION = 4
+F.SEISMOMETER_REACH = 6
+-- The filter cavity: a run of beam tube from the vertex chamber that ends in no station.
+-- 15 tiles is 300 m, as at the LIGO sites in O4; 50 tiles is a kilometre (3.10).
+F.FILTER_CAVITY_TUBES = 15
+F.KM_FILTER_CAVITY_TUBES = 50
+F.SHORT_CAVITY_MAX_SQUEEZE_DB = 10
+-- The ground motion a superattenuator over every test-mass chamber leaves, as 2.12's
+-- active platforms do (Braccini et al. 2005 measured more, but the game asks for parity).
+F.SUPERATTENUATOR_GROUND = 0.01
+
+local function box(entity, margin)
+  local p, h = entity.position, entity.tile_width / 2 + margin
+  return {{p.x - h, p.y - h}, {p.x + h, p.y + h}}
+end
+
+-- Entities of a name whose footprint comes within `margin` tiles of another's.
+local function near(entity, name, margin)
+  return entity.surface.find_entities_filtered{name = name, area = box(entity, margin + 0.4), force = entity.force}
+end
+
+------------------------------------------------------------------------------
+-- The laser, straight or through an input mode cleaner
+------------------------------------------------------------------------------
+
+--[[
+The lasers that shine down an arm: each touches the vertex chamber opposite the arm and in
+line with it, or touches an input mode cleaner that does. Returns a list of {laser, through}
+with through the mode cleaner, or nil. dirs: the arm directions to look along.
+]]
+function F.find_lasers(vertex, class, dirs)
+  local surface = vertex.surface
+  local found = {}
+  local reach = class.reach + 6
+  local area = {{vertex.position.x - reach, vertex.position.y - reach},
+                {vertex.position.x + reach, vertex.position.y + reach}}
+  local lasers = surface.find_entities_filtered{name = class.laser, area = area}
+  local cleaners = surface.find_entities_filtered{name = F.MODE_CLEANER, area = area}
+  local vhalf = class.reach - 0.5
+  for _, d in ipairs(dirs) do
+    for _, l in pairs(lasers) do
+      if Detectors.shines_down(vertex.position, vhalf, l.position, l.tile_width / 2, d) then
+        found[#found + 1] = {laser = l}
+      end
+    end
+    for _, mc in pairs(cleaners) do
+      local mhalf = mc.tile_width / 2
+      if Detectors.shines_down(vertex.position, vhalf, mc.position, mhalf, d) then
+        for _, l in pairs(lasers) do
+          -- The laser touches the mode cleaner's far side, on the arm's axis.
+          local lhalf = l.tile_width / 2
+          local along = (l.position.x - mc.position.x) * d.x + (l.position.y - mc.position.y) * d.y
+          local dx, dy = l.position.x - vertex.position.x, l.position.y - vertex.position.y
+          local across = math.abs(dx * d.y - dy * d.x)
+          if math.abs(along + mhalf + lhalf) < 0.1 and across < lhalf - 0.1 then
+            found[#found + 1] = {laser = l, through = mc}
+          end
+        end
+      end
+    end
+  end
+  return found
+end
+
+------------------------------------------------------------------------------
+-- The argon-ion laser
+------------------------------------------------------------------------------
+
+-- An argon-ion laser turns a fraction of a percent of its input into light (techtree.md,
+-- 1.10): 0.5 W of green light takes tens of kilowatts and a flow of cooling water. The
+-- Nd:YAG ring laser (1.17) is efficient enough to need neither.
+F.ARGON_LASER = "gw-prototype-laser"
+F.ARGON_POWER_KW = 60
+F.NDYAG_POWER_KW = 2
+F.ARGON_WATER_PER_SECOND = 20
+F.NDYAG_TECH = "gw-nd-yag-laser"
+
+local function ndyag(force)
+  local t = force.technologies[F.NDYAG_TECH]
+  return t and t.researched
+end
+
+-- Set a prototype laser's power draw to the laser its force can build.
+function F.set_laser_power(entity)
+  if not (entity.valid and entity.name == F.ARGON_LASER) then return end
+  local kw = ndyag(entity.force) and F.NDYAG_POWER_KW or F.ARGON_POWER_KW
+  entity.power_usage = kw * 1000 / 60
+  entity.electric_buffer_size = kw * 1000
+end
+
+function F.set_all_laser_power(force)
+  for _, surface in pairs(game.surfaces) do
+    for _, e in pairs(surface.find_entities_filtered{name = F.ARGON_LASER, force = force}) do
+      F.set_laser_power(e)
+    end
+  end
+end
+
+-- Draw a second's cooling water for an argon laser from a pipe or tank touching it.
+-- Returns whether it got enough. A Nd:YAG laser needs none.
+function F.cool(laser, dt)
+  if laser.name ~= F.ARGON_LASER or ndyag(laser.force) then return true end
+  local need = F.ARGON_WATER_PER_SECOND * dt
+  local box_ = box(laser, 0.6)
+  for _, e in pairs(laser.surface.find_entities_filtered{area = box_, type = {"pipe", "pipe-to-ground", "storage-tank", "infinity-pipe"}}) do
+    local fluid = e.get_fluid(1)
+    if fluid and fluid.name == "water" then
+      local got = e.remove_fluid_segment_fluid(1, need)
+      if got and got.amount >= need * 0.99 then return true end
+    end
+  end
+  return false
+end
+
+------------------------------------------------------------------------------
+-- The rules
+------------------------------------------------------------------------------
+
+-- The test-mass stations of a detector: the vertex chamber and its end stations.
+local function stations(vertex, arms)
+  local list = {vertex}
+  for _, arm in ipairs(arms) do list[#list + 1] = arm.end_station end
+  return list
+end
+
+-- The longest run of beam tube from the vertex that ends in no station: a filter cavity.
+local function filter_cavity_tubes(vertex, class, arms, scan_arm)
+  local best = 0
+  local used = {}
+  for _, arm in ipairs(arms) do used[arm.dir] = true end
+  for i, d in ipairs(S.DIRS) do
+    if not used[i] then
+      local run = scan_arm(vertex, class, d)
+      if run and not run.end_station then best = math.max(best, run.tubes) end
+    end
+  end
+  return best
+end
+
+-- Whether a station has a superattenuator touching it.
+local function attenuated(station)
+  return #near(station, F.SUPERATTENUATOR, 0.5) > 0
+end
+
+--[[
+Apply the parts to a detector's parameters p, in place. ev gains `notices`, the parts it is
+missing, which do not stop it locking, and problems for what does. ctx: vertex, class, arms,
+lasers (from find_lasers), scan_arm.
+]]
+function F.apply(p, ev, ctx)
+  local vertex, class, arms = ctx.vertex, ctx.class, ctx.arms
+  local notices = {}
+  ev.notices = notices
+  local function missing(key, ...) notices[#notices + 1] = {"gw.notice-" .. key, ...} end
+
+  -- Input test masses: one for each arm makes it a Fabry-Perot cavity (1.13).
+  local itm = count_item(vertex, F.INPUT_TEST_MASS)
+  local prm = count_item(vertex, F.POWER_RECYCLING_MIRROR)
+  if class.needs_configuration then
+    -- Initial LIGO (2.2): a kilometre detector is built as a power-recycled Fabry-Perot
+    -- Michelson, and does not lock without the parts of one.
+    if itm < 2 then table.insert(ev.problems, {"gw.problem-input-test-mass"}) end
+    if prm < 1 then table.insert(ev.problems, {"gw.problem-power-recycling-mirror"}) end
+  end
+  if p.finesse > 0 and itm < 2 then
+    p.finesse = 0
+    missing("input-test-mass")
+  end
+  if p.recycling > 1 and prm < 1 then
+    p.recycling = 1
+    missing("power-recycling-mirror")
+  end
+  -- The signal-recycling mirror sits at the dark port, in the vertex chamber (1.19, 2.25).
+  if (p.signal_recycling > 1 or p.rse) and count_item(vertex, F.SIGNAL_RECYCLING_MIRROR) < 1 then
+    p.signal_recycling, p.rse, p.sr_detuning = 1, false, false
+    missing("signal-recycling-mirror")
+  end
+
+  -- The laser's frequency is held to a reference cavity beside it (1.14), and its light
+  -- passes an input mode cleaner on the way to the vertex (1.15).
+  local referenced, cleaned = false, false
+  for _, l in ipairs(ctx.lasers or {}) do
+    if #near(l.laser, F.FREQUENCY_REFERENCE, F.REFERENCE_REACH) > 0 then referenced = true end
+    if l.through then cleaned = true end
+  end
+  if p.freq < 1 and not referenced then
+    p.freq = 1
+    missing("frequency-reference")
+  end
+  if p.mode_cleaner < 1 and not cleaned then
+    p.mode_cleaner = 1
+    missing("mode-cleaner")
+  end
+
+  -- The squeezer stands beside the vertex chamber (2.26), and a filter cavity rotates its
+  -- squeezing with frequency (2.27); 12 dB needs a kilometre one (3.10).
+  if p.squeeze_db > 0 then
+    if #near(vertex, F.SQUEEZER, 1) == 0 then
+      p.squeeze_db, p.squeeze_fd = 0, false
+      missing("squeezer")
+    else
+      local tubes = filter_cavity_tubes(vertex, class, arms, ctx.scan_arm)
+      ev.filter_cavity = tubes
+      if p.squeeze_fd and tubes < F.FILTER_CAVITY_TUBES then
+        p.squeeze_fd = false
+        missing("filter-cavity", F.FILTER_CAVITY_TUBES)
+      end
+      if p.squeeze_db > F.SHORT_CAVITY_MAX_SQUEEZE_DB and tubes < F.KM_FILTER_CAVITY_TUBES then
+        p.squeeze_db = F.SHORT_CAVITY_MAX_SQUEEZE_DB
+        missing("km-filter-cavity", F.KM_FILTER_CAVITY_TUBES)
+      end
+    end
+  end
+
+  -- Seismometers round each test-mass station measure the ground whose pull they subtract
+  -- (2.33). Each station's share of the subtraction grows with its array.
+  if p.nn < 1 and #arms > 0 then
+    local list = stations(vertex, arms)
+    local coverage = 0
+    for _, st in ipairs(list) do
+      local n = #near(st, F.SEISMOMETER, F.SEISMOMETER_REACH)
+      coverage = coverage + math.min(1, n / F.SEISMOMETERS_PER_STATION)
+    end
+    coverage = coverage / #list
+    if coverage < 1 then missing("seismometers", F.SEISMOMETERS_PER_STATION) end
+    p.nn = 1 - (1 - p.nn) * coverage
+  end
+
+  -- A superattenuator over every test-mass chamber does without power what active
+  -- isolation (2.12) does (2.11).
+  if p.superattenuator and #arms == 2 then
+    local all = true
+    for _, st in ipairs(stations(vertex, arms)) do
+      if not attenuated(st) then all = false end
+    end
+    if all then p.ground = math.min(p.ground, F.SUPERATTENUATOR_GROUND) end
+  end
+  return p
+end
+
+return F

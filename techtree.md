@@ -348,7 +348,7 @@ flowchart LR
 
 - **Strand.** C. **Prerequisites.** `1.10`. **Priority.** Keep.
 - **History.** Weiss proposed holding the interferometer on a fixed fringe with a servo, and reading the signal by modulating the phase of the light with a Pockels cell and demodulating the photodetector current at the modulation frequency. This heterodyne readout, at radio frequencies, was the standard method until the late 2000s.
-- **Game.** Unlocks `gw-photodetector` and the lock condition. Sets `readout = "rf"`, which multiplies the shot noise by sqrt(3/2) until `2.24`. The noise model does not apply the factor yet.
+- **Game.** Unlocks `gw-photodetector` and the lock condition. Sets `readout = "rf"`, which multiplies the shot noise by sqrt(3/2) until `2.24`.
 - **Sources.** Weiss 1972; Niebauer et al. 1991.
 
 ### 1.12 Herriott delay lines
@@ -404,7 +404,7 @@ flowchart LR
 
 - **Strand.** C. **Prerequisites.** `1.16`. **Priority.** Keep.
 - **History.** Meers proposed a mirror at the dark port in 1988. It returns the signal sidebands into the arms, and its position tunes the frequency at which the detector is most sensitive. Strain and Meers demonstrated dual recycling, with both a power-recycling and a signal-recycling mirror, on a bench in 1991, and the Garching 30 m prototype ran a suspended version in 1998.
-- **Game.** Unlocks the signal-recycling mirror and sets `signal_recycling`. A detuning parameter, `sr_detuning`, is proposed.
+- **Game.** Unlocks the signal-recycling mirror and sets `signal_recycling`. The mirror can be detuned, which `1.20` turns into a dial.
 - **Sources.** Meers 1988; Strain & Meers 1991; Heinzel et al. 1998.
 
 ### 1.20 The Mizuno limit
@@ -1375,6 +1375,7 @@ Names that existed before 0.3.0 keep their old spelling, such as `gw-interferome
 
 ### Where the game departs from this document
 
+- Factorio cannot make one prerequisite or another. `1.8` needs `1.12`, and `1.16` needs `1.14`, which needs `1.13`.
 - `2.9a` Titanium sublimation pumps is a game addition beside `2.9`, kept from the tree before 0.3.0 as a pump in strand B.
 - `1.3` The Hughes interferometer and `2.28` The initial LIGO science runs are scripted, like milestones. `1.3` completes with the first unit of basic strain data, and `2.28` waits for a condition that is not written yet.
 - `2.1` unlocks the turbo pumping station as well as the kilometre beam tube, and `2.2` unlocks the kilometre laser and data recorder as well as the chambers. `1.9` unlocks the ion pump.
@@ -1418,7 +1419,6 @@ Some optional technologies merge into neighbours rather than disappearing.
 ## Open questions
 
 - **Schnupp citation.** Schnupp's 1988 talk is cited throughout the literature by the meeting alone. The tree needs the exact proceedings before quoting it in game.
-- **Heterodyne factor.** The value of sqrt(3/2) for sinusoidal modulation comes from the cited papers, but Fricke et al. 2012 does not state it in the parts checked. Check Buonanno, Chen & Mavalvala 2003 before using it in the noise model.
 - **Cosmic Explorer detection count.** Check the horizon study's annual detection figures before writing them into game text.
 - **Coating details.** Check Steinlechner et al. 2016 and Vajente et al. 2021 against the white paper's current coating plan for A+.
 - **Initial LIGO range.** Confirm the S5 BNS range of 15 Mpc against Abbott et al. 2009 before it appears in game.
