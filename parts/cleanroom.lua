@@ -14,7 +14,6 @@ return {
   size = 3,
   status = "working",
   recipe = {ingredients = {{"steel-plate", 10}, {"plastic-bar", 20}, {"electronic-circuit", 5}}, time = 10},
-  placeholder = {icon = "plastic-bar", tint = {0.95, 0.95, 1.0}},
   -- Modelled in art/parts/cleanroom.py: just render-parts cleanroom.
   graphics = "graphics/parts/cleanroom/",
   done = {

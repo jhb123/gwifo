@@ -13,7 +13,6 @@ return {
   stack_size = 1,
   send_to_orbit_mode = "automated",
   recipe = {ingredients = {{"satellite", 1}, {"gw-fused-silica-test-mass", 2}, {"processing-unit", 50}}, time = 30},
-  placeholder = {icon = "satellite", tint = {0.75, 0.85, 1.0}},
   -- Its icon is modelled in art/parts/lisa_pathfinder.py: just render-parts lisa_pathfinder.
   graphics = "graphics/parts/lisa-pathfinder/",
   done = {

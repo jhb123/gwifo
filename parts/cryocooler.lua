@@ -14,7 +14,6 @@ return {
   power = "100kW",
   status = "working",
   recipe = {ingredients = {{"steel-plate", 15}, {"pipe", 10}, {"advanced-circuit", 5}}, time = 10},
-  placeholder = {icon = "heat-boiler", tint = {0.6, 0.95, 1.0}},
   -- Modelled in art/parts/cryocooler.py: just render-parts cryocooler.
   graphics = "graphics/parts/cryocooler/",
   done = {

@@ -236,6 +236,89 @@ def icon_cosmological_strain_data():
 
 
 # ---------------------------------------------------------------------------
+# The kilometre detector's components, which go inside its chambers
+# ---------------------------------------------------------------------------
+
+def icon_seismic_isolation_stack():
+    """Initial LIGO's passive stack: steel plates on springs, three layers of them, under
+    the optics table."""
+    w, d = 2.2, 1.6
+    z = 0.0
+    for k in range(3):
+        box("stack plate", (w - 0.15 * k, d - 0.1 * k, 0.26), (0, 0, z + 0.13), M["steel"], bevel=0.03)
+        z += 0.26
+        if k == 2:
+            break
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                x, y = sx * (w / 2 - 0.35 - 0.07 * k), sy * (d / 2 - 0.3 - 0.05 * k)
+                H.helix("stack spring", 0.13, 0.42, 4.5, 0.035, M["spring"], (x, y, z + 0.21), (0, 0, 0))
+                cyl("spring seat", 0.17, 0.04, (x, y, z + 0.02), M["rubber"], verts=24)
+                cyl("spring seat", 0.17, 0.04, (x, y, z + 0.4), M["rubber"], verts=24)
+        z += 0.42
+    # The optics table on top, with an optic on it so it reads as what the stack holds up.
+    table(w - 0.2, d - 0.1, z + 0.18)
+    mirror((0.2, 0.0, z + 0.62), r=0.3, thick=0.18, axis="y", mount=z + 0.18)
+
+
+def icon_beam_splitter():
+    """A beamsplitter in its mount at 45 degrees, one beam in and two out at right angles."""
+    a = math.radians(45)
+    o = cyl("splitter", 0.75, 0.16, (0, 0, 1.0), M["silica"], rot=(0, math.pi / 2, a), verts=64, bevel=0.01)
+    cyl("splitter coating", 0.69, 0.012, (-0.085 * math.cos(a), -0.085 * math.sin(a), 1.0), M["coating_gold"],
+        rot=(0, math.pi / 2, a), verts=64, bevel=0)
+    ring("splitter cell", 0.8, 0.72, 0.12, (0, 0, 1.0), M["steel_dark"], rot=(0, math.pi / 2, a), verts=64)
+    rod("splitter post", (0, 0, 0.1), (0, 0, 0.25), 0.09, M["steel"])
+    cyl("post foot", 0.4, 0.1, (0, 0, 0.05), M["steel_dark"], verts=32)
+    box("splitter fork", (0.16, 0.16, 0.2), (0, 0, 0.27), M["steel_dark"], bevel=0.02)
+    # In from the west; through to the east and reflected to the north.
+    beam([(-1.3, 0, 1.0), (0, 0, 1.0)], 0.08)
+    beam([(0, 0, 1.0), (1.2, 0, 1.0)], 0.065)
+    beam([(0, 0, 1.0), (0, 1.2, 1.0)], 0.065)
+    return o
+
+
+def icon_test_mass():
+    """An initial LIGO test mass: a fused silica cylinder slung in a single loop of wire,
+    with the magnets that steer it glued to its back."""
+    r, t = 0.9, 0.9
+    cyl("test mass", r, t, (0, 0, 1.2), M["silica"], rot=AXIS_Y, verts=64, bevel=0.02)
+    cyl("coating", r * 0.92, 0.012, (0, -t / 2 - 0.006, 1.2), M["coating"], rot=AXIS_Y, verts=64, bevel=0)
+    # The wire sling: down one side, under the mass, and up the other, to the clamp above.
+    pts = []
+    for i in range(33):
+        ang = math.pi * i / 32
+        pts.append((-(r + 0.03) * math.cos(ang), 0.0, 1.2 - (r + 0.03) * math.sin(ang)))
+    line("sling", [(-0.3, 0.0, 2.7)] + pts + [(0.3, 0.0, 2.7)], 0.03, M["steel"])
+    box("wire clamp", (0.9, 0.3, 0.2), (0, 0, 2.75), M["steel_dark"], bevel=0.03)
+    # Magnets on the back face, which coils on the cage beside it push.
+    for ang in (45, 135, 225, 315):
+        a = math.radians(ang)
+        cyl("magnet", 0.09, 0.14, (0.62 * math.cos(a), t / 2 + 0.06, 1.2 + 0.62 * math.sin(a)), M["magnet"],
+            rot=AXIS_Y, verts=16)
+    # A side magnet, which the side coil uses.
+    cyl("side magnet", 0.09, 0.14, (r + 0.06, 0, 1.2), M["magnet"], rot=AXIS_X, verts=16)
+
+
+def icon_photodetector():
+    """A photodetector: a diode in an anodised housing behind a lens tube, the beam going
+    in at the front and the signal out on a cable."""
+    box("detector body", (1.0, 1.0, 1.0), (0, 0.2, 0.75), M["blue_paint"], bevel=0.06)
+    box("detector lid", (1.04, 1.04, 0.08), (0, 0.2, 1.25), M["steel_dark"], bevel=0.02)
+    cyl("lens tube", 0.26, 0.7, (0, -0.6, 0.75), M["steel_dark"], rot=AXIS_Y, verts=48)
+    ring("lens tube ring", 0.3, 0.2, 0.08, (0, -0.94, 0.75), M["steel"], rot=AXIS_Y, verts=48)
+    cyl("lens", 0.2, 0.02, (0, -0.95, 0.75), M["silica"], rot=AXIS_Y, verts=48, bevel=0)
+    beam([(0, -2.2, 0.75), (0, -0.95, 0.75)], 0.06)
+    # The diode's signal out of the side through a connector.
+    cyl("connector", 0.11, 0.25, (0.62, 0.2, 0.9), M["gold"], rot=AXIS_X, verts=24)
+    line("signal cable", [(0.75, 0.2, 0.9), (1.1, 0.2, 0.85), (1.2, -0.3, 0.3), (1.0, -0.8, 0.08)], 0.06,
+         M["cable"], smooth=True)
+    cyl("power lamp", 0.07, 0.03, (-0.3, -0.31, 1.0), M["lamp"], rot=AXIS_Y, verts=16, bevel=0)
+    rod("detector post", (0, 0.2, 0.0), (0, 0.2, 0.25), 0.12, M["steel"])
+    cyl("post foot", 0.4, 0.06, (0, 0.2, 0.03), M["steel_dark"], verts=32)
+
+
+# ---------------------------------------------------------------------------
 
 ICONS = {
     # name: (builder, kind, view): kind is "technology" or "item"; view the camera's
@@ -252,6 +335,11 @@ ICONS = {
     "gw-basic-strain-data": (icon_basic_strain_data, "item", (0.45, -1, 0.9)),
     "gw-intermediate-strain-data": (icon_intermediate_strain_data, "item", (0.3, -1, 1.0)),
     "gw-cosmological-strain-data": (icon_cosmological_strain_data, "item", (0.45, -1, 0.9)),
+    "gw-seismic-isolation-stack": (icon_seismic_isolation_stack, "item", (0.55, -1, 0.7)),
+    "gw-beam-splitter": (icon_beam_splitter, "item", (0.45, -1, 0.75)),
+    # Seen from behind, where the magnets are.
+    "gw-test-mass": (icon_test_mass, "item", (0.75, 1, 0.5)),
+    "gw-photodetector": (icon_photodetector, "item", (0.7, -1, 0.6)),
     # The mod's tab in the crafting menu and Factoriopedia.
     "gwifo": (icon_weber_bar, "group", (0.55, -1, 0.75)),
 }

@@ -38,6 +38,8 @@ local Tuning = require("scripts.gui.tuning")
 local TubeRules = require("scripts.tube_rules")
 local StatusPanel = require("scripts.gui.status_panel")
 local VacuumPanel = require("scripts.gui.vacuum_panel")
+local Observatory = require("scripts.gui.observatory")
+local LaserBay = require("scripts.detector.laser_bay")
 local Bars = require("scripts.weber_bars")
 
 require("scripts.commands")
@@ -59,6 +61,7 @@ local function on_built(event)
   Bars.register(e)
   PartsRuntime.on_built(e)
   Fittings.set_laser_power(e)
+  LaserBay.on_built(e)
 end
 
 local build_filter = {}
@@ -77,12 +80,18 @@ end
 for _, f in ipairs(build_filter) do built_filter[#built_filter + 1] = f end
 for _, f in ipairs(PartsRuntime.filter) do built_filter[#built_filter + 1] = f end
 built_filter[#built_filter + 1] = {filter = "name", name = Fittings.ARGON_LASER}
+-- Lasers, for their bays (scripts/detector/laser_bay.lua).
+for _, name in ipairs(LaserBay.LASERS) do
+  built_filter[#built_filter + 1] = {filter = "name", name = name}
+  build_filter[#build_filter + 1] = {filter = "name", name = name}
+end
 
 local function on_removed(event)
   local e = event.entity
   if e and e.valid and e.unit_number then
     Env.unregister(e.unit_number)
     if storage.pumps then storage.pumps[e.unit_number] = nil end
+    LaserBay.on_removed(e, event.buffer)
   end
 end
 
@@ -167,6 +176,8 @@ script.on_configuration_changed(function()
   Bars.scan_all()
   -- 0.x: the argon-ion laser draws its power by research (scripts/detector/fittings.lua).
   for _, force in pairs(game.forces) do Fittings.set_all_laser_power(force) end
+  -- Lasers built before they had a bay for the squeezer get one.
+  LaserBay.scan_all()
 end)
 
 script.on_nth_tick(S.UPDATE_TICKS, function()
@@ -199,12 +210,28 @@ script.on_event("gw-open-vacuum-panel", function(event)
   if not player or player.cursor_stack and player.cursor_stack.valid_for_read or player.cursor_ghost then return end
   local e = player.selected
   if VacuumPanel.is_target(e) and player.can_reach_entity(e) then VacuumPanel.open(player, e) end
+  -- A laser opens its bay, which holds the squeezer (scripts/detector/laser_bay.lua).
+  if LaserBay.is_laser(e) and player.can_reach_entity(e) then LaserBay.open(player, e) end
 end)
 
 script.on_event(defines.events.on_gui_click, function(event)
   if event.element.valid and event.element.name == VacuumPanel.PANEL .. "_close" then
     VacuumPanel.close(game.get_player(event.player_index))
+    return
   end
+  Observatory.on_click(event)
+end)
+
+script.on_event(defines.events.on_gui_checked_state_changed, function(event)
+  Observatory.on_checked(event)
+end)
+
+-- The observatory's statistics window, from the shortcut bar or its key (prototypes/inputs.lua).
+script.on_event(defines.events.on_lua_shortcut, function(event)
+  if event.prototype_name == Observatory.SHORTCUT then Observatory.toggle(game.get_player(event.player_index)) end
+end)
+script.on_event("gw-toggle-observatory", function(event)
+  Observatory.toggle(game.get_player(event.player_index))
 end)
 
 script.on_event(defines.events.on_gui_value_changed, function(event)
@@ -214,6 +241,10 @@ end)
 script.on_event(defines.events.on_gui_closed, function(event)
   if event.element and event.element.valid and event.element.name == VacuumPanel.PANEL then
     VacuumPanel.close(game.get_player(event.player_index))
+    return
+  end
+  if event.element and event.element.valid and event.element.name == Observatory.WINDOW then
+    Observatory.close(game.get_player(event.player_index))
     return
   end
   Cryo.on_gui_closed(event)

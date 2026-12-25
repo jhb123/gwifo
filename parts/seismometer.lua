@@ -1,5 +1,6 @@
 --[[
-gw-seismometer: unlocked by 2.33 Newtonian noise subtraction (tech/era2/newtonian_noise_subtraction.lua).
+gw-seismometer, shown in the game as the geophone: unlocked by 2.33 Newtonian noise subtraction
+(tech/era2/newtonian_noise_subtraction.lua). The name stays gw-seismometer, which saves use.
 A sensor that measures the ground's motion, so that its changing gravity can be subtracted from the data.
 Fields and hooks: parts/README.md. Name and description: locale/en/parts.cfg.
 ]]
@@ -10,7 +11,6 @@ return {
   size = 1,
   status = "working",
   recipe = {ingredients = {{"steel-plate", 2}, {"electronic-circuit", 5}}, time = 2},
-  placeholder = {icon = "small-lamp", tint = {0.5, 1.0, 0.6}},
   -- Modelled in art/parts/seismometer.py: just render-parts seismometer.
   graphics = "graphics/parts/seismometer/",
   done = {

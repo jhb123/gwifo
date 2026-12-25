@@ -214,6 +214,25 @@ for stem in sorted(f[len("part-"):-len(".json")] for f in os.listdir(render_dir)
     write_lua(os.path.join("part_sprites", stem + ".lua"), entry)
     print("Wrote part", stem)
 
+# A beam tube part's own tubes (the tubes view of art/parts/_kit.py), such as the long-run beam
+# tube: its 16 variants go to graphics/parts/<name>/tube/ and their sizes to
+# MOD_ROOT/prototypes/part_sprites/<name>.lua, under "tubes".
+for stem in sorted(f[len("tubes-part-"):-len(".json")] for f in os.listdir(render_dir)
+                   if f.startswith("tubes-part-") and f.endswith(".json")):
+    info, main, shadow, _ = load("tubes-part-" + stem)
+    folder = "graphics/parts/" + stem.replace("_", "-") + "/tube/"
+    tubes = {}
+    for name, cell in info["cells"].items():
+        base = folder + name.replace("_", "-")
+        m = cut(info, main, cell["frame"], cell["offset"], os.path.join(mod_root, base + ".png"))
+        s_ = cut(info, shadow, cell["frame"], cell["offset"], os.path.join(mod_root, base + "-shadow.png"))
+        m["filename"] = base + ".png"
+        s_["filename"] = base + "-shadow.png"
+        tubes[name] = {"main": m, "shadow": s_}
+    os.makedirs(os.path.join(mod_root, "prototypes", "part_sprites"), exist_ok=True)
+    write_lua(os.path.join("part_sprites", stem + ".lua"), {"tubes": tubes})
+    print("Wrote", len(tubes), "tubes of part", stem)
+
 # The parts that are never placed, such as a test mass, have only an icon: icon-part-<name>.png
 # with no part-<name>.json.
 for stem in sorted(f[len("icon-part-"):-len(".png")] for f in os.listdir(render_dir)

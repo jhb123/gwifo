@@ -376,7 +376,7 @@ flowchart LR
 
 - **Strand.** C. **Prerequisites.** `1.11`. **Priority.** Keep.
 - **History.** Rudiger and colleagues at Garching passed the beam through a short cavity before the interferometer, which transmits only the fundamental mode and strips beam jitter. Every kilometre detector has an input mode cleaner.
-- **Game.** Unlocks `gw-mode-cleaner`, a chamber between the laser and the vertex that lowers the laser noise terms.
+- **Game.** Unlocks `gw-mode-cleaner`, which goes in the vertex chamber and lowers the laser noise terms.
 - **Sources.** Rudiger et al. 1981.
 
 ### 1.16 Power recycling
@@ -763,7 +763,7 @@ flowchart LR
 
 - **Strand.** C. **Prerequisites.** `2.2`, `1.15`. **Priority.** Keep.
 - **History.** Enhanced LIGO in 2009 replaced heterodyne readout with DC readout. The arms are held slightly off the dark fringe, so that a little carrier light reaches the output as a local oscillator. A cavity at the output, the output mode cleaner, removes the radio-frequency sidebands and the light in higher-order modes. GEO600 made the same change.
-- **Game.** Sets `readout = "dc"`, which removes the sqrt(3/2) shot-noise penalty of `1.11`, and raises `readout_eff`.
+- **Game.** Unlocks `gw-output-mode-cleaner` and `gw-ingaas-photodetector`, which go in the vertex chamber. Sets `readout = "dc"`, which removes the sqrt(3/2) shot-noise penalty of `1.11`, and raises `readout_eff`. Without the output mode cleaner the detector reads out heterodyne, keeping at most 60% of the light, and a `readout_eff` above 0.9 needs the InGaAs photodetector.
 - **Sources.** Fricke et al. 2012; Hild et al. 2009; Buonanno, Chen & Mavalvala 2003.
 
 ### 2.25 Resonant sideband extraction
@@ -777,14 +777,14 @@ flowchart LR
 
 - **Strand.** C. **Prerequisites.** `1.21`, `2.24`. **Priority.** Keep.
 - **History.** McKenzie and colleagues made squeezed light in the audio band in 2004, and Vahlbruch and colleagues stabilised it in 2006. GEO600 injected it from 2010 and reduced shot noise by up to 3.5 dB. LIGO Hanford tested it in 2011, and from O3 in 2019 both LIGO detectors and Virgo ran with it.
-- **Game.** Unlocks `gw-squeezer` and sets `squeeze_db`. Squeezing that does not depend on frequency raises radiation-pressure noise below 50 Hz, which `2.27` fixes.
+- **Game.** Unlocks `gw-squeezer`, which goes in the laser's bay, and sets `squeeze_db`. The light the readout loses, 1 minus `readout_eff`, is replaced by vacuum, which undoes part of the squeezing. Squeezing that does not depend on frequency raises radiation-pressure noise below 50 Hz, which `2.27` fixes.
 - **Sources.** McKenzie et al. 2004; Vahlbruch et al. 2006; LSC 2011; Aasi et al. 2013; Tse et al. 2019; Acernese et al. 2019.
 
 ### 2.27 Frequency-dependent squeezing
 
 - **Strand.** C. **Prerequisites.** `2.26`, `2.1`. **Priority.** Keep.
 - **History.** Kimble and colleagues proposed in 2001 that a long cavity could rotate the squeezing with frequency, reducing shot noise at high frequencies and radiation-pressure noise at low ones. Bench tests followed in 2016 and 2020, and for O4 in 2023 each LIGO site added a 300 m filter cavity. It reduced the noise near 1 kHz by up to 5.8 dB and raised the range by 15 to 18%.
-- **Game.** Sets `squeeze_fd`. The filter cavity is a second, shorter beam tube of 15 tiles. It is the last topology of era 2.
+- **Game.** Unlocks `gw-filter-cavity`, which goes in the vertex chamber, and sets `squeeze_fd`. It lets no more than 10 dB of squeezing through. It is the last topology of era 2.
 - **Sources.** Kimble et al. 2001; Oelker et al. 2016; McCuller et al. 2020; Zhao et al. 2020; Ganapathy et al. 2023.
 
 ### 2.28 The initial LIGO science runs
@@ -854,7 +854,7 @@ flowchart LR
 
 - **Strand.** C. **Prerequisites.** `2.27`, `M2.10`. **Priority.** Keep.
 - **History.** Vahlbruch and colleagues measured 15 dB of squeezing on a bench in 2016, but optical loss inside a detector cuts what reaches the output. The A# design asks for 10 dB measured at the output, which means lower losses in the squeezer, the filter cavity, and the readout.
-- **Game.** Raises `squeeze_db` to 10.
+- **Game.** Raises `squeeze_db` to 10 and `readout_eff` to 0.98, the lower loss that lets the squeezing reach the output.
 - **Sources.** Vahlbruch et al. 2016; LSC 2024.
 
 ### 2.38 Megawatt arms
@@ -1030,7 +1030,7 @@ flowchart LR
 
 - **Strand.** C. **Prerequisites.** `2.27`, `3.5`. **Priority.** Keep.
 - **History.** The lower the frequency at which the squeezing must rotate, the longer the filter cavity. Cosmic Explorer's design calls for a filter cavity kilometres long.
-- **Game.** Raises `squeeze_db` to 12 and needs a second long beam tube.
+- **Game.** Unlocks `gw-km-filter-cavity`, which goes in the vertex chamber, and raises `squeeze_db` to 12. More than 10 dB needs it in place of the 300 m filter cavity.
 - **Sources.** Evans et al. 2021.
 
 ### 3.11 The speedmeter

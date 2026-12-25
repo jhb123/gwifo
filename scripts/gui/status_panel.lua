@@ -112,35 +112,72 @@ local function pump_status(pm)
   return "waiting"
 end
 
--- The vacuum: per arm, the mean pressure of each gas along the beam and the pumps;
--- the test-mass chambers; and the pressure profile along the whole envelope.
+-- The width of the text column beside the plot, in GUI pixels.
+local INFO_WIDTH = 360
+-- Room the frame's title bar, padding and the game's margins take, in GUI pixels.
+local CHROME = 110
+local LINE_HEIGHT = 20
+
 local function build_panel(player, outer, v)
-  -- The body is redrawn each second; the dials below it stay, so that a slider being
-  -- dragged is not rebuilt under the mouse.
-  local frame = outer.gw_body or outer.add{type = "flow", name = "gw_body", direction = "vertical"}
-  frame.clear()
+  -- Two columns: the plot with its legend, and the text beside it. The body of each is
+  -- redrawn each second; the dials under the text stay, so that a slider being dragged is
+  -- not rebuilt under the mouse.
+  local row = outer.gw_row or outer.add{type = "flow", name = "gw_row", direction = "horizontal"}
+  row.style.horizontal_spacing = 12
+  local left = row.gw_body or row.add{type = "flow", name = "gw_body", direction = "vertical"}
+  local side = row.gw_side or row.add{type = "flow", name = "gw_side", direction = "vertical"}
+  local info = side.gw_info or side.add{type = "scroll-pane", name = "gw_info", direction = "vertical",
+                                        horizontal_scroll_policy = "never"}
+  left.clear()
+  info.clear()
   local ev = v.last
   if not ev then
-    frame.add{type = "label", caption = {"gw.status-waiting"}}
+    left.add{type = "label", caption = {"gw.status-waiting"}}
     return
   end
+  local width = INFO_WIDTH
   local function line(parent, caption, font, color)
     local l = parent.add{type = "label", caption = caption}
     l.style.single_line = false
-    l.style.maximal_width = Plot.CAMERA_WIDTH
+    l.style.maximal_width = width
     if font then l.style.font = font end
     if color then l.style.font_color = color end
     return l
   end
 
-  if v.name then line(frame, v.name, "heading-2") end
-  if #ev.problems == 0 then
-    line(frame, {"gw.status-locked"}, "default-bold")
-  else
-    line(frame, {"gw.status-unlocked"}, "default-bold")
-    for _, pr in pairs(ev.problems) do
-      line(frame, {"", "[color=1,0.4,0.3]- [/color]", pr})
+  -- Fit the panel to the screen's height: the plot shrinks to leave room for the lines
+  -- above and below it, and the text scrolls.
+  local height = Plot.screen(player)[2] - CHROME
+  local dials = 0
+  for _ in pairs(Tuning.available(ev)) do dials = dials + 1 end
+  info.style.maximal_height = height - (dials > 0 and 40 + 30 * dials or 0)
+  info.style.width = INFO_WIDTH + 16
+
+  local legend_lines = math.ceil(#N.TERMS / 3) + 3
+  local cam_w, cam_h, zoom = Plot.camera_size(height - (2 + legend_lines) * LINE_HEIGHT)
+  width = cam_w
+  if v.name then line(left, v.name, "heading-2") end
+  line(left, {#ev.problems == 0 and "gw.status-locked" or "gw.status-unlocked"}, "default-bold")
+  if ev.curve then
+    local surface_index, position = Plot.camera_target(v.unit)
+    local cam = left.add{type = "camera", surface_index = surface_index, position = position, zoom = zoom}
+    cam.style.width = cam_w
+    cam.style.height = cam_h
+    local legend = left.add{type = "table", column_count = 3}
+    width = math.floor(cam_w / 3)
+    for _, k in ipairs(N.TERMS) do
+      if not (ev.hidden and ev.hidden[k]) then line(legend, {"gw.term-" .. k}, nil, N.COLORS[k]) end
     end
+    width = cam_w
+    line(left, {"gw.term-total"}, nil, N.COLORS.total)
+    if not (ev.hidden and ev.hidden.sql) then line(left, {"gw.term-sql"}, nil, N.COLORS.sql) end
+    if ev.hidden then line(left, {"gw.hidden-terms"}) end
+  end
+
+  width = INFO_WIDTH
+  local frame = info
+  for _, pr in pairs(ev.problems) do
+    line(frame, {"", "[color=1,0.4,0.3]- [/color]", pr})
   end
   if ev.notices and #ev.notices > 0 then
     line(frame, {"gw.notice-title"}, "default-bold", {1, 0.75, 0.3})
@@ -150,24 +187,7 @@ local function build_panel(player, outer, v)
   end
 
   if ev.curve then
-    local surface_index, position = Plot.camera_target(v.unit)
-    -- The camera's size is in GUI pixels, which the display scale enlarges, but its
-    -- zoom is in screen pixels. Scale the zoom too, or a high-DPI screen shows twice
-    -- the area and the plot shrinks into the middle.
-    local cam = frame.add{type = "camera", surface_index = surface_index, position = position,
-                          zoom = Plot.CAMERA_ZOOM * player.display_scale}
-    cam.style.width = Plot.CAMERA_WIDTH
-    cam.style.height = Plot.CAMERA_HEIGHT
-
-    local legend = frame.add{type = "table", column_count = 3}
-    for _, k in ipairs(N.TERMS) do
-      if not (ev.hidden and ev.hidden[k]) then line(legend, {"gw.term-" .. k}, nil, N.COLORS[k]) end
-    end
-    line(frame, {"gw.term-total"}, nil, N.COLORS.total)
-    if not (ev.hidden and ev.hidden.sql) then line(frame, {"gw.term-sql"}, nil, N.COLORS.sql) end
-    if ev.hidden then line(frame, {"gw.hidden-terms"}) end
-
-    frame.add{type = "line"}
+    if #ev.problems > 0 or (ev.notices and #ev.notices > 0) then frame.add{type = "line"} end
     line(frame, {"gw.range-line", fmt_range(ev.range)}, "default-bold")
     line(frame, {"gw.limit-line", {ev.hidden and ev.hidden[ev.limit] and "gw.term-hidden" or "gw.term-" .. ev.limit}, string.format("%.0f", ev.limit_freq)})
     if #ev.problems == 0 then
@@ -205,7 +225,7 @@ local function build_panel(player, outer, v)
   local index = v.entity.force.index
   line(frame, {"gw.total-line", storage.detections_by_force[index] or 0,
                storage.coincidences_by_force and storage.coincidences_by_force[index] or 0, v.detections or 0})
-  Tuning.sync(outer, v, ev)
+  Tuning.sync(side, v, ev)
 end
 
 local function open_panel(player, entity)

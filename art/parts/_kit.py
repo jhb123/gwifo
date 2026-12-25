@@ -7,8 +7,11 @@ view that --view asks for:
   sprite   the part on its footprint, as weber_bar.py does: OUT-main.png, OUT-shadow.png,
            OUT-glow.png if anything glows, and OUT.json, for make_sprites.py.
   icon     a 3/4 view for the item icon, OUT.png.
+  tubes    for a beam tube, its 16 variants as ham_chamber.py's sprite-tubes view draws them,
+           in the part's own style: OUT-main.png, OUT-shadow.png and OUT.json.
 A part that is never placed in the world, such as a test mass, sets ICON_ONLY = True at the
-top of its file, and just render-parts renders only its icon.
+top of its file, and just render-parts renders only its icon. A beam tube sets
+TUBE_SPRITES = True, and just render-parts renders its tubes and its icon.
 
 Units are metres, z up, floor at z = 0; one tile is H.TILE_X across and H.TILE_Y deep.
 The materials and shapes come from art/icons/kit.py.
@@ -66,19 +69,45 @@ def check_footprint(objs, tiles, top=0.2, reach=None):
         sys.exit(f"beyond {side} tiles to the side or {nb} north or south: " + "; ".join(sorted(set(bad))))
 
 
-def run(build, tiles=1, icon_build=None, reach=None):
+def fit_icon(objs, fill=0.95):
+    """Widen the icon camera if anything spills out of its frame, as a tall part does,
+    and centre the part on screen. A part that fits keeps the camera's own framing."""
+    bpy.context.view_layer.update()
+    cam = H.scene.camera
+    inv = cam.matrix_world.inverted()
+    pts = [inv @ (o.matrix_world @ Vector(c)) for o in objs if o.type in ("MESH", "CURVE") for c in o.bound_box]
+    w = max(p.x for p in pts) - min(p.x for p in pts)
+    h = max(p.y for p in pts) - min(p.y for p in pts)
+    if max(w, h) / fill <= cam.data.ortho_scale:
+        return
+    cam.data.ortho_scale = max(w, h) / fill
+    cam.data.shift_x = (max(p.x for p in pts) + min(p.x for p in pts)) / 2 / cam.data.ortho_scale
+    cam.data.shift_y = (max(p.y for p in pts) + min(p.y for p in pts)) / 2 / cam.data.ortho_scale
+
+
+def run(build, tiles=1, icon_build=None, reach=None, tube_style=None):
     """Render the view that --view asks for. build makes the part on its footprint;
-    icon_build, if given, makes the icon's scene instead."""
+    icon_build, if given, makes the icon's scene instead. tube_style, for a beam tube, changes
+    ham_chamber.py's materials and shapes before its tubes are drawn."""
     view = H.opts["view"]
-    if view not in ("sprite", "icon"):
-        sys.exit(f"unknown view {view}; choose sprite or icon")
+    if view not in ("sprite", "icon", "tubes"):
+        sys.exit(f"unknown view {view}; choose sprite, icon or tubes")
     out = H.opts["out"]
+    if view == "tubes":
+        if tube_style is None:
+            sys.exit("this part has no tube_style, so it has no tubes view")
+        H.VIEW = "sprite-tubes"
+        H.build_floor()
+        tube_style()
+        H.build_sprites()
+        return
     H.build_floor()
     if view == "icon":
         objs = H.new_objects(icon_build or build)
         bpy.context.view_layer.update()
         H.setup_render()
         H.icon_camera(objs)
+        fit_icon(objs)
         H.scene.render.filepath = out + ".png"
         bpy.ops.render.render(write_still=True)
         return

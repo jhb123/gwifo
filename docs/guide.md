@@ -51,7 +51,7 @@ The infinite power source is a cheat item from the base game, so use it only to 
 `/gw-gallery` lays out every part that has its own art beside you, on powered ground, to show how the art looks in the game.
 It shows the prototype's parts, the chambers, the two lasers, beam tubes with their lamps, and each pump chamber facing each way.
 `/gw-gallery night` holds the time at midnight to show the glows, `/gw-gallery day` lets time run again, and `/gw-gallery clear` removes the gallery.
-`/gw-gallery parts` lays out the parts that later technologies unlock, most of them placeholders, and `/gw-gallery gw-squeezer` shows one part alone.
+`/gw-gallery parts` lays out the parts that later technologies unlock, and `/gw-gallery gw-cryostat` shows one part alone.
 `/gw-next` researches the next technology or milestone in order and prints what it does and what it still has to do, and `/gw-event` makes the detections that milestones wait for ([tech/README.md](../tech/README.md) lists both).
 Without the commands, start with "General relativity", which needs only red science, and research your way to the Weber bar.
 The Weber bar writes basic strain data slowly, and the first unit researches "Interferometric detection", which opens [the prototype](#the-prototype) era.
@@ -140,14 +140,14 @@ These numbers are game choices.
 The interferometer is a Michelson interferometer in vacuum, with its mirrors on seismic suspensions, as in Fig. 1 of Weiss's paper.
 The script checks the layout once a second.
 
-- **Vertex chamber.** Holds the beam splitter. Put a beam splitter, a photodetector, and up to 4 seismic isolation stacks inside.
+- **Vertex chamber.** Holds the beam splitter. Put a beam splitter, a photodetector, and up to 4 seismic isolation stacks inside. Later upgrades go in here too: the input and output mode cleaners, the high quantum efficiency InGaAs photodetector, and the filter cavities. The status panel names any that research has made useful and the chamber lacks.
 - **Arms.** Two straight lines of at least 8 beam tubes. Each line starts at the middle of one side of the vertex chamber, and the two arms must be perpendicular. Beam tubes cannot be built into corners or T-junctions. They run about 3 m up on supports, so you can walk under them, but not drive under them or through a pump chamber. Each tile stands for 20 m of arm.
 - **End stations.** One at the far end of each arm, centred on the tube. Put a test mass and seismic isolation stacks inside.
 
   ![The end station at the far end of the east arm, with the beam reaching it](images/end-station.jpg)
 
 - **Pump chambers.** Build them into the arm, in line with the tubes: each is 2 tiles along the beam and 3 across, and must be turned so the tube runs through its middle. Each pumps the tube on both sides, and the pressure rises with distance from it. Start with turbo pumping stations, the only pump that starts from air, then research ion pumps, cryopumps, titanium sublimation pumps and getter pumps, and upgrade the chambers in place. Click a pump chamber or a beam tube to see the vacuum there: the pressure of each gas against the arm's mean, the pump's speed, saturation and power, the nearest pumps either side, and where it sits on the pressure profile. See [docs/vacuum.md](vacuum.md).
-- **Laser.** Touching the vertex chamber in the middle of the side opposite an arm, powered, so that it shines through the beam splitter and straight down that arm.
+- **Laser.** Touching the vertex chamber in the middle of the side opposite an arm, powered, so that it shines through the beam splitter and straight down that arm. Click it to open its bay, where the squeezed-light source goes once you research squeezed-light injection.
 - **Data recorder.** Within 3 tiles of the vertex chamber. Strain data arrives here.
 
 The interferometer locks when every part is present, each arm's mean pressure along its tube is below 1e-6 Torr, and so is each test-mass chamber's.
@@ -159,6 +159,14 @@ If you break a tube, that arm vents to atmosphere and has to pump down again. Sw
 The status panel plots strain noise against frequency from 5 Hz to 5 kHz, with one line for each noise source and a white line for the total.
 The thermal and radiation-pressure lines appear once you research "Thermal noise theory" and "Quantum noise of an interferometer"; until then they count only in the total.
 The game draws the plot with its rendering API on a hidden surface and shows it in the panel through a camera element, because Factorio's GUI has no chart widget.
+The detector's problems, notices, and tuning dials sit in a column beside the plot.
+
+## Observatory statistics
+
+The observatory window, which the chirp button on the shortcut bar and ALT+G open, graphs your observatory over time, as the production statistics do for items.
+Its tabs show the strain data written, the detections made by each source, and each detector's range.
+Its buttons pick a span from 1 minute to 250 hours.
+Clear the tick beside a line in the list to hide it.
 
 ![Noise curve of a 4.4 km detector with every technology researched](images/noise-plot.png)
 

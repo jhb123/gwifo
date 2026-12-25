@@ -1,10 +1,5 @@
--- Items. Placeholder art, tinted base-game icons, except where own_icon is used.
+-- Items, each with an icon rendered in Blender (art/).
 
-local function icon(path, tint)
-  return {{icon = "__base__/graphics/icons/" .. path, icon_size = 64, tint = tint}}
-end
-
--- Rendered in Blender (art/ham-chamber).
 local function own_icon(name)
   return {{icon = "__gwifo__/graphics/icons/" .. name .. ".png", icon_size = 64}}
 end
@@ -51,33 +46,33 @@ data:extend({
   },
   {
     type = "item", name = "gw-data-recorder",
-    icons = icon("steel-chest.png", {0.8, 0.6, 1.0}),
+    icons = {{icon = "__gwifo__/graphics/parts/data-recorder/icon.png", icon_size = 64}},
     subgroup = "gw-interferometer", order = "f[data-recorder]",
     place_result = "gw-data-recorder", stack_size = 10
   },
 
-  -- Components that go inside the chambers
+  -- Components that go inside the chambers, their icons modelled in art/icons/icons.py
   {
     type = "item", name = "gw-seismic-isolation-stack",
-    icons = icon("iron-gear-wheel.png", {0.7, 0.8, 1.0}),
+    icons = own_icon("seismic-isolation-stack"),
     subgroup = "gw-interferometer", order = "g[seismic-isolation-stack]",
     stack_size = 10
   },
   {
     type = "item", name = "gw-beam-splitter",
-    icons = icon("electronic-circuit.png", {0.6, 1.0, 1.0}),
+    icons = own_icon("beam-splitter"),
     subgroup = "gw-interferometer", order = "h[beam-splitter]",
     stack_size = 10
   },
   {
     type = "item", name = "gw-test-mass",
-    icons = icon("steel-plate.png", {1.0, 1.0, 0.8}),
+    icons = own_icon("test-mass"),
     subgroup = "gw-interferometer", order = "i[test-mass]",
     stack_size = 10
   },
   {
     type = "item", name = "gw-photodetector",
-    icons = icon("advanced-circuit.png", {1.0, 0.7, 0.4}),
+    icons = own_icon("photodetector"),
     subgroup = "gw-interferometer", order = "j[photodetector]",
     stack_size = 10
   },
@@ -108,20 +103,14 @@ do
 end
 
 -- Pump chambers, one per type (scripts/vacuum.lua), with icons rendered in Blender
--- (just render-pumps), or tinted placeholders until they are.
+-- (just render-pumps).
 do
-  local rendered = next(require("prototypes.pump_sprite_data")) ~= nil
-  local tints = {
-    ["gw-pump-turbo"] = {0.45, 0.6, 1.0}, ["gw-pump-ion"] = {0.95, 0.5, 0.25},
-    ["gw-pump-cryo"] = {0.6, 0.95, 1.0}, ["gw-pump-tsp"] = {0.75, 0.75, 0.8},
-    ["gw-pump-neg"] = {0.55, 1.0, 0.55},
-  }
   local order = {"gw-pump-turbo", "gw-pump-ion", "gw-pump-cryo", "gw-pump-tsp", "gw-pump-neg"}
   local items = {}
   for i, name in ipairs(order) do
     items[i] = {
       type = "item", name = name,
-      icons = rendered and own_icon(name:gsub("^gw%-", "")) or icon("accumulator.png", tints[name]),
+      icons = own_icon((name:gsub("^gw%-", ""))),
       subgroup = "gw-interferometer", order = "b[pump-" .. i .. "]",
       place_result = name, stack_size = 20,
     }

@@ -98,8 +98,7 @@ local function evaluate(v)
   end
 
   -- Laser: it must touch the chamber opposite an arm, because it shines through the beam
-  -- splitter and straight on down that arm, or touch an input mode cleaner that does (1.15).
-  -- With no arm yet, any side will do. An argon-ion laser also needs cooling water (1.10).
+  -- splitter and straight on down that arm. With no arm yet, any side will do. An argon-ion laser also needs cooling water (1.10).
   local beside = class.reach + 2.5
   local near = {
     {vertex.position.x - beside, vertex.position.y - beside},
@@ -129,7 +128,7 @@ local function evaluate(v)
   if count_item(vertex, "gw-beam-splitter") < 1 then
     table.insert(ev.problems, {"gw.problem-beam-splitter"})
   end
-  if count_item(vertex, "gw-photodetector") < 1 then
+  if Fittings.count_any(vertex, Fittings.PHOTODETECTORS) < 1 then
     table.insert(ev.problems, {"gw.problem-photodetector"})
   end
   for _, arm in pairs(arms) do

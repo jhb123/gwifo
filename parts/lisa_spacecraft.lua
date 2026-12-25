@@ -14,7 +14,6 @@ return {
   stack_size = 3,
   send_to_orbit_mode = "automated",
   recipe = {ingredients = {{"satellite", 1}, {"gw-fused-silica-test-mass", 2}, {"gw-laser", 2}, {"processing-unit", 100}}, time = 60},
-  placeholder = {icon = "satellite", tint = {1.0, 0.85, 0.6}},
   -- Its icon is modelled in art/parts/lisa_spacecraft.py: just render-parts lisa_spacecraft.
   graphics = "graphics/parts/lisa-spacecraft/",
   done = {

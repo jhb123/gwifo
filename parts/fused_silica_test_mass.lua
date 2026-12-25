@@ -11,7 +11,6 @@ return {
   kind = "component",  -- building, machine, component or item (parts/README.md)
   status = "working",
   recipe = {ingredients = {{"stone-brick", 10}, {"steel-plate", 2}}, time = 4},
-  placeholder = {icon = "steel-plate", tint = {0.85, 0.95, 1.0}},
   -- Its icon is modelled in art/parts/fused_silica_test_mass.py: just render-parts fused_silica_test_mass.
   graphics = "graphics/parts/fused-silica-test-mass/",
   done = {

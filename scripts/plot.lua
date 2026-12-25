@@ -19,6 +19,21 @@ P.CAMERA_WIDTH, P.CAMERA_HEIGHT = 600, 386
 P.CAMERA_ZOOM = math.min(P.CAMERA_WIDTH / ((LEFT + W + RIGHT) * 32),
                          P.CAMERA_HEIGHT / ((TOP + H + BOTTOM) * 32))
 
+-- The camera's size and zoom for a player, as large as CAMERA_WIDTH by CAMERA_HEIGHT and no
+-- taller than height GUI pixels. Sizes are in GUI pixels, which the display scale enlarges,
+-- and the game scales a camera's zoom with them, so the zoom is the same at any display
+-- scale. A camera zooms in no further than 3, and this never asks for more than CAMERA_ZOOM.
+function P.camera_size(height)
+  local k = math.max(0.5, math.min(1, height / P.CAMERA_HEIGHT))
+  return math.floor(P.CAMERA_WIDTH * k), math.floor(P.CAMERA_HEIGHT * k), P.CAMERA_ZOOM * k
+end
+
+-- How much of the screen, in GUI pixels, a player has: {width, height}.
+function P.screen(player)
+  local s = player.display_scale
+  return {player.display_resolution.width / s, player.display_resolution.height / s}
+end
+
 local LOG_FMIN = math.log(N.F_MIN, 10)
 local LOG_SPAN = math.log(N.F_MAX, 10) - LOG_FMIN
 local DECADES = 5           -- vertical span of the plot
@@ -52,6 +67,12 @@ local function slot_origin(unit)
   end
   return {x = slot * SLOT_SPACING, y = 0}
 end
+
+-- The hidden surface and a region of it, for other plots (scripts/gui/observatory.lua).
+-- A key is a vertex's unit number, or any other number that is not one.
+P.surface = surface
+P.slot_origin = slot_origin
+P.SLOT_SPACING = SLOT_SPACING
 
 -- Where the camera for a vertex should look, and on which surface.
 function P.camera_target(unit)

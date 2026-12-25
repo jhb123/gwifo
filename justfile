@@ -348,6 +348,7 @@ render-icons *names:
     done <<< "$list"
     for pid in "${pids[@]}"; do wait "$pid"; done
     python3 -I "{{root}}/art/icons/finish_icons.py" "$out" "{{root}}"
+    python3 -I "{{root}}/art/icons/shortcut_icon.py" "{{root}}"
     "{{just_executable()}}" check-icons
 
 # Check every icon against the tech tree's red, yellow, tan and green slots, and draw them all on each in .build/icon-check.png
@@ -369,10 +370,13 @@ render-parts *names:
     for n in $names; do
         model="{{root}}/art/parts/$n.py"
         [ -f "$model" ] || { echo "no model art/parts/$n.py"; exit 1; }
-        # A part that is never placed in the world has only an icon.
+        # A texture, such as the tunnel's floor, is drawn in plain Python, not Blender.
+        if grep -q '^TEXTURE = True' "$model"; then python3 -I "$model" "{{root}}"; continue; fi
+        # A part that is never placed in the world has only an icon; a beam tube has its tubes.
         views="sprite icon"; grep -q '^ICON_ONLY = True' "$model" && views="icon"
+        grep -q '^TUBE_SPRITES = True' "$model" && views="tubes icon"
         for view in $views; do
-            stem="part-$n"; [ "$view" = icon ] && stem="icon-part-$n"
+            stem="part-$n"; [ "$view" = icon ] && stem="icon-part-$n"; [ "$view" = tubes ] && stem="tubes-part-$n"
             echo "rendering $stem"
             "{{blender}}" -b -P "$model" -- --view "$view" --out "$out/$stem" --samples 48 > "$out/$stem.log" 2>&1 \
                 || { tail -20 "$out/$stem.log"; exit 1; }

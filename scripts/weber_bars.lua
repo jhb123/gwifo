@@ -19,6 +19,7 @@ earns:
 ]]
 
 local Env = require("scripts.environment")
+local Stats = require("scripts.stats")
 local W = require("shared.network")
 
 local B = {}
@@ -107,6 +108,7 @@ local function add_data(bar, amount)
   local whole = math.floor(bar.credit)
   if whole < 1 then return end
   local inserted = bar.entity.get_output_inventory().insert{name = B.DATA, count = whole}
+  Stats.add(bar.entity.force.index, "strain", B.DATA, inserted)
   bar.credit = bar.credit - whole
   if inserted > 0 then
     bar.entity.force.get_item_production_statistics(bar.entity.surface).on_flow(B.DATA, inserted)

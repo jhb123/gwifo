@@ -7,6 +7,7 @@ local T = require("shared.techtree")
 local Factory = require("scripts.demo_factory")
 local Envelope = require("scripts.detector.envelope")
 local Fittings = require("scripts.detector.fittings")
+local LaserBay = require("scripts.detector.laser_bay")
 local S = require("scripts.detector.state")
 local DT, DIRS, DIR_NAMES = S.DT, S.DIRS, S.DIR_NAMES
 local class_of, gps, gps_of, gps_pos = S.class_of, S.gps, S.gps, S.gps_pos
@@ -15,10 +16,6 @@ local KM, BENCH, register_vertex = S.KM, S.BENCH, S.register_vertex
 local DEMO_AGE_HOURS = Envelope.DEMO_AGE_HOURS
 
 local M = {}
-
--- The tubes of a demo's filter cavity (scripts/detector/fittings.lua): long enough for the
--- kilometre filter cavity of 3.10.
-local FILTER_CAVITY = Fittings.KM_FILTER_CAVITY_TUBES
 
 -- Place n of a 1x1 entity round a station, ring by ring out to `gap` tiles from its edge,
 -- wherever there is room, corners first.
@@ -63,13 +60,87 @@ local function place_touching(surface, force, station, name, size)
 end
 M.place_touching = place_touching
 
+-- Cooling water for a machine, as a player would bring it: a small pond dug beside it, an
+-- offshore pump on its shore, and pipe from the pump to a tile touching the machine.
+-- Returns the pump, or nil if there is no room within reach tiles.
+local function water_supply(surface, force, machine, reach)
+  local c = machine.position
+  local half = machine.tile_width / 2
+  local mx0, my0 = math.floor(c.x - half), math.floor(c.y - machine.tile_height / 2)
+  local mx1, my1 = mx0 + machine.tile_width - 1, my0 + machine.tile_height - 1
+  local function touching(x, y)
+    return x >= mx0 - 1 and x <= mx1 + 1 and y >= my0 - 1 and y <= my1 + 1
+      and not (x >= mx0 and x <= mx1 and y >= my0 and y <= my1)
+  end
+  local function free(x0, y0, x1, y1)
+    for _, e in pairs(surface.find_entities_filtered{area = {{x0, y0}, {x1 + 1, y1 + 1}}}) do
+      if e.type ~= "character" then return false end
+    end
+    return true
+  end
+  -- The pipe's way from the pump's outlet to the machine, over tiles a pipe can take.
+  local function route(ox, oy)
+    local key = function(x, y) return x .. "," .. y end
+    local prev, queue, head = {[key(ox, oy)] = false}, {{ox, oy}}, 1
+    while head <= #queue and head < 400 do
+      local x, y = queue[head][1], queue[head][2]
+      head = head + 1
+      if touching(x, y) then
+        local path, k = {}, key(x, y)
+        while k do
+          local cx, cy = k:match("(-?%d+),(-?%d+)")
+          table.insert(path, 1, {tonumber(cx), tonumber(cy)})
+          k = prev[k]
+        end
+        return path
+      end
+      for _, d in ipairs({{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) do
+        local nx, ny = x + d[1], y + d[2]
+        if prev[key(nx, ny)] == nil and math.abs(nx - c.x) <= reach + 2 and math.abs(ny - c.y) <= reach + 2
+            and surface.can_place_entity{name = "pipe", position = {nx + 0.5, ny + 0.5}, force = force} then
+          prev[key(nx, ny)] = key(x, y)
+          queue[#queue + 1] = {nx, ny}
+        end
+      end
+    end
+  end
+  for r = 2, reach do
+    for dx = -r, r do
+      for dy = -r, r do
+        if math.max(math.abs(dx), math.abs(dy)) == r then
+          -- The pump faces north: its pond is the 3x3 behind it, and its outlet the tile south.
+          local px, py = math.floor(c.x) + dx, math.floor(c.y) + dy
+          if free(px - 1, py - 3, px + 1, py + 1) and not touching(px, py - 1) then
+            local water = {}
+            for x = px - 1, px + 1 do
+              for y = py - 3, py - 1 do water[#water + 1] = {name = "water", position = {x, y}} end
+            end
+            local path = (touching(px, py + 1) and {{px, py + 1}}) or route(px, py + 1)
+            if path then
+              surface.set_tiles(water)
+              local pump = surface.create_entity{name = "offshore-pump", position = {px + 0.5, py + 0.5},
+                                                 direction = defines.direction.north, force = force, raise_built = true}
+              if pump then
+                for _, t in ipairs(path) do
+                  surface.create_entity{name = "pipe", position = {t[1] + 0.5, t[2] + 0.5}, force = force, raise_built = true}
+                end
+                return pump
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+end
+M.water_supply = water_supply
+
 -- A KAGRA-type station: a cryostat, a Type-A tower, and a cryocooler with its cooling water.
 local function kagra_station(surface, force, station)
   place_touching(surface, force, station, "gw-cryostat", 3)
   place_touching(surface, force, station, "gw-type-a-tower", 3)
   local cooler = place_touching(surface, force, station, "gw-cryocooler", 2)
-  local water = cooler and place_touching(surface, force, cooler, "infinity-pipe", 1)
-  if water then water.set_infinity_pipe_filter{name = "water", percentage = 1, mode = "at-least"} end
+  local water = cooler and water_supply(surface, force, cooler, 8)
   return cooler and water
 end
 
@@ -94,7 +165,6 @@ local function build_demo(surface, origin, force, arm_tubes, opts)
     {{cx - 8, cy - 7}, {cx + 8, cy + 8}},
     {{cx + 2, cy - 3}, {cx + span + 3, cy + 4}},
     {{cx - 3, cy + 2}, {cx + 4, cy + span + 3}},
-    {{cx - 3, cy - FILTER_CAVITY - 4}, {cx + 4, cy - 2}},   -- the filter cavity, north
   }
   if flip then
     -- Tile ranges turn round the vertex's tile too.
@@ -165,15 +235,12 @@ local function build_demo(surface, origin, force, arm_tubes, opts)
   local east = make(KM.end_station, O.x + arm_tubes + 2 * REACH - 1, O.y)
   local south = make(KM.end_station, O.x, O.y + arm_tubes + 2 * REACH - 1)
 
-  -- West of the vertex chamber, firing down the east arm through an input mode cleaner,
-  -- with its frequency reference beside it.
-  make(Fittings.MODE_CLEANER, cx - REACH, cy)
-  make(KM.laser, cx - REACH - 2, cy)
-  make(Fittings.FREQUENCY_REFERENCE, cx - REACH - 2.5, cy - 1.5)
-  -- The squeezer against the chamber's north-west corner, and the filter cavity running
-  -- north from its free side.
-  make(Fittings.SQUEEZER, cx - 2, cy - 3)
-  for i = 1, FILTER_CAVITY do make(KM.tube, O.x, O.y - (REACH - 1 + i)) end
+  -- West of the vertex chamber, firing down the east arm, with its frequency reference
+  -- beside it and the squeezer in its bay (scripts/detector/laser_bay.lua).
+  local laser = make(KM.laser, cx - REACH, cy)
+  make(Fittings.FREQUENCY_REFERENCE, cx - REACH - 2.5, cy + 0.5)
+  local bay = LaserBay.bay(laser)
+  if bay then bay.insert{name = Fittings.SQUEEZER, count = 1} end
   -- South-west of the vertex: the chamber's gantry would hide it to the north.
   make(KM.recorder, O.x - REACH, O.y + REACH)
 
@@ -207,10 +274,13 @@ local function build_demo(surface, origin, force, arm_tubes, opts)
   -- Fill the chambers, with enough isolation stacks for every research level.
   vertex.insert{name = "gw-seismic-isolation-stack", count = 4}
   vertex.insert{name = "gw-beam-splitter", count = 1}
-  vertex.insert{name = "gw-photodetector", count = 1}
+  vertex.insert{name = Fittings.INGAAS_PHOTODETECTOR, count = 1}
   vertex.insert{name = Fittings.INPUT_TEST_MASS, count = 2}
   vertex.insert{name = Fittings.POWER_RECYCLING_MIRROR, count = 1}
   vertex.insert{name = Fittings.SIGNAL_RECYCLING_MIRROR, count = 1}
+  vertex.insert{name = Fittings.MODE_CLEANER, count = 1}
+  vertex.insert{name = Fittings.OUTPUT_MODE_CLEANER, count = 1}
+  vertex.insert{name = Fittings.KM_FILTER_CAVITY, count = 1}
   for _, es in pairs({east, south}) do
     es.insert{name = "gw-seismic-isolation-stack", count = 4}
     es.insert{name = kagra and Fittings.SAPPHIRE_TEST_MASS or Fittings.FUSED_SILICA_TEST_MASS, count = 1}
@@ -238,8 +308,7 @@ end
 
 -- Demo builder for the prototype: a turbo pump at each chamber, the laser touching
 -- the west side of the main chamber, in line with the east arm, the main chamber's pump
--- to the north, the laser's cooling water in the corner between them, and the data box
--- beside that. from_air: let it pump down from air, as a
+-- to the north, the data box beside it, and the laser's cooling water from a pond. from_air: let it pump down from air, as a
 -- player's own does, instead of starting under vacuum.
 
 local function build_prototype_demo(surface, origin, force, arm_tubes, from_air)
@@ -279,14 +348,13 @@ local function build_prototype_demo(surface, origin, force, arm_tubes, from_air)
   make(turbo, x0, y0 - 1)
   make(turbo, x0 + n + 2, y0)
   make(turbo, x0, y0 + n + 2)
-  -- The argon-ion laser touches the main chamber, with cooling water above it and its
-  -- frequency reference nearby. A bench this small leaves no room for a mode cleaner.
-  make(BENCH.laser, x0 - 1, y0)
-  local water = make("infinity-pipe", x0 - 1, y0 - 1)
-  if water then water.set_infinity_pipe_filter{name = "water", percentage = 1, mode = "at-least"} end
+  -- The argon-ion laser touches the main chamber, with its frequency reference nearby.
+  local laser = make(BENCH.laser, x0 - 1, y0)
   make(Fittings.FREQUENCY_REFERENCE, x0 - 3, y0 - 1)
   make(BENCH.recorder, x0 - 2, y0 - 1)
   make("electric-energy-interface", cx - 4, cy + 4)
+  -- Its cooling water, from a pond with an offshore pump.
+  water_supply(surface, force, laser, 5)
   local function connect(a, b)
     a.get_wire_connector(defines.wire_connector_id.pole_copper, true)
       .connect_to(b.get_wire_connector(defines.wire_connector_id.pole_copper, true), false)
@@ -306,6 +374,8 @@ local function build_prototype_demo(surface, origin, force, arm_tubes, from_air)
   vertex.insert{name = Fittings.INPUT_TEST_MASS, count = 2}
   vertex.insert{name = Fittings.POWER_RECYCLING_MIRROR, count = 1}
   vertex.insert{name = Fittings.SIGNAL_RECYCLING_MIRROR, count = 1}
+  vertex.insert{name = Fittings.MODE_CLEANER, count = 1}
+  vertex.insert{name = Fittings.OUTPUT_MODE_CLEANER, count = 1}
   for _, e in pairs(ends) do
     e.insert{name = "gw-seismic-isolation-stack", count = 2}
     e.insert{name = Fittings.FUSED_SILICA_TEST_MASS, count = 1}
@@ -342,10 +412,11 @@ local function kit_contents(arm_tubes)
     {KM.tube, 2 * arm_tubes + 4}, {"gw-pump-turbo", pumps},
     {KM.laser, 1}, {KM.recorder, 1},
     {"gw-seismic-isolation-stack", 12}, {"gw-beam-splitter", 1},
-    {Fittings.FUSED_SILICA_TEST_MASS, 2}, {"gw-photodetector", 1},
+    {Fittings.FUSED_SILICA_TEST_MASS, 2}, {Fittings.INGAAS_PHOTODETECTOR, 1},
     {Fittings.INPUT_TEST_MASS, 2}, {Fittings.POWER_RECYCLING_MIRROR, 1}, {Fittings.SIGNAL_RECYCLING_MIRROR, 1},
-    {Fittings.MODE_CLEANER, 1}, {Fittings.FREQUENCY_REFERENCE, 1}, {Fittings.SQUEEZER, 1},
-    {Fittings.SEISMOMETER, 3 * Fittings.SEISMOMETERS_PER_STATION}, {KM.tube, FILTER_CAVITY},
+    {Fittings.MODE_CLEANER, 1}, {Fittings.OUTPUT_MODE_CLEANER, 1}, {Fittings.FREQUENCY_REFERENCE, 1},
+    {Fittings.SQUEEZER, 1}, {Fittings.KM_FILTER_CAVITY, 1},
+    {Fittings.SEISMOMETER, 3 * Fittings.SEISMOMETERS_PER_STATION},
     {"electric-energy-interface", 1},
     {"substation", 2 * math.ceil((arm_tubes + 3) / 14) + 2},
     {"medium-electric-pole", 20},

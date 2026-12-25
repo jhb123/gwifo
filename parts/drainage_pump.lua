@@ -14,7 +14,6 @@ return {
   power = "30kW",
   status = "working",
   recipe = {ingredients = {{"pipe", 5}, {"electric-engine-unit", 1}, {"steel-plate", 2}}, time = 4},
-  placeholder = {icon = "pump", tint = {0.6, 0.75, 0.9}},
   -- Modelled in art/parts/drainage_pump.py: just render-parts drainage_pump.
   graphics = "graphics/parts/drainage-pump/",
   done = {

@@ -20,5 +20,6 @@ return {
   rewards = {{type = "laboratory-speed", modifier = 0.1}},
   done = {
     "Make the squeezer (parts/squeezer.lua) beside the vertex what sets `squeeze_db`, instead of the research alone.",
+    "Put the squeezer in the laser, whose light pumps it, in place of beside the vertex chamber.",
   },
 }

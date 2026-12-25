@@ -186,10 +186,12 @@ local function build_vacuum_panel(player, content, entity)
     Plot.draw_profile(v.unit, prof)
     Plot.draw_profile_mark(v.unit, player, info.profile_x)
     local surface_index, position = Plot.profile_camera_target(v.unit)
-    local cam = content.add{type = "camera", surface_index = surface_index, position = position,
-                            zoom = Plot.CAMERA_ZOOM * player.display_scale}
-    cam.style.width = Plot.CAMERA_WIDTH
-    cam.style.height = Plot.CAMERA_HEIGHT
+    -- The profile shrinks to leave room on the screen for the panel's title and the lines
+    -- above it (scripts/plot.lua, camera_size).
+    local cam_w, cam_h, zoom = Plot.camera_size(Plot.screen(player)[2] - 110 - 20 * #content.children)
+    local cam = content.add{type = "camera", surface_index = surface_index, position = position, zoom = zoom}
+    cam.style.width = cam_w
+    cam.style.height = cam_h
     local legend = content.add{type = "table", column_count = 5}
     for _, k in ipairs({"h2", "h2o", "n2", "total"}) do line(legend, {"gw.gas-" .. k}, nil, Plot.GAS_COLOURS[k]) end
     line(legend, {"gw.vp-mark"}, nil, Plot.MARK_COLOUR)
