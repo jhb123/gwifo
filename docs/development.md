@@ -88,7 +88,7 @@ With the Steam copy, Steam quits the first window and relaunches the game, and t
 - `scripts/ground.lua`, `scripts/sources.lua`: the ground transfer function and every noise source's spectrum. Plain Lua, like the noise model.
 - `scripts/environment.lua`: tracks the factory's noise sources and sums them at each detector.
 - `scripts/weber_bars.lua`: the Weber bars of the prologue. It stops a bar while machines nearby shake the ground, adds the data a distant partner earns, and slows the bars once era 1 opens.
-- `scripts/prologue_start.lua`: builds the prologue scenario's starter factory. It places pumps, boilers, engines and inserters by trying each position and direction and keeping the one that connects.
+- `scripts/prologue_start.lua`: builds the prologue scenario's starter factory, a small base that makes automation science from ore: a steam plant on a lake, drills feeding furnaces, belts to a gear and a science assembler, and a belt past four labs. Everything has a fixed place; only the directions of pumps, boilers, engines and inserters are searched for, keeping the one that connects.
 - `scenarios/prologue/`: the prologue scenario. Its `control.lua` calls `build_prologue_start`, gives the player a kit, and with `--test-arg check` checks the factory.
 - `scripts/demo_factory.lua`: builds the demo factory for `/gw-demo-factory`, drives its train, and starts and stops it for `/gw-factory`.
 - `data-final-fixes.lua`: measures each machine's animation cycle and gives explosions a script trigger and a yield.
