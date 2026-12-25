@@ -63,10 +63,12 @@ F.SHORT_CAVITY_MAX_SQUEEZE_DB = 10
 -- quantum efficiency InGaAs one (99 %, Vahlbruch et al. 2016 measured 15 dB with such
 -- photodiodes).
 F.STANDARD_QE = 0.9
--- DC readout works without an output mode cleaner, but then the higher-order modes of an
--- imperfect contrast and the RF sidebands reach the photodetector with the local oscillator:
--- light that adds shot noise and carries no signal, and that squeezing does not touch (Fricke
--- et al. 2012). Junk light half as strong as the local oscillator makes DC readout no better
+-- DC readout works without an output mode cleaner, but then junk light reaches the
+-- photodetector with the local oscillator: higher-order modes, from the two arms' beams not
+-- matching (mirror figure errors, thermal lensing) and from light that the mirrors' rough or
+-- flawed surfaces scatter into them, and the RF sidebands. It adds shot noise, carries no
+-- signal, and is not squeezed (Fricke et al. 2012). It is not `scatter`, the stray light that
+-- baffles catch and that re-enters the beam as noise of its own. Junk light half as strong as the local oscillator makes DC readout no better
 -- than heterodyne.
 -- TODO(balance): a share chosen for the game; Fricke et al. 2012 give the power at the dark
 -- port before and after Enhanced LIGO's output mode cleaner, from which it could be set.

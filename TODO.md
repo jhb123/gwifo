@@ -589,7 +589,7 @@ To finish a task, move its line from the `todo` list to the `done` list of the f
   - ✅ Require one at the dark port for `signal_recycling` and `rse` to apply.
 - ✅ **Output mode cleaner** `gw-output-mode-cleaner` (working) [`parts/output_mode_cleaner.lua`](parts/output_mode_cleaner.lua)
   - ✅ Can be crafted
-  - ✅ Without one in the vertex chamber, junk light (higher-order modes and RF sidebands) reaches a DC or homodyne photodetector and adds shot noise that squeezing does not lower.
+  - ✅ Without one in the vertex chamber, junk light (higher-order modes from mismatched arms and from scattering off the mirrors, and RF sidebands) reaches a DC or homodyne photodetector and adds shot noise that squeezing does not lower.
 - ✅ **High quantum efficiency InGaAs photodetector** `gw-ingaas-photodetector` (working) [`parts/ingaas_photodetector.lua`](parts/ingaas_photodetector.lua)
   - ✅ Can be crafted
   - ✅ Do the photodetector's job, and lift the cap on `readout_eff` above the standard photodetector's 0.9.
@@ -652,7 +652,7 @@ To finish a task, move its line from the `todo` list to the `done` list of the f
 
 ## In the code
 
-- ❌ **balance** a share chosen for the game; Fricke et al. 2012 give the power at the dark [`scripts/detector/fittings.lua:71`](scripts/detector/fittings.lua#L71)
+- ❌ **balance** a share chosen for the game; Fricke et al. 2012 give the power at the dark [`scripts/detector/fittings.lua:73`](scripts/detector/fittings.lua#L73)
 - ❌ **balance** calibrate it (techtree.md, open questions). [`shared/strain_data.lua:24`](shared/strain_data.lua#L24)
 
 ## Art
