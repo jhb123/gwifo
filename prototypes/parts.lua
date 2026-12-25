@@ -124,6 +124,18 @@ local function machine(part)
   }
 end
 
+-- A beam tube that joins the detector's own (`tube_of`): the same pipe, with its own name,
+-- in the same connection category, so that the two mix in one arm.
+local function beam_tube(part)
+  local e = table.deepcopy(data.raw.pipe[part.tube_of])
+  e.name = part.name
+  e.icons = icons_of(part)
+  e.localised_description = description(part, "entity")
+  e.minable = {mining_time = 0.2, result = part.name}
+  if not part.graphics then restyle(e.pictures, part.placeholder.tint) end
+  return e
+end
+
 local out = {}
 for i, part in ipairs(Parts.list) do
   local placed = Parts.is_placed(part)
@@ -131,7 +143,7 @@ for i, part in ipairs(Parts.list) do
     type = "item", name = part.name, icons = icons_of(part),
     localised_description = description(part, "item"),
     subgroup = "gw-parts", order = string.format("%02d", i),
-    place_result = placed and part.name or nil, stack_size = part.stack_size or 10,
+    place_result = placed and part.name or nil, stack_size = part.stack_size or (part.kind == "tube" and 100 or 10),
     send_to_orbit_mode = part.send_to_orbit_mode,
   }
   local ingredients = {}
@@ -140,9 +152,11 @@ for i, part in ipairs(Parts.list) do
   end
   out[#out + 1] = {
     type = "recipe", name = part.name, enabled = false, energy_required = part.recipe.time,
-    ingredients = ingredients, results = {{type = "item", name = part.name, amount = 1}},
+    ingredients = ingredients, results = {{type = "item", name = part.name, amount = part.recipe.count or 1}},
   }
-  if part.kind == "machine" then
+  if part.kind == "tube" then
+    out[#out + 1] = beam_tube(part)
+  elseif part.kind == "machine" then
     for _, p in ipairs(machine(part)) do out[#out + 1] = p end
   elseif part.kind == "building" then
     out[#out + 1] = placeholder_building(part)

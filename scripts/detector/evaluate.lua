@@ -125,7 +125,7 @@ local function evaluate(v)
   for _, arm in pairs(arms) do
     local es = arm.end_station
     stages = math.min(stages, class.free_stages + count_item(es, "gw-seismic-isolation-stack"))
-    if count_item(es, "gw-test-mass") < 1 then
+    if Fittings.count_any(es, Fittings.TEST_MASSES) < 1 then
       table.insert(ev.problems, {"gw.problem-test-mass", DIR_NAMES[arm.dir]})
     end
   end

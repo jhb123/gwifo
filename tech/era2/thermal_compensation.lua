@@ -12,7 +12,7 @@ return {
   priority = "keep",
   status = "done",
   icon = "nuclear-power",  -- TODO(art): an icon of its own
-  prerequisites = {"gw-heavy-fused-silica", "gw-prestabilised-laser"},
+  prerequisites = {"gw-heavy-fused-silica", "gw-prestabilised-laser-2"},
   count = 250,
   packs = 3,
   data = "intermediate",

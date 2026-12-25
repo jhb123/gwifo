@@ -48,6 +48,7 @@ To add a technology, write its file, add its line to `index.lua`, and add its na
 | `levels` | A technology in levels. Each entry is a table of fields that override the file's own, and must give its own `name`. The levels share the file's name and description |
 | `factoriopedia` | `true` to give the technology its own Factoriopedia text, from the `[gw-factoriopedia]` section of `locale/en/tech-<era>.cfg` |
 | `tip` | `true` to add a Tips and Tricks entry, unlocked when the technology is researched, that shows its Factoriopedia text (`prototypes/tips.lua`). Needs `factoriopedia` |
+| `tip_image` | A picture for the Tips and Tricks entry, such as `"graphics/tips/chirp.png"`, drawn by a script in `art/tips/` |
 | `todo` | What is still to do, one line each. `TODO.md` shows each line with ❌, and `just status` and `/gw-next` print them |
 | `done` | Tasks that are finished, moved here from `todo`. `TODO.md` shows each line with ✅ |
 

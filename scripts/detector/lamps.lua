@@ -49,7 +49,8 @@ local function update_lamps(v, ev)
     for _, arm in pairs(ev.arms) do
       for k = 0, arm.tubes - 1 do
         if k == 0 or k == arm.tubes - 1 or k % LAMP_SPACING == math.floor(LAMP_SPACING / 2) then
-          local tube = vertex.surface.find_entity(class.tube, arm_tile_position(vertex, class, arm.dir, k + 1))
+          local tube = vertex.surface.find_entities_filtered{
+            position = arm_tile_position(vertex, class, arm.dir, k + 1), name = class.tubes, limit = 1}[1]
           if tube then
             table.insert(objects, {
               lamp = rendering.draw_sprite{
