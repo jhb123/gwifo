@@ -10,14 +10,17 @@ return {
   era = "K",
   strand = "Spine",
   priority = "optional",
-  status = "todo",
+  status = "done",
   icon = "radar",  -- TODO(art): an icon of its own
   prerequisites = {"gw-fabry-perot-cavities", "gw-power-recycling", "gw-observatory-proposals", "chemical-science-pack"},
   count = 150,
   packs = 3,
   data = "basic",
+  -- The kilometre detector's parts, before initial LIGO: arms longer than TAMA_ARM need the
+  -- kilometre beam tube (2.1), scripts/detector/underground.lua.
+  recipes = {"gw-vertex-chamber", "gw-end-station", "gw-laser", "gw-data-recorder", "gw-beam-tube", "gw-pump-turbo"},
   rewards = {{type = "laboratory-speed", modifier = 0.05}},
-  todo = {
-    "Unlock a 15-tile detector that runs at room temperature and writes tier 1 strain data.",
+  done = {
+    "Unlock a 15-tile detector that runs at room temperature and writes tier 1 strain data: the kilometre detector's parts, whose arms may be 15 tiles long until the kilometre beam tube (2.1).",
   },
 }

@@ -1220,8 +1220,8 @@ flowchart LR
 
 - **Strand.** Spine. **Prerequisites.** `K.12`. **Priority.** Cut first.
 - **History.** The Noto Peninsula earthquake of 1 January 2024 damaged 9 of KAGRA's 20 mirror suspensions. Every mirror was cold, so each cryostat had to be warmed before its chamber could be opened, and repairs took until October 2024.
-- **Game.** Flavour, or a rare scripted event that knocks KAGRA-type detectors out of lock and damages their suspensions.
-- **Sources.** To be identified (see [Open questions](#open-questions)).
+- **Game.** A rare scripted event, about once in three hours of play, knocks KAGRA-type detectors out of lock and damages their Type-A towers, which must be repaired before they lock again. Researching `K.15` halves the damage and the time to relock.
+- **Sources.** ICRR 2024, a KAGRA news item of 15 January 2024 that reports the vibration isolation systems "severely affected" and the spring observing run delayed. The number of suspensions damaged and the date of the repairs above still need a source (see [Open questions](#open-questions)).
 
 ### K.16 KAGRA upgrades
 
@@ -1379,14 +1379,20 @@ Names that existed before 0.3.0 keep their old spelling, such as `gw-interferome
 - `2.9a` Titanium sublimation pumps is a game addition beside `2.9`, kept from the tree before 0.3.0 as a pump in strand B.
 - `1.3` The Hughes interferometer and `2.28` The initial LIGO science runs are scripted, like milestones. `1.3` completes with the first unit of basic strain data, and `2.28` after 1000 seconds of lock by the force's kilometre detectors, each second standing for an hour of a science run.
 - `2.1` unlocks the turbo pumping station as well as the kilometre beam tube, and `2.2` unlocks the kilometre laser and data recorder as well as the chambers. `1.9` unlocks the ion pump.
-- `2.23` is one technology at 125 W rather than three levels.
+- `2.23` is three levels in one file, and its first level keeps the name `gw-prestabilised-laser` that saves know. `2.19` needs the second level, and `2.29` and `2.39` the third.
+- `K.1` TAMA300 unlocks the kilometre detector's own parts. Its arms may be 15 tiles until `2.1` is researched.
+- `K.5` CLIO lets a prototype detector run at 20 K, rather than adding a detector of its own.
+- `K.6` makes no new chambers. A KAGRA-type detector is a kilometre detector whose stations stand on tunnel, each with a cryostat and a Type-A tower against it, and its own research applies to it as to a class of its own.
+- The cryostat of `K.10` stands against the test-mass chamber rather than replacing it, and holds its cold payload. Below 100 K a test mass needs one.
+- `2.40` and `2.43` unlock the cryocooler, and `2.43` the cryostat, so that the LIGO line can run cold without the KAGRA track. `2.40` also unlocks a silicon test mass.
+- `3.2` unlocks the tunnel and the drainage pump, which it shares with `K.2`.
 - `2.25` sets `rse`, the noise model's switch for signal recycling tuned for resonant sideband extraction, rather than `signal_recycling`.
 - `3.11` The speedmeter also needs the base game's utility science pack technology, because it costs utility science.
 - `M2.2` completes when a detector with `pulsar` from `2.2` finishes its search of the Crab pulsar, which takes a fixed integrated sensitivity rather than 1000 hours of lock.
 - `M2.4` needs one signal heard by three detectors, and `M2.6` needs two binary neutron star detections.
 - `M2.8` completes with the first detection that has a component in a mass gap. Detections draw their masses in the game, and a few per cent fall in a gap.
-- `M3.2`, `MK.1`, and `MK.2` have no condition in the game yet, so they never complete. The KAGRA track's detector parameters wait for a KAGRA-type detector class.
-- Most parts that entries unlock are placeholders in `parts/`, which can be built but do nothing yet.
+- `MK.1` counts a second of lock with a partner as an hour, as `2.28` does.
+- `M3.2` has no condition in the game yet, so it never completes.
 
 ## Cutting the tree
 
@@ -1423,7 +1429,7 @@ Some optional technologies merge into neighbours rather than disappearing.
 - **Cosmic Explorer detection count.** Check the horizon study's annual detection figures before writing them into game text.
 - **Coating details.** Check Steinlechner et al. 2016 and Vajente et al. 2021 against the white paper's current coating plan for A+.
 - **Initial LIGO range.** Confirm the S5 BNS range of 15 Mpc against Abbott et al. 2009 before it appears in game.
-- **KAGRA sources.** Find a primary source for the damage from the 2024 Noto earthquake in `K.15`. Check Kuroda et al. 1999, Akutsu et al. 2018, Hirose et al. 2014, Michimura et al. 2020, and Tomaru et al. 2004, which are cited from memory or from secondary listings.
+- **KAGRA sources.** ICRR's news item of 15 January 2024 confirms the damage to KAGRA's vibration isolation from the Noto earthquake in `K.15`, but not the number of suspensions damaged or when the repairs ended: find a source for both. Check Kuroda et al. 1999, Akutsu et al. 2018, Hirose et al. 2014, Michimura et al. 2020, and Tomaru et al. 2004, which are cited from memory or from secondary listings.
 - **KAGRA range target.** `MK.2` asks a KAGRA-type detector for 10 Mpc, which KAGRA has not reached. Decide whether the track should reach tier 2 at all, and find KAGRA's design BNS range to set the ceiling.
 - **Strain data thresholds.** The 300 Mpc threshold of tier 3 passes `just check-tree`, because intermediate data alone takes 200-tile arms to 344 Mpc, but it needs playtesting.
 
@@ -1522,6 +1528,7 @@ Detector collaboration papers are listed under their first author as published.
 - Hild, S. et al. 2010, "A xylophone configuration for a third-generation gravitational wave detector", Classical and Quantum Gravity 27, 015003.
 - Hild, S. et al. 2011, "Sensitivity studies for third-generation gravitational wave observatories", Classical and Quantum Gravity 28, 094013.
 - Hughes, S. A. & Thorne, K. S. 1998, "Seismic gravity-gradient noise in interferometric gravitational-wave detectors", Physical Review D 58, 122002.
+- ICRR 2024, "Impact of the January 1, 2024 Noto Peninsula Earthquake on KAGRA", KAGRA news, Institute for Cosmic Ray Research, University of Tokyo, 15 January 2024, https://gwcenter.icrr.u-tokyo.ac.jp/en/archives/1942.
 - Hirose, E. et al. 2014, "Sapphire mirror for the KAGRA gravitational wave detector", Physical Review D 89, 062003.
 - Hulse, R. A. & Taylor, J. H. 1975, "Discovery of a pulsar in a binary system", Astrophysical Journal 195, L51.
 - Kane, T. J. & Byer, R. L. 1985, "Monolithic, unidirectional single-mode Nd:YAG ring laser", Optics Letters 10, 65.

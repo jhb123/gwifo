@@ -47,8 +47,37 @@ local function place_around(surface, force, station, name, n, gap)
 end
 M.place_around = place_around
 
+-- Place a building of `size` tiles against a station's side, at the first free spot.
+-- Returns it, or nil.
+local function place_touching(surface, force, station, name, size)
+  local c, reach = station.position, station.tile_width / 2 + size / 2
+  local slide = station.tile_width / 2 + size / 2 - 1
+  for _, side in ipairs({{0, -1}, {1, 0}, {0, 1}, {-1, 0}}) do
+    for t = -slide, slide do
+      local pos = {c.x + side[1] * reach + side[2] * t, c.y + side[2] * reach + side[1] * t}
+      if surface.can_place_entity{name = name, position = pos, force = force} then
+        return surface.create_entity{name = name, position = pos, force = force, raise_built = true}
+      end
+    end
+  end
+end
+M.place_touching = place_touching
+
+-- A KAGRA-type station: a cryostat, a Type-A tower, and a cryocooler with its cooling water.
+local function kagra_station(surface, force, station)
+  place_touching(surface, force, station, "gw-cryostat", 3)
+  place_touching(surface, force, station, "gw-type-a-tower", 3)
+  local cooler = place_touching(surface, force, station, "gw-cryocooler", 2)
+  local water = cooler and place_touching(surface, force, cooler, "infinity-pipe", 1)
+  if water then water.set_infinity_pipe_filter{name = "water", percentage = 1, mode = "at-least"} end
+  return cooler and water
+end
+
 -- opts.valves: tiles of the east arm, counted from the vertex, that hold gate valves.
+-- opts.kagra: build it KAGRA-type, underground with cryostats, Type-A towers, cryocoolers
+-- and sapphire test masses, and drainage pumps along its east arm.
 local function build_demo(surface, origin, force, arm_tubes, opts)
+  local kagra = opts and opts.kagra
   local valves = {}
   for _, k in ipairs(opts and opts.valves or {}) do valves[k] = true end
   arm_tubes = arm_tubes or KM.default_arm
@@ -89,7 +118,7 @@ local function build_demo(surface, origin, force, arm_tubes, opts)
     local tiles = {}
     for x = area[1][1], area[2][1] do
       for y = area[1][2], area[2][2] do
-        tiles[#tiles + 1] = {name = "refined-concrete", position = {x, y}}
+        tiles[#tiles + 1] = {name = kagra and "gw-tunnel" or "refined-concrete", position = {x, y}}
       end
     end
     surface.set_tiles(tiles)
@@ -151,7 +180,13 @@ local function build_demo(surface, origin, force, arm_tubes, opts)
   local east_subs, south_subs = {}, {}
   for i = 5, arm_tubes + 2, 14 do
     table.insert(east_subs, {cx + i, cy + 3})
-    table.insert(south_subs, {cx + 3, cy + i})
+    -- A KAGRA-type vertex needs its south side for a Type-A tower: run that chain west.
+    table.insert(south_subs, kagra and {cx - 3, cy + i + 2} or {cx + 3, cy + i})
+  end
+  if kagra then
+    -- One more past each end station, for its cryocooler.
+    table.insert(east_subs, {cx + arm_tubes + 6, cy + 6})
+    table.insert(south_subs, {cx + 6, cy + arm_tubes + 6})
   end
   chain(east_subs)
   chain(south_subs)
@@ -165,7 +200,15 @@ local function build_demo(surface, origin, force, arm_tubes, opts)
   vertex.insert{name = Fittings.SIGNAL_RECYCLING_MIRROR, count = 1}
   for _, es in pairs({east, south}) do
     es.insert{name = "gw-seismic-isolation-stack", count = 4}
-    es.insert{name = Fittings.FUSED_SILICA_TEST_MASS, count = 1}
+    es.insert{name = kagra and Fittings.SAPPHIRE_TEST_MASS or Fittings.FUSED_SILICA_TEST_MASS, count = 1}
+  end
+  if kagra then
+    for _, st in pairs({vertex, east, south}) do kagra_station(surface, force, st) end
+    -- Drainage along the east arm, north of it, inside the substations' reach.
+    local need = math.ceil((3 * 25 + 2 * arm_tubes) / 100) + 1
+    for j = 0, need - 1 do
+      make("gw-drainage-pump", O.x + REACH + 2 + math.floor(j * (arm_tubes - 4) / math.max(need - 1, 1)), O.y - 2)
+    end
   end
   -- Seismometers round each test-mass chamber, for Newtonian noise subtraction.
   for _, st in pairs({vertex, east, south}) do

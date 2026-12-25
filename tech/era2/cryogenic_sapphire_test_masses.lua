@@ -10,15 +10,17 @@ return {
   era = 2,
   strand = "A",
   priority = "optional",
-  status = "todo",
+  status = "done",
   icon = "rocket-silo",  -- TODO(art): an icon of its own
   prerequisites = {"gw-heavy-fused-silica", "gw-milestone-asharp", "utility-science-pack"},
   count = 1000,
   packs = 5,
   data = "cosmological",
   data_per_unit = 2,
+  detector = {temperature = 20, sapphire_mass = 40},
+  recipes = {"gw-cryostat", "gw-cryocooler"},
   rewards = {{type = "worker-robot-speed", modifier = 0.2}},
-  todo = {
+  done = {
     "An alternative to 2.40 that keeps the Nd:YAG laser but limits the mass: set `temperature` and a mass cap through a sapphire test-mass item (parts/sapphire_test_mass.lua).",
   },
 }

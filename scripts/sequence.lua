@@ -25,6 +25,7 @@ local T = require("shared.techtree")
 local TechRuntime = require("scripts.tech_runtime")
 local Observe = require("scripts.detector.observe")
 local PartsRuntime = require("scripts.parts_runtime")
+local Underground = require("scripts.detector.underground")
 
 local Q = {}
 
@@ -137,6 +138,8 @@ function Q.event(force, out, arg)
   elseif kind == "grb" then
     PartsRuntime.put_in_orbit(force)
     out.print({"gw.event-grb"})
+  elseif kind == "earthquake" then
+    out.print({"gw.event-earthquake", Underground.earthquake(force)})
   elseif kind == "crab" then
     TechRuntime.stats(force).crab = true
     out.print({"gw.event-crab"})

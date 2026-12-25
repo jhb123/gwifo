@@ -10,15 +10,15 @@ return {
   era = "K",
   strand = "Spine",
   priority = "keep",
-  status = "todo",
+  status = "done",
   icon = "radar",  -- TODO(art): an icon of its own
   prerequisites = {"gw-cryogenic-payload", "gw-ikagra"},
   count = 300,
   packs = 3,
   data = "intermediate",
   rewards = {{type = "laboratory-speed", modifier = 0.1}},
-  todo = {
-    "A KAGRA-type detector holds lock with cold test masses.",
-    "Needs a KAGRA-type detector class in shared/detectors.lua (underground, cryostats, Type-A towers).",
+  done = {
+    "A KAGRA-type detector holds lock with cold test masses: without bKAGRA it does not lock once they are below 280 K.",
+    "A kilometre detector is KAGRA-type when each station stands on tunnel with a cryostat and a Type-A tower against it, once K.6 is researched (scripts/detector/underground.lua).",
   },
 }

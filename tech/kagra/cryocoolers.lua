@@ -10,15 +10,16 @@ return {
   era = "K",
   strand = "B",
   priority = "keep",
-  status = "todo",
+  status = "done",
   icon = "fluid-wagon",  -- TODO(art): an icon of its own
   prerequisites = {"gw-cryogenic-sapphire"},
   count = 150,
   packs = 3,
   data = "basic",
   recipes = {"gw-cryocooler"},
+  detector = {cooler_damping = true},
   rewards = {{type = "character-running-speed", modifier = 0.1}},
-  todo = {
+  done = {
     "Unlock the cryocooler (parts/cryocooler.lua), which consumes power. Without this technology a cryocooler adds a vibration line to the test mass it cools.",
   },
 }

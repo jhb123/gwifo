@@ -10,15 +10,15 @@ return {
   era = "K",
   strand = "Spine",
   priority = "keep",
-  status = "todo",
+  status = "done",
   icon = "production-science-pack",  -- TODO(art): an icon of its own
   prerequisites = {"gw-clio"},
   count = 250,
   packs = 3,
   data = "intermediate",
   rewards = {{type = "laboratory-speed", modifier = 0.1}},
-  todo = {
-    "Unlock the KAGRA-type vertex and end stations.",
-    "Needs a KAGRA-type detector class in shared/detectors.lua (underground, cryostats, Type-A towers).",
+  done = {
+    "Let a kilometre detector become KAGRA-type: its vertex and end stations stand on tunnel, each with a cryostat and a Type-A tower against it.",
+    "A kilometre detector is KAGRA-type when each station stands on tunnel with a cryostat and a Type-A tower against it, once K.6 is researched (scripts/detector/underground.lua).",
   },
 }

@@ -33,6 +33,7 @@ local update = require("scripts.detector.update")
 local TechRuntime = require("scripts.tech_runtime")
 local PartsRuntime = require("scripts.parts_runtime")
 local Fittings = require("scripts.detector.fittings")
+local Cryo = require("scripts.detector.cryogenics")
 local Tuning = require("scripts.gui.tuning")
 local TubeRules = require("scripts.tube_rules")
 local StatusPanel = require("scripts.gui.status_panel")
@@ -179,6 +180,7 @@ end)
 
 script.on_event(defines.events.on_gui_opened, function(event)
   local e = event.entity
+  Cryo.on_gui_opened(event)
   if S.is_vertex(e) then
     -- A /gw-gallery chamber is no detector, so it gets no status panel.
     if Gallery.is_gallery(e) then return end
@@ -214,5 +216,6 @@ script.on_event(defines.events.on_gui_closed, function(event)
     VacuumPanel.close(game.get_player(event.player_index))
     return
   end
+  Cryo.on_gui_closed(event)
   if S.is_vertex(event.entity) then StatusPanel.close(game.get_player(event.player_index)) end
 end)

@@ -1,11 +1,13 @@
 --[[
-Beam tubes may only run in straight lines. A tube (or tube ghost) is refused if it would join
+Beam tubes may only run in straight lines, and through tunnel only once underground arms
+(K.7) or underground siting (3.2) is researched. A tube (or tube ghost) is refused if it would join
 tubes on both axes, or turn a neighbouring tube into a corner or T. The detector's arm walk is
 straight anyway, so this only stops players building arms that look connected but can never
 work.
 ]]
 
 local Detectors = require("shared.detectors")
+local Underground = require("scripts.detector.underground")
 
 local M = {}
 
@@ -49,17 +51,18 @@ local function makes_kink(entity, name)
 end
 
 -- Undo a kinked tube: give the item back to whoever placed it, or spill it.
-local function refuse_tube(event, entity, name)
+local function refuse_tube(event, entity, name, why)
+  why = why or "kink"
   local surface, position, force = entity.surface, entity.position, entity.force
   local ghost = entity.type == "entity-ghost"
   local stack = {name = name, count = 1, quality = entity.quality.name}
   local player = event.player_index and game.get_player(event.player_index)
   entity.destroy()
   if player then
-    player.create_local_flying_text{text = {"gw.tube-kink"}, create_at_cursor = true}
+    player.create_local_flying_text{text = {"gw.tube-" .. why}, create_at_cursor = true}
     player.play_sound{path = "utility/cannot_build"}
   elseif not ghost then
-    force.print({"gw.tube-kink-robot", string.format("[gps=%d,%d,%s]", position.x, position.y, surface.name)})
+    force.print({"gw.tube-" .. why .. "-robot", string.format("[gps=%d,%d,%s]", position.x, position.y, surface.name)})
   end
   if ghost then return end
   local inserted = 0
@@ -79,7 +82,12 @@ end
 function M.check(event, entity)
   local tube = tube_name(entity)
   if not tube then return false end
-  if makes_kink(entity, tube) then refuse_tube(event, entity, tube) end
+  if makes_kink(entity, tube) then
+    refuse_tube(event, entity, tube)
+  elseif not Underground.tube_allowed(entity) then
+    -- Tunnel takes a tube only once arms can run underground (K.7, 3.2).
+    refuse_tube(event, entity, tube, "tunnel")
+  end
   return true
 end
 

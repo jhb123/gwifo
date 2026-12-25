@@ -10,7 +10,7 @@ return {
   era = 2,
   strand = "A",
   priority = "optional",
-  status = "partial",
+  status = "done",
   icon = "rocket-silo",  -- TODO(art): an icon of its own
   prerequisites = {"gw-2-micron-laser", "gw-heavy-test-masses"},
   count = 1200,
@@ -18,8 +18,9 @@ return {
   data = "cosmological",
   data_per_unit = 2,
   detector = {mass = 200, temperature = 123, susp = 0.04},
+  recipes = {"gw-silicon-test-mass", "gw-cryocooler"},
   rewards = {{type = "worker-robot-speed", modifier = 0.4}},
-  todo = {
-    "Need cryocoolers (parts/cryocooler.lua) that consume power and coolant, and cryogenic suspensions (2.42) to run at 123 K.",
+  done = {
+    "Need cryocoolers (parts/cryocooler.lua) that consume power and coolant, and cryogenic suspensions (2.42) to run at 123 K, with silicon test masses (parts/silicon_test_mass.lua).",
   },
 }

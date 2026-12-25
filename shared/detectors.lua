@@ -77,7 +77,7 @@ D.classes = {
     tube_diameter = 0.1,
     leak_per_tile = 4e-10 * math.pi * 10,
     permeation_per_tile = 4e-9 * math.pi * 10,
-    limits = {mass = 1.6, max_stages = 3, susp = 0.3, ground = 1, temperature = 300,
+    limits = {mass = 1.6, max_stages = 3, susp = 0.3, ground = 1, temperature = 20,
               laser_watts = 5, uhv = false, neg_coating = false},
     chamber_pumps = {"gw-prototype-turbo-pump", "gw-prototype-ion-pump"},
     pump_tee = 1,

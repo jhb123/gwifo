@@ -10,15 +10,15 @@ return {
   era = "K",
   strand = "Spine",
   priority = "optional",
-  status = "todo",
+  status = "done",
   icon = "radar",  -- TODO(art): an icon of its own
   prerequisites = {"gw-underground-arms"},
   count = 250,
   packs = 3,
   data = "intermediate",
   rewards = {{type = "laboratory-speed", modifier = 0.05}},
-  todo = {
-    "A KAGRA-type detector holds lock at room temperature, before its cryostats work.",
-    "Needs a KAGRA-type detector class in shared/detectors.lua (underground, cryostats, Type-A towers).",
+  done = {
+    "A KAGRA-type detector holds lock at room temperature, before its cryostats work: without iKAGRA it does not lock.",
+    "A kilometre detector is KAGRA-type when each station stands on tunnel with a cryostat and a Type-A tower against it, once K.6 is researched (scripts/detector/underground.lua).",
   },
 }
