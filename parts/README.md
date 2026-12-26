@@ -53,7 +53,7 @@ To give a new part its art, model it in Blender in `art/parts/<file>.py`, named 
 `art/parts/_kit.py` renders both views for a model, as `art/parts/cryostat.py` shows.
 A part that is never placed in the world, such as a test mass, sets `ICON_ONLY = True` and has only an icon.
 A beam tube sets `TUBE_SPRITES = True` and passes `tube_style` to `run`, which restyles `art/ham-chamber/ham_chamber.py`'s tubes before its 16 variants are drawn, as `art/parts/long_run_beam_tube.py` shows.
-A tile has an icon, and its floor is drawn in plain Python, as `art/parts/tunnel_floor.py` does it.
+A tile has an icon, and its ground is drawn in plain Python, as `art/parts/tunnel_ground.py` does it.
 Keep everything that stands up inside the entity's collision box, which for a 3x3 machine is 1.2 tiles from its centre each way, since the player can walk up to it.
 The game draws the whole entity over a player beside its north half, so keep tall parts within about 1 tile of the centre from east to west, and draw no plinth or floor, which would cover the player's feet.
 `check_footprint` in `_kit.py` stops a render that breaks this. A gate valve, which stands in a line of tube, may reach further.

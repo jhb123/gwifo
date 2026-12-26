@@ -150,6 +150,16 @@ local TESTS = {
     if not status("laser").locked then return fail("no lock with the laser put back") end
     if not status("km").locked then return fail("no lock with the laser opposite the south arm") end
     log("GWTEST the laser works only opposite an arm and in line with it")
+    -- The Nd:YAG laser (1.17) lights a prototype in place of its argon-ion laser.
+    local p = storage.laser.position
+    storage.laser.destroy{raise_destroy = true}
+    storage.ndyag = game.surfaces[1].create_entity{name = "gw-laser", position = {p.x - 0.5, p.y + 0.5},
+                                                   force = "player", raise_built = true}
+    if not storage.ndyag then return fail("no room for the Nd:YAG laser at the prototype") end
+  end,
+  [5600] = function()
+    if not status("laser").locked then return fail("the prototype did not lock with the Nd:YAG laser") end
+    log("GWTEST the Nd:YAG laser lights the prototype")
   end,
   -- With graphics (just screenshots-prototype), a picture of the locked one and its plot.
   [1200] = function()

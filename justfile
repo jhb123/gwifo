@@ -275,6 +275,22 @@ render-art samples="48":
     for p in vertex-chamber end-chamber data-box laser turbo-pump ion-pump beam-tube; do render "icon-bench-$p" icon-bench --part "$p"; done
     python3 -I "{{root}}/art/ham-chamber/make_sprites.py" "$out" "{{root}}"
 
+# Render only the cryogenic vertex chamber and end station, sprites and icons (see render-art)
+render-cryo samples="48":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    [ -n "{{blender}}" ] || { echo "Blender not found: set BLENDER to its executable"; exit 1; }
+    out="{{build}}/sprites-cryo"
+    rm -rf "$out" && mkdir -p "$out"
+    model="{{root}}/art/ham-chamber/ham_chamber.py"
+    render() { echo "rendering $1"; "{{blender}}" -b -P "$model" -- --view "$2" --out "$out/$1" --samples {{samples}} "${@:3}" > "$out/$1.log" 2>&1 \
+        || { tail -20 "$out/$1.log"; exit 1; }; }
+    render chamber-blue-cryo sprite-chamber --paint blue --cryo 1
+    render chamber-yellow-cryo sprite-chamber --paint yellow --cryo 1
+    render icon-chamber-blue-cryo icon-chamber --paint blue --cryo 1
+    render icon-chamber-yellow-cryo icon-chamber --paint yellow --cryo 1
+    python3 -I "{{root}}/art/ham-chamber/make_sprites.py" "$out" "{{root}}"
+
 # Render only the pump chambers' sprites and icons (see render-art)
 render-pumps samples="48":
     #!/usr/bin/env bash

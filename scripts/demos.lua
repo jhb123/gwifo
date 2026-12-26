@@ -44,22 +44,6 @@ local function place_around(surface, force, station, name, n, gap)
 end
 M.place_around = place_around
 
--- Place a building of `size` tiles against a station's side, at the first free spot.
--- Returns it, or nil.
-local function place_touching(surface, force, station, name, size)
-  local c, reach = station.position, station.tile_width / 2 + size / 2
-  local slide = station.tile_width / 2 + size / 2 - 1
-  for _, side in ipairs({{0, -1}, {1, 0}, {0, 1}, {-1, 0}}) do
-    for t = -slide, slide do
-      local pos = {c.x + side[1] * reach + side[2] * t, c.y + side[2] * reach + side[1] * t}
-      if surface.can_place_entity{name = name, position = pos, force = force} then
-        return surface.create_entity{name = name, position = pos, force = force, raise_built = true}
-      end
-    end
-  end
-end
-M.place_touching = place_touching
-
 -- Cooling water for a machine, as a player would bring it: a small pond dug beside it, an
 -- offshore pump on its shore, and pipe from the pump to a tile touching the machine.
 -- Returns the pump, or nil if there is no room within reach tiles.
@@ -135,18 +119,19 @@ local function water_supply(surface, force, machine, reach)
 end
 M.water_supply = water_supply
 
--- A KAGRA-type station: a cryostat, a Type-A tower, and a cryocooler with its cooling water.
+-- A KAGRA-type station: a cryogenic station holding a cryostat, a Type-A tower and two
+-- cryocoolers (scripts/detector/cryogenics.lua), with cooling water piped against it.
 local function kagra_station(surface, force, station)
-  place_touching(surface, force, station, "gw-cryostat", 3)
-  place_touching(surface, force, station, "gw-type-a-tower", 3)
-  local cooler = place_touching(surface, force, station, "gw-cryocooler", 2)
-  local water = cooler and water_supply(surface, force, cooler, 8)
-  return cooler and water
+  station.insert{name = "gw-cryostat", count = 1}
+  station.insert{name = "gw-type-a-tower", count = 1}
+  station.insert{name = "gw-cryocooler", count = 2}
+  return water_supply(surface, force, station, 10)
 end
 
 -- opts.valves: tiles of the east arm, counted from the vertex, that hold gate valves.
--- opts.kagra: build it KAGRA-type, underground with cryostats, Type-A towers, cryocoolers
--- and sapphire test masses, and drainage pumps along its east arm.
+-- opts.kagra: build it KAGRA-type, its arms buried in tunnel, with cryogenic stations that hold
+-- cryostats, Type-A towers, cryocoolers and sapphire test masses, and drainage pumps along its
+-- east arm.
 -- opts.flip: turn the whole layout half round the vertex, so that its arms run west and
 -- north, as a second detector on the same site needs (3.4).
 local function build_demo(surface, origin, force, arm_tubes, opts)
@@ -212,7 +197,7 @@ local function build_demo(surface, origin, force, arm_tubes, opts)
                                  direction = direction}
   end
 
-  local vertex = make(KM.vertex, O.x, O.y)
+  local vertex = make(kagra and "gw-cryogenic-vertex-chamber" or KM.vertex, O.x, O.y)
   -- Each arm: beam tube, with a turbo pumping station in line every 10 tiles.
   local function lay_arm(dx, dy, direction)
     local i = 1
@@ -232,8 +217,9 @@ local function build_demo(surface, origin, force, arm_tubes, opts)
   end
   lay_arm(1, 0, defines.direction.east)
   lay_arm(0, 1, defines.direction.north)
-  local east = make(KM.end_station, O.x + arm_tubes + 2 * REACH - 1, O.y)
-  local south = make(KM.end_station, O.x, O.y + arm_tubes + 2 * REACH - 1)
+  local end_name = kagra and "gw-cryogenic-end-station" or KM.end_station
+  local east = make(end_name, O.x + arm_tubes + 2 * REACH - 1, O.y)
+  local south = make(end_name, O.x, O.y + arm_tubes + 2 * REACH - 1)
 
   -- West of the vertex chamber, firing down the east arm, with its frequency reference
   -- beside it and the squeezer in its bay (scripts/detector/laser_bay.lua).
@@ -260,11 +246,11 @@ local function build_demo(surface, origin, force, arm_tubes, opts)
   local east_subs, south_subs = {}, {}
   for i = 5, arm_tubes + 2, 14 do
     table.insert(east_subs, {cx + i, cy + 3})
-    -- A KAGRA-type vertex needs its south side for a Type-A tower: run that chain west.
+    -- A KAGRA-type vertex needs its south side for its cooling water: run that chain west.
     table.insert(south_subs, kagra and {cx - 3, cy + i + 2} or {cx + 3, cy + i})
   end
   if kagra then
-    -- One more past each end station, for its cryocooler.
+    -- One more past each end station, for its cryocoolers' plant.
     table.insert(east_subs, {cx + arm_tubes + 6, cy + 6})
     table.insert(south_subs, {cx + 6, cy + arm_tubes + 6})
   end

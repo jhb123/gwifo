@@ -22,7 +22,7 @@ S.DIR_NAMES = {"north", "east", "south", "west"}
 S.VERTEX_NAMES, S.TUBE_NAMES = {}, {}
 for _, class in pairs(Detectors.classes) do
   class.reach = (prototypes.entity[class.vertex].tile_width + 1) / 2
-  S.VERTEX_NAMES[#S.VERTEX_NAMES + 1] = class.vertex
+  for _, name in ipairs(class.vertices) do S.VERTEX_NAMES[#S.VERTEX_NAMES + 1] = name end
   for _, name in ipairs(class.tubes) do S.TUBE_NAMES[#S.TUBE_NAMES + 1] = name end
 end
 S.KM = Detectors.classes.km

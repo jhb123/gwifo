@@ -1,7 +1,7 @@
 """
 Procedural Blender model of the cryostat, gw-cryostat (parts/cryostat.lua): the steel
 vessel round a cold test mass, with radiation shields inside, on its legs, and a frosted
-cold head on top. It stands on three tiles by three.
+cold head on top. It goes in a cryogenic station, so it has only an icon.
 
 Run through just render-parts cryostat (art/parts/_kit.py describes the views).
 """
@@ -12,6 +12,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _kit import *  # noqa: E402,F401,F403  (H, M, TX, TY, run, and the shapes of art/icons/kit.py)
+
+
+ICON_ONLY = True
 
 
 def build():

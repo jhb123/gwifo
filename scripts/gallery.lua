@@ -18,20 +18,21 @@ the surface at midnight to show the glows, and /gw-gallery day lets time run aga
 ]]
 
 local Parts = require("shared.parts")
+local TunnelTubes = require("scripts.detector.tunnel_tubes")
+local LampArt = require("scripts.detector.lamp_art")
 
 local G = {}
 
-local LAMP_OFFSETS = prototypes.mod_data["gw-lamp-offsets"].data
-local LAMP_COLOURS = {green = {0.2, 1, 0.3}, red = {1, 0.15, 0.1}}
+local LAMP_COLOURS = LampArt.COLOURS
 local PUMPS = {"gw-pump-turbo", "gw-pump-ion", "gw-pump-cryo", "gw-pump-tsp", "gw-pump-neg"}
 
 -- The layout, in tiles from the gallery's top-left corner. Content sits in two blocks,
 -- x 0 to 13 and x 16 to 29, so that substations in the gutters at x -2, 14 and 30
 -- power all of it without standing on anything.
-local WIDTH, HEIGHT = 30, 61
+local WIDTH, HEIGHT = 30, 69
 local GUTTERS = {-2, 14, 30}
-local SUBSTATION_ROWS = {0, 16, 32, 48, 60}
-local PARTS_ROW = 54
+local SUBSTATION_ROWS = {0, 16, 32, 48, 60, 68}
+local PARTS_ROW = 62
 
 local function is_gallery(entity)
   return storage.gallery and storage.gallery.units and storage.gallery.units[entity.unit_number] or false
@@ -110,11 +111,12 @@ function G.build(surface, origin, force)
   end
   local function lamp(tube, colour)
     local lit = colour ~= "off"
-    table.insert(g.renders, rendering.draw_sprite{sprite = "gw-arm-lamp-" .. colour, target = tube,
+    local at, light_at = LampArt.targets(tube, colour)
+    table.insert(g.renders, rendering.draw_sprite{sprite = "gw-arm-lamp-" .. colour, target = at,
                                                  surface = surface, render_layer = "higher-object-under"})
     if lit then
       table.insert(g.renders, rendering.draw_light{sprite = "utility/light_small",
-        target = {entity = tube, offset = LAMP_OFFSETS[colour]}, surface = surface, color = LAMP_COLOURS[colour],
+        target = light_at, surface = surface, color = LAMP_COLOURS[colour],
         intensity = 0.9, scale = 0.7, minimum_darkness = 0.2})
     end
   end
@@ -150,7 +152,7 @@ function G.build(surface, origin, force)
   place("gw-data-recorder", 15, 3, 1, 1)
   label("data recorder", 15.5, 5.6, 0.9)
   place("gw-laser", 19, 3, 2, 2)
-  label("Mephisto (gw-laser)", 20, 5.6, 0.9)
+  label("Nd:YAG, Mephisto (gw-laser)", 20, 5.6, 0.9)
   sprite("gw-laser-art-amplified", 25.5, 3.5)
   label("high-power laser (era 3, sprite)", 25.5, 5.6, 0.9)
 
@@ -202,6 +204,29 @@ function G.build(surface, origin, force)
     end
     label(name, 26, y + 2.5, 1.2)
   end
+
+  -- Row 8: the KAGRA-type detector's own: the cryogenic stations, and on a patch of tunnel the
+  -- buried tubes, a straight run each way with lamps and one alone (scripts/detector/tunnel_tubes.lua).
+  place("gw-cryogenic-vertex-chamber", 0, 54, 5, 5)
+  label("cryogenic vertex chamber", 2.5, 59.6, 0.9)
+  place("gw-cryogenic-end-station", 7, 54, 5, 5)
+  label("cryogenic end station", 9.5, 59.6, 0.9)
+  local rock = {}
+  for x = 13, 27 do
+    for y = 53, 60 do rock[#rock + 1] = {name = "gw-tunnel", position = {ox + x, oy + y}} end
+  end
+  surface.set_tiles(rock)
+  local function buried(tx, ty) return place("gw-tunnel-tube", tx, ty, 1, 1) end
+  for i = 0, 5 do
+    local t = buried(14 + i, 55)
+    if t and i % 2 == 1 then lamp(t, colours[(i + 1) / 2]) end
+  end
+  for i = 0, 5 do buried(24, 54 + i) end
+  buried(15, 58)
+  for _, e in pairs(g.entities) do
+    if e.valid and e.name == "gw-tunnel-tube" then TunnelTubes.refresh(e) end
+  end
+  label("buried tubes on tunnel", 19, 59.8, 0.9)
 
   -- Last row: the parts with art of their own, in the order of parts/index.lua.
   local x = 0

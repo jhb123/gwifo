@@ -22,6 +22,20 @@ data:extend({
   recipe("gw-laser", {item("electronic-circuit", 15), item("copper-cable", 20), item("steel-plate", 5)}, 10),
   recipe("gw-vertex-chamber", {item("steel-plate", 25), item("pipe", 10)}, 5),
   recipe("gw-end-station", {item("steel-plate", 20), item("pipe", 6)}, 5),
+  -- The cryogenic stations are the plain ones with a cryostat's shell and cold plumbing (a game choice).
+  recipe("gw-cryogenic-vertex-chamber",
+         {item("gw-vertex-chamber", 1), item("steel-plate", 40), item("pipe", 20), item("advanced-circuit", 10)}, 10),
+  recipe("gw-cryogenic-end-station",
+         {item("gw-end-station", 1), item("steel-plate", 30), item("pipe", 15), item("advanced-circuit", 8)}, 10),
+  -- Repairing a Type-A tower that an earthquake damaged, by hand.
+  {
+    type = "recipe", name = "gw-repair-type-a-tower", enabled = false, energy_required = 5,
+    icons = {{icon = "__gwifo__/graphics/parts/type-a-tower-damaged/icon.png", icon_size = 64}},
+    subgroup = "gw-interferometer", order = "z[type-a-tower-repair]",
+    ingredients = {item("gw-type-a-tower-damaged", 1), item("steel-plate", 20), item("iron-gear-wheel", 10)},
+    results = {item("gw-type-a-tower", 1)},
+    allow_productivity = false,
+  },
   recipe("gw-data-recorder", {item("iron-chest", 1), item("electronic-circuit", 5)}, 2),
   recipe("gw-seismic-isolation-stack", {item("steel-plate", 10), item("iron-gear-wheel", 10)}, 5),
   recipe("gw-beam-splitter", {item("electronic-circuit", 2), item("copper-plate", 5)}, 4),

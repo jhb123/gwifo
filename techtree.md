@@ -390,7 +390,7 @@ flowchart LR
 
 - **Strand.** C. **Prerequisites.** `1.10`, `1.14`. **Priority.** Keep.
 - **History.** Kane and Byer's nonplanar ring oscillator of 1985, a single crystal of Nd:YAG with the ring path inside it, gave a single frequency at 1064 nm with low noise and high efficiency. LIGO dropped argon-ion lasers for Nd:YAG in the 1990s, and Nd:YAG has been the detectors' laser for 30 years.
-- **Game.** The first wavelength milestone. Sets `wavelength = 1.064e-6`, which reduces scattered-light noise, and removes the argon laser's power and water demand.
+- **Game.** The first wavelength milestone. Sets `wavelength = 1.064e-6`, which reduces scattered-light noise, and removes the argon laser's power and water demand. Unlocks `gw-laser`, the Nd:YAG laser drawn as a Mephisto, which lights the prototype in place of the argon-ion laser and later the kilometre detector.
 - **Sources.** Kane & Byer 1985.
 
 ### 1.18 The Schnupp asymmetry
@@ -1143,7 +1143,7 @@ flowchart LR
 
 - **Strand.** B. **Prerequisites.** `K.3`. **Priority.** Keep.
 - **History.** Liquid helium is hard to supply in a mine, so KAGRA cools with pulse-tube cryocoolers, which shake. The KAGRA group measured cryocooler vibration and built pulse-tube systems that shook three orders of magnitude less than a standard unit.
-- **Game.** Unlocks `gw-cryocooler`, which consumes power. Without this technology a cryocooler adds a vibration line to the test mass that it cools.
+- **Game.** Unlocks `gw-cryocooler`, an item that goes in a cryogenic vertex chamber or end station, and those stations. A station's cryocoolers draw 100 kW each and take cooling water from a pipe against it. Without this technology a cryocooler adds a vibration line to the test mass that it cools.
 - **Sources.** Tomaru et al. 2004.
 
 ### K.5 CLIO
@@ -1164,14 +1164,14 @@ flowchart LR
 
 - **Strand.** B. **Prerequisites.** `K.6`, `2.1`. **Priority.** Keep.
 - **History.** KAGRA's two 3 km arms run through tunnels dug into Mount Ikenoyama. The tunnels slope so that water seeping from the rock drains out of them.
-- **Game.** Lets beam tubes run through tunnel tiles. Every tile of arm must be dug first, which costs time and yields stone, and the arm needs drainage along its length.
+- **Game.** Lets beam tubes run through tunnel tiles. Every tile of arm must be dug first, which costs time and yields stone, and the arm needs drainage along its length. Tunnel shows as bare mountain rock, and a beam tube on it is buried: it shows only as a ridge of crushed stone along the arm, which the player walks over. The stations stand above ground on the rock.
 - **Sources.** Akutsu et al. 2021.
 
 ### K.8 The Type-A suspension
 
 - **Strand.** B. **Prerequisites.** `K.6`, `1.23`. **Priority.** Keep.
 - **History.** Each KAGRA test mass hangs from a nine-stage isolation system 13.5 m tall. An inverted pendulum at the top, resonant near 70 mHz, isolates horizontal motion, and a chain of geometric anti-spring (GAS) filters isolates vertical motion. The design descends from the Virgo superattenuator and works without power, unlike Advanced LIGO's active platforms.
-- **Game.** Unlocks `gw-type-a-tower`, a tall building over each test-mass chamber. It lowers `ground` without power and replaces `2.12` in a KAGRA-type detector.
+- **Game.** Unlocks `gw-type-a-tower`, an item that goes in the vertex chamber and each end station. It lowers `ground` without power and replaces `2.12` in a KAGRA-type detector. Also unlocks the hand recipe that repairs a tower an earthquake damaged.
 - **Sources.** Braccini et al. 2005; Akutsu et al. 2019a, 2021.
 
 ### K.9 The cryogenic payload
@@ -1185,7 +1185,7 @@ flowchart LR
 
 - **Strand.** B. **Prerequisites.** `K.4`. **Priority.** Optional.
 - **History.** Each cryogenic test mass sits inside a cryostat with nested radiation shields, cooled by cryocoolers, so that the warm vacuum chamber does not heat it by radiation. Cooling a payload from room temperature, and warming it again for repairs, is slow.
-- **Game.** Unlocks `gw-cryostat`, which replaces the test-mass chamber in a KAGRA-type detector. The cryostat has a cool-down time, and opening it means warming it first.
+- **Game.** Unlocks `gw-cryostat`, an item that goes in a cryogenic vertex chamber or end station, as a KAGRA-type detector needs. The station has a cool-down time, and opening it cold warms it first.
 - **Sources.** Akutsu et al. 2021; Ushiba et al. 2021.
 
 ### K.11 iKAGRA
@@ -1220,7 +1220,7 @@ flowchart LR
 
 - **Strand.** Spine. **Prerequisites.** `K.12`. **Priority.** Cut first.
 - **History.** The Noto Peninsula earthquake of 1 January 2024 damaged 9 of KAGRA's 20 mirror suspensions. Every mirror was cold, so each cryostat had to be warmed before its chamber could be opened, and repairs took until October 2024.
-- **Game.** A rare scripted event, about once in three hours of play, knocks KAGRA-type detectors out of lock and damages their Type-A towers, which must be repaired before they lock again. Researching `K.15` halves the damage and the time to relock.
+- **Game.** A rare scripted event, about once in three hours of play, knocks KAGRA-type detectors out of lock and turns the Type-A towers in their stations into damaged towers, which must be swapped for sound ones before they lock again. Researching `K.15` spares the end stations, so only the vertex's tower is damaged, and halves the time to relock.
 - **Sources.** ICRR 2024, a KAGRA news item of 15 January 2024 that reports the vibration isolation systems "severely affected" and the spring observing run delayed. The number of suspensions damaged and the date of the repairs above still need a source (see [Open questions](#open-questions)).
 
 ### K.16 KAGRA upgrades

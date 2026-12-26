@@ -3,8 +3,8 @@
 -- tunnel and checks that it is KAGRA-type and quieter underground, that it floods without
 -- its drainage, that its test masses cool within the heat budget, that bKAGRA and iKAGRA
 -- gate its lock, that fused silica cannot be cold, that an earthquake damages its towers
--- until they are repaired, and that a beam tube waits for underground arms before it may
--- stand on tunnel. Logs "GWTEST PASS" or "GWTEST FAIL: <reason>".
+-- until they are swapped for sound ones, that a beam tube waits for underground arms before it
+-- may stand on tunnel, and that tubes on tunnel are buried and dug up with it. Logs "GWTEST PASS" or "GWTEST FAIL: <reason>".
 
 local function fail(reason)
   if storage.done then return end
@@ -27,9 +27,11 @@ local function find(name, area)
   return game.surfaces[1].find_entities_filtered{name = name, area = area or {{-8, 3992}, {80, 4080}}}
 end
 
+local STATIONS = {"gw-cryogenic-vertex-chamber", "gw-cryogenic-end-station"}
+
 -- The east end station, or with `south` the south one.
 local function end_station(south)
-  for _, e in pairs(find("gw-end-station")) do
+  for _, e in pairs(find("gw-cryogenic-end-station")) do
     if (math.abs(e.position.y - 4000.5) < 0.1) ~= (south or false) then return e end
   end
 end
@@ -56,24 +58,34 @@ local TESTS = {
       nn = s.nn, problems = s.problem_keys, notices = s.notices, cryo = s.cryo, mass = s.mass}))
     if not s.kagra then
       local where = {}
-      for _, n in ipairs({"gw-vertex-chamber", "gw-end-station", "gw-cryostat", "gw-type-a-tower", "gw-cryocooler"}) do
-        for _, e in pairs(find(n)) do where[#where + 1] = n .. "@" .. e.position.x .. "," .. e.position.y end
+      for _, n in ipairs({"gw-vertex-chamber", "gw-end-station", STATIONS[1], STATIONS[2]}) do
+        for _, e in pairs(find(n)) do
+          local inv = e.get_inventory(defines.inventory.chest)
+          where[#where + 1] = {n, e.position, inv and inv.get_contents()}
+        end
       end
       return fail("the demo is not KAGRA-type: " .. serpent.line(where))
     end
     if s.tunnel < 100 then return fail("too little tunnel under the demo: " .. s.tunnel) end
+    -- Its arms are buried: every tube on the tunnel is a buried tube, drawn as terrain.
+    local buried, open = #find("gw-tunnel-tube"), #find("gw-beam-tube")
+    if open > 0 or buried < 40 then
+      return fail("the arms on tunnel are not buried: " .. buried .. " buried, " .. open .. " open")
+    end
+    storage.buried = buried
     if s.ground > 0.01 * 0.1 + 1e-12 then return fail("the ground is no quieter underground: " .. s.ground) end
     if s.mass > 40 then return fail("sapphire did not cap the test mass: " .. s.mass) end
     if not s.cryo then return fail("the test masses are not being cooled: " .. serpent.line(s.notices)) end
     if #s.notices > 0 then
       local why = {}
-      for _, c in pairs(find("gw-cryocooler")) do
+      for _, c in pairs(find(STATIONS)) do
         local pipes = {}
-        for _, e in pairs(game.surfaces[1].find_entities_filtered{name = "pipe", area = {{c.position.x - 1.6, c.position.y - 1.6}, {c.position.x + 1.6, c.position.y + 1.6}}}) do
+        for _, e in pairs(game.surfaces[1].find_entities_filtered{name = "pipe", area = {{c.position.x - 3.2, c.position.y - 3.2}, {c.position.x + 3.2, c.position.y + 3.2}}}) do
           local f = e.get_fluid(1)
           pipes[#pipes + 1] = f and (f.name .. ":" .. f.amount) or "empty"
         end
-        why[#why + 1] = {pos = c.position, energy = c.energy, buffer = c.electric_buffer_size, pipes = pipes}
+        local plant = game.surfaces[1].find_entities_filtered{name = "gw-cryo-plant", position = c.position}[1]
+        why[#why + 1] = {pos = c.position, plant = plant and {plant.energy, plant.electric_buffer_size}, pipes = pipes}
       end
       return fail("parts missing: " .. serpent.line(s.notices) .. " " .. serpent.line(why))
     end
@@ -130,7 +142,17 @@ local TESTS = {
     local s = status()
     if s.locked then return fail("the earthquake did not knock the detector out of lock") end
     if not has(s.problem_keys, "gw.problem-tower-damaged") then return fail("the earthquake did not damage a tower") end
-    for _, t in pairs(find("gw-type-a-tower")) do t.health = t.max_health end
+    -- Swap each damaged tower for a sound one.
+    local swapped = 0
+    for _, st in pairs(find(STATIONS)) do
+      local n = st.get_item_count("gw-type-a-tower-damaged")
+      if n > 0 then
+        st.remove_item{name = "gw-type-a-tower-damaged", count = n}
+        st.insert{name = "gw-type-a-tower", count = n}
+        swapped = swapped + n
+      end
+    end
+    if swapped == 0 then return fail("the earthquake left no damaged tower in a station") end
   end,
   [3100] = function()
     local s = status()
@@ -152,10 +174,23 @@ local TESTS = {
     local pos = {40.5, 4010.5}
     game.surfaces[1].set_tiles({{name = "gw-tunnel", position = pos}})
     local t = game.surfaces[1].create_entity{name = "gw-beam-tube", position = pos, force = "player", raise_built = true}
-    if t and t.valid then return fail("a beam tube stood on tunnel before underground arms") end
+    if (t and t.valid) or #find("gw-tunnel-tube", {{40, 4010}, {41, 4011}}) > 0 then
+      return fail("a beam tube stood on tunnel before underground arms")
+    end
     tech("gw-underground-arms", true)
-    t = game.surfaces[1].create_entity{name = "gw-beam-tube", position = pos, force = "player", raise_built = true}
-    if not (t and t.valid) then return fail("a beam tube was refused on tunnel after underground arms") end
+    game.surfaces[1].create_entity{name = "gw-beam-tube", position = pos, force = "player", raise_built = true}
+    local here = find("gw-tunnel-tube", {{40, 4010}, {41, 4011}})[1]
+    if not here then return fail("a beam tube on tunnel after underground arms was refused or not buried") end
+    -- Taking up the tunnel digs the tube out again, and laying it buries it again.
+    game.surfaces[1].set_tiles({{name = "grass-1", position = pos}}, true, false, true, true)
+    if not find("gw-beam-tube", {{40, 4010}, {41, 4011}})[1] then return fail("a tube stayed buried with its tunnel gone") end
+    game.surfaces[1].set_tiles({{name = "gw-tunnel", position = pos}}, true, false, true, true)
+    if not find("gw-tunnel-tube", {{40, 4010}, {41, 4011}})[1] then return fail("new tunnel did not bury the tube on it") end
+    -- Mining a buried tube gives back a beam tube.
+    local inv = game.create_inventory(4)
+    find("gw-tunnel-tube", {{40, 4010}, {41, 4011}})[1].mine{inventory = inv, force = true, raise_destroyed = true}
+    if inv.get_item_count("gw-beam-tube") ~= 1 then return fail("mining a buried tube did not give back a beam tube") end
+    inv.destroy()
     -- Point absorbers (2.21): optics put in with no cleanroom against the chamber.
     local es = end_station(true)
     es.remove_item{name = "gw-fused-silica-test-mass", count = 1}

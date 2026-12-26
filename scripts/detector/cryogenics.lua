@@ -6,9 +6,13 @@ Research sets the temperature a detector's test masses could reach (`temperature
 there only if
   - each end station holds a test mass that can be cold: sapphire, or silicon (fused silica
     loses its low mechanical loss when cold);
-  - a cryocooler touches each test-mass station, with power and cooling water;
-  - below CRYOSTAT_BELOW, a cryostat touches it too, or radiation from the warm chamber holds
+  - each test-mass station is a cryogenic one (the cryogenic vertex chamber and end station)
+    holding a cryocooler, with power and cooling water from a pipe or tank against it;
+  - below CRYOSTAT_BELOW, it holds a cryostat too, or radiation from the warm chamber holds
     the mass at RADIATIVE_FLOOR.
+A cryogenic station is a chamber, which takes no power, so each has a hidden companion,
+gw-cryo-plant (prototypes/entities.lua), made with it and removed with it, that draws
+COOLER_KW for each cryocooler the station holds.
 A cooled station falls towards its temperature over COOL_TAU seconds and warms the same way
 when its cooler stops. Changing what a cold station's chamber holds means warming it first:
 it is back at room temperature, and cools down again.
@@ -28,6 +32,13 @@ local C = {}
 
 C.CRYOCOOLER = "gw-cryocooler"
 C.CRYOSTAT = "gw-cryostat"
+C.PLANT = "gw-cryo-plant"
+C.STATIONS = {"gw-cryogenic-vertex-chamber", "gw-cryogenic-end-station"}
+C.COOLER_KW = 100
+-- How many cryocoolers a cryogenic station can run: its plant's buffer is sized for them.
+C.MAX_COOLERS = 2
+local IS_CRYO = {}
+for _, name in ipairs(C.STATIONS) do IS_CRYO[name] = true end
 C.SAPPHIRE = "gw-sapphire-test-mass"
 C.SILICON = "gw-silicon-test-mass"
 C.BKAGRA_TECH = "gw-bkagra"
@@ -57,14 +68,44 @@ local function box(entity, margin)
   return {{p.x - h, p.y - h}, {p.x + h, p.y + h}}
 end
 
-local function touching(station, name)
-  return station.surface.find_entities_filtered{name = name, area = box(station, 0.6), force = station.force}
+function C.is_cryogenic(entity)
+  return entity and entity.valid and IS_CRYO[entity.name] or false
 end
 
--- Draw cooling water for a cryocooler's compressor from a pipe or tank touching it.
-local function watered(cooler, dt)
-  local need = C.COOLER_WATER_PER_SECOND * dt
-  for _, e in pairs(cooler.surface.find_entities_filtered{area = box(cooler, 0.6),
+-- A cryogenic station's plant, made if it has none.
+function C.plant(station)
+  if not C.is_cryogenic(station) then return nil end
+  storage.cryo_plants = storage.cryo_plants or {}
+  local plant = storage.cryo_plants[station.unit_number]
+  if plant and plant.valid then return plant end
+  plant = station.surface.create_entity{name = C.PLANT, position = station.position, force = station.force}
+  storage.cryo_plants[station.unit_number] = plant
+  return plant
+end
+
+function C.on_built(entity)
+  if C.is_cryogenic(entity) then C.plant(entity) end
+end
+
+function C.on_removed(entity)
+  if not C.is_cryogenic(entity) then return end
+  local plant = storage.cryo_plants and storage.cryo_plants[entity.unit_number]
+  if plant and plant.valid then plant.destroy() end
+  if storage.cryo_plants then storage.cryo_plants[entity.unit_number] = nil end
+end
+
+-- Give every cryogenic station its plant, as after a save from before plants.
+function C.scan_all()
+  for _, surface in pairs(game.surfaces) do
+    for _, st in pairs(surface.find_entities_filtered{name = C.STATIONS}) do C.plant(st) end
+  end
+end
+
+-- Draw cooling water for the cryocoolers' compressors from a pipe or tank touching the
+-- station: n coolers' worth over dt seconds.
+local function watered(station, dt, n)
+  local need = C.COOLER_WATER_PER_SECOND * dt * n
+  for _, e in pairs(station.surface.find_entities_filtered{area = box(station, 0.6),
       type = {"pipe", "pipe-to-ground", "storage-tank", "infinity-pipe"}}) do
     local fluid = e.get_fluid(1)
     if fluid and fluid.name == "water" then
@@ -75,12 +116,14 @@ local function watered(cooler, dt)
   return false
 end
 
--- Whether a running cryocooler touches a station.
+-- Whether a cryogenic station's cryocoolers run: it holds at least one, its plant has the
+-- power for them, and it has their water. The plant draws power only for the coolers inside.
 local function cooled(station, dt)
-  for _, cooler in ipairs(touching(station, C.CRYOCOOLER)) do
-    if S.power_fraction(cooler) > 0.5 and watered(cooler, dt) then return true end
-  end
-  return false
+  local n = math.min(C.MAX_COOLERS, S.count_item(station, C.CRYOCOOLER))
+  local plant = C.plant(station)
+  if plant then plant.power_usage = n * C.COOLER_KW * 1000 / 60 end
+  if n == 0 or not plant then return false end
+  return S.power_fraction(plant) > 0.5 and watered(station, dt, n)
 end
 
 -- The absorption of a station's cold test mass, as a share of KAGRA's: the best mass it
@@ -154,7 +197,7 @@ function C.apply(v, p, ev, ctx, missing)
   local plans = {}
   for i, st in ipairs(stations) do
     local floor = target
-    if target < C.CRYOSTAT_BELOW and #touching(st, C.CRYOSTAT) == 0 then
+    if target < C.CRYOSTAT_BELOW and S.count_item(st, C.CRYOSTAT) == 0 then
       floor = math.max(floor, C.RADIATIVE_FLOOR)
       report.no_cryostat = true
     end
@@ -209,18 +252,7 @@ end
 ------------------------------------------------------------------------------
 
 local function station_of(entity)
-  if Detectors.by_vertex[entity.name] then return entity end
-  for _, class in pairs(Detectors.classes) do
-    if entity.name == class.end_station then return entity end
-  end
-  if entity.name == C.CRYOSTAT then
-    for _, class in pairs(Detectors.classes) do
-      for _, name in ipairs({class.vertex, class.end_station}) do
-        local st = entity.surface.find_entities_filtered{name = name, area = box(entity, 0.6), limit = 1}[1]
-        if st then return st end
-      end
-    end
-  end
+  if Detectors.is_station(entity.name) then return entity end
 end
 
 local function contents_key(station)

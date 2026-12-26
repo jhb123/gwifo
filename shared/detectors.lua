@@ -37,6 +37,13 @@ D.classes = {
   -- outgas as well as its walls; both that and the size of a pump tee are game choices.
   km = {
     vertex = "gw-vertex-chamber", end_station = "gw-end-station", tube = "gw-beam-tube",
+    -- The cryogenic stations stand in for the others, and hold cryostats and cryocoolers
+    -- (scripts/detector/cryogenics.lua).
+    vertices = {"gw-vertex-chamber", "gw-cryogenic-vertex-chamber"},
+    end_stations = {"gw-end-station", "gw-cryogenic-end-station"},
+    -- A beam tube built on tunnel becomes this one, drawn as terrain over the buried tube
+    -- (scripts/detector/tunnel_tubes.lua).
+    underground_tube = "gw-tunnel-tube",
     laser = "gw-laser", recorder = "gw-data-recorder",
     metres_per_tile = 20, unit = "km", text = "",
     free_stages = 0, lamps = true,
@@ -67,6 +74,8 @@ D.classes = {
   prototype = {
     vertex = "gw-prototype-vertex-chamber", end_station = "gw-prototype-end-chamber",
     tube = "gw-prototype-beam-tube", laser = "gw-prototype-laser",
+    -- The argon-ion laser (1.10), or the Nd:YAG laser that 1.17 unlocks.
+    lasers = {"gw-prototype-laser", "gw-laser"},
     recorder = "gw-prototype-data-box",
     metres_per_tile = 1, unit = "m", text = "-prototype",
     free_stages = 1,         -- the pendulum
@@ -86,18 +95,30 @@ D.classes = {
   },
 }
 
--- Class keys by entity name. A class's `tubes` are its own tube and the beam tubes of
--- parts/ that join it (kind "tube", such as 3.5's long-run tube), which arms mix freely.
+-- Class keys by entity name. A class's `tubes` are its own tube, its underground tube, and
+-- the beam tubes of parts/ that join it (kind "tube", such as 3.5's long-run tube), which arms
+-- mix freely. `vertices` and `end_stations` list every chamber that can stand as one, and
+-- `lasers` every laser that can light it.
 local Parts = require("shared.parts")
-D.by_vertex, D.by_tube = {}, {}
+D.by_vertex, D.by_tube, D.by_end_station = {}, {}, {}
 for key, class in pairs(D.classes) do
   class.key = key
+  class.vertices = class.vertices or {class.vertex}
+  class.end_stations = class.end_stations or {class.end_station}
+  class.lasers = class.lasers or {class.laser}
   class.tubes = {class.tube}
+  if class.underground_tube then class.tubes[#class.tubes + 1] = class.underground_tube end
   for _, part in ipairs(Parts.list) do
     if part.kind == "tube" and part.tube_of == class.tube then class.tubes[#class.tubes + 1] = part.name end
   end
-  D.by_vertex[class.vertex] = key
+  for _, name in ipairs(class.vertices) do D.by_vertex[name] = key end
+  for _, name in ipairs(class.end_stations) do D.by_end_station[name] = key end
   for _, name in ipairs(class.tubes) do D.by_tube[name] = key end
+end
+
+-- Whether a name is a station that holds a test mass: a vertex or an end station.
+function D.is_station(name)
+  return D.by_vertex[name] ~= nil or D.by_end_station[name] ~= nil
 end
 
 -- Whether a square laser shines straight down an arm: it touches the side of the square

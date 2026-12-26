@@ -17,7 +17,7 @@ return {
   data = "cosmological",
   data_per_unit = 2,
   detector = {mass = 200, temperature = 123, susp = 0.04},
-  recipes = {"gw-silicon-test-mass", "gw-cryocooler"},
+  recipes = {"gw-silicon-test-mass", "gw-cryocooler", "gw-cryogenic-vertex-chamber", "gw-cryogenic-end-station"},
   rewards = {{type = "worker-robot-speed", modifier = 0.4}},
   done = {
     "Need cryocoolers (parts/cryocooler.lua) that consume power and coolant, and cryogenic suspensions (2.42) to run at 123 K, with silicon test masses (parts/silicon_test_mass.lua).",
