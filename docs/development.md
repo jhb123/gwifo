@@ -116,6 +116,7 @@ With the Steam copy, Steam quits the first window and relaunches the game, and t
 - `tests/environment_calibration.lua`: the exclusion-distance table behind `just calibrate-env`.
 - `tests/prototype_calibration.lua`, `tests/techtree_check.lua`, `tests/network_check.lua`: the scripts behind `just calibrate-prototype`, `just check-tree` and `just check-network`.
 - `docs/environment.md`: the physics of the factory's noise, with references.
+- `docs/finesse-gwinc-feasibility.md`: a feasibility study of using pygwinc and Finesse to check the noise model and to generate its tables, with a comparison of the game's curves against pygwinc.
 - `docs/paper/`: Weiss's paper, typeset (`weiss-1972-typeset-P720002-01.pdf`) and as the original 1972 scan (`weiss-1972-original-scan-P720002-00.pdf`).
 - `docs/references/`: LIGO documents the mod draws on:
   - the white paper behind the tech tree (`LIGO-T2300411-instrument-science-white-paper-2024.pdf`);

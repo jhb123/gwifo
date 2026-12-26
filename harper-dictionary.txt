@@ -77,3 +77,14 @@ cryostats
 Kamioka
 cryocoolers
 birefringent
+pygwinc
+GWINC
+MATLAB
+Cython
+Affero
+thermoelastic
+thermo
+pygwinc's
+RCON
+reflectivities
+megaparsecs
