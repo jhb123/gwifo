@@ -8,10 +8,11 @@ return {
   name = "gw-input-test-mass",
   kind = "component",  -- building, machine, component or item (parts/README.md)
   status = "working",
-  recipe = {ingredients = {{"steel-plate", 10}, {"copper-plate", 5}}, time = 4},
+  recipe = {ingredients = {{"gw-polished-fused-silica", 1}, {"gw-sputtering-target", 2}}, time = 15, category = "gw-coating"},
   -- Its icon is modelled in art/parts/input_test_mass.py: just render-parts input_test_mass.
   graphics = "graphics/parts/input-test-mass/",
   done = {
     "Require one in the vertex chamber for each arm once `finesse` is above 0.",
+    "Make it from a polished fused silica substrate coated in the coating chamber.",
   },
 }

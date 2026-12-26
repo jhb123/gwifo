@@ -3,6 +3,7 @@ The mod's console commands. /gw-next and /gw-event step through the mod's events
 (scripts/sequence.lua); the rest build demos and help try the mod (docs/guide.md, "Try it").
 ]]
 
+local MirrorFactory = require("scripts.mirror_factory")
 local Gallery = require("scripts.gallery")
 local Env = require("scripts.environment")
 local Factory = require("scripts.demo_factory")
@@ -51,6 +52,18 @@ commands.add_command("gw-demo-kagra", {"gw.command-demo-kagra"}, function(cmd)
   else
     player.print({"gw.demo-blocked", gps(blocker)})
   end
+end)
+
+commands.add_command("gw-demo-mirrors", {"gw.command-demo-mirrors"}, function(cmd)
+  local player = game.get_player(cmd.player_index)
+  if not player then return end
+  local pos = {x = player.position.x + 4, y = player.position.y + 6}
+  local f, blocker = MirrorFactory.build(player.surface, player.force, pos)
+  if not f then
+    player.print({"gw.demo-blocked", gps(blocker)})
+    return
+  end
+  player.print({"gw.demo-mirrors-built", gps(f.chest or player)})
 end)
 
 commands.add_command("gw-fast", {"gw.command-fast"}, function(cmd)

@@ -22,7 +22,7 @@ Its description says so, and [TODO.md](../TODO.md) lists it with its `todo` list
 | Kind | What the data stage makes |
 | --- | --- |
 | `building` | An entity copied from the steel chest, of `size`, with one inventory slot |
-| `machine` | An assembling machine that runs one fixed recipe, described by `machine` |
+| `machine` | An assembling machine described by `machine`, which runs one fixed recipe or any recipe of its category |
 | `tube` | A beam tube copied from the detector's own tube `tube_of`, which joins it in an arm |
 | `powered` | A building of `size` that draws `power`, such as `"100kW"`, made from an electric energy interface |
 | `tile` | A floor tile laid from the item, with concrete's edges and its own floor |
@@ -38,10 +38,10 @@ Its description says so, and [TODO.md](../TODO.md) lists it with its `todo` list
 | `size` | The width of a building or machine in tiles |
 | `tube_of` | For a tube, the beam tube it copies and joins |
 | `status` | `"placeholder"`, `"partial"` or `"working"` |
-| `recipe` | `{ingredients = {{"steel-plate", 10}}, time = 10}`, with `count` for more than one made and `extra` for by-products, such as `{{"stone", 5}}` |
+| `recipe` | `{ingredients = {{"steel-plate", 10}}, time = 10}`, with `count` for more than one made, `extra` for by-products, such as `{{"stone", 5}}`, and `category` for a recipe made only in one kind of machine, such as `"gw-polishing"` or `"chemistry"`. A fluid ingredient is written `{"petroleum-gas", 50, "fluid"}` |
 | `power` | For a powered building, what it draws |
 | `graphics` | The folder that holds the part's own `icon.png` and sprites, such as `"graphics/parts/weber-bar/"`. Every part has one |
-| `machine` | For a machine, its crafting category, fixed recipe, seconds per craft, power use, and result |
+| `machine` | For a machine, its crafting category, power use, and crafting speed; for one with a fixed recipe, also that recipe, its seconds per craft, and its result |
 | `todo` | What is still to do, one line each, shown with ❌ in `TODO.md` |
 | `done` | Tasks that are finished, moved here from `todo`, shown with ✅ |
 | `on_built(entity)` | A hook that runs when the part is built |

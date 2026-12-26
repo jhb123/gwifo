@@ -247,6 +247,23 @@ Each detector has its own metrics.
 **Open questions.**
 - Whether the metrics page belongs to each detector or to the network.
 
+## Making mirrors
+
+Every mirror is made from rock, by a chain that takes a real factory to run.
+The grinding mill grinds stone into quartz sand, and grinds sand with iron into polishing compound.
+The sand becomes a substrate. A furnace melts it into a glass blank (1.2), and a chemical plant fuses it with petroleum gas into a fused silica blank (1.27) or grows a sapphire blank (K.3) or a silicon blank (2.40).
+The polishing machine polishes each blank with the compound.
+Polished glass makes the prototype's beam splitter, test masses and mode cleaner by hand or in an assembling machine.
+Polished fused silica, sapphire and silicon go to the coating chamber (1.28), which coats them into the kilometre detector's test masses and recycling mirrors.
+Its coatings are worn from sputtering targets, which a chemical plant makes from steel, sand and sulfuric acid.
+The filter cavities and the output mode cleaner take polished fused silica and targets as well.
+
+**Status.** The chain is in the game (`parts/`, `prototypes/parts.lua`), and `/gw-demo-mirrors` builds a factory that makes input test masses from rock (`scripts/mirror_factory.lua`); `just test-factory` checks that it does.
+
+**Open questions.**
+
+- Whether the numbers of each step, such as 20 seconds to polish fused silica, give a line of a sensible size.
+
 ## Environment and the factory
 
 The factory shakes the ground, and the detector hears it.

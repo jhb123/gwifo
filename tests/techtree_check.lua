@@ -223,7 +223,7 @@ do
   local known = {}
   for _, part in ipairs(Parts.list) do
     known[part.name] = true
-    if part.machine then known[part.machine.recipe] = true end
+    if part.machine and part.machine.recipe then known[part.machine.recipe] = true end
   end
   local recipes = io.open(root .. "/prototypes/recipes.lua"):read("a")
   for name in recipes:gmatch('"(gw%-[%w%-]+)"') do known[name] = true end

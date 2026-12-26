@@ -2,7 +2,8 @@
 -- Builds the demo factory beside a fully researched detector with 200-tube arms, then
 -- checks that every machine runs, the train moves, the factory's terms are on the
 -- curve and cost range, `/gw-factory off` takes them off, and `on` puts them back.
--- Logs "GWTEST PASS" or "GWTEST FAIL: <reason>". With graphics, it also saves
+-- It also builds the mirror factory (scripts/mirror_factory.lua) and checks that it makes input
+-- test masses from rock. Logs "GWTEST PASS" or "GWTEST FAIL: <reason>". With graphics, it also saves
 -- screenshots to script-output/gwifo-factory/.
 
 local ARM_TUBES = 200
@@ -49,6 +50,11 @@ script.on_event(defines.events.on_tick, function(e)
     local id = remote.call("gwifo", "build_factory_demo", 1, 100.3, 100.7, ARM_TUBES)
     if not id then return fail("build_factory_demo refused to build") end
     log("GWTEST built factory demo, vertex " .. id)
+    -- The mirror factory, far from the detector so that it adds nothing to its noise.
+    local mf = remote.call("gwifo", "build_mirror_factory", 1, -700, -700)
+    if mf.blocked then return fail("the mirror factory is blocked by " .. mf.blocked) end
+    if #mf.failed > 0 then return fail("the mirror factory could not place " .. table.concat(mf.failed, "; ")) end
+    log("GWTEST built the mirror factory: " .. mf.made .. " entities")
   elseif t == 600 then
     -- The demo's arms are down: swap its turbo stations for silent ion pumps, as LIGO
     -- turns its turbos off to observe, so that what the detector hears is the factory.
@@ -109,8 +115,15 @@ script.on_event(defines.events.on_tick, function(e)
     local _, v = status()
     report("factory back on", v)
     if not (v.range < storage.off.range * 0.97) then return fail("restarting the factory did not cost range again") end
-    log(string.format("GWTEST PASS (range %.4g Mpc with the factory running, %.4g Mpc with it stopped)",
-      storage.on.range, storage.off.range))
+    -- The mirror factory has made input test masses from rock.
+    local mf = remote.call("gwifo", "mirror_factory_status")
+    for _, m in ipairs(mf.machines) do
+      log(string.format("GWTEST   mirror factory %s (%s): %s, %s made", m.name, tostring(m.recipe), tostring(m.status),
+        tostring(m.finished)))
+    end
+    if mf.made < 1 then return fail("the mirror factory made no input test masses") end
+    log(string.format("GWTEST PASS (range %.4g Mpc with the factory running, %.4g Mpc with it stopped; "
+      .. "the mirror factory made %d input test masses from rock)", storage.on.range, storage.off.range, mf.made))
     storage.done = true
   end
 end)

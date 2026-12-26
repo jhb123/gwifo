@@ -38,8 +38,9 @@ data:extend({
   },
   recipe("gw-data-recorder", {item("iron-chest", 1), item("electronic-circuit", 5)}, 2),
   recipe("gw-seismic-isolation-stack", {item("steel-plate", 10), item("iron-gear-wheel", 10)}, 5),
-  recipe("gw-beam-splitter", {item("electronic-circuit", 2), item("copper-plate", 5)}, 4),
-  recipe("gw-test-mass", {item("steel-plate", 10), item("copper-plate", 5)}, 4),
+  -- The prototype's optics, from polished glass (parts/polished_glass.lua).
+  recipe("gw-beam-splitter", {item("gw-polished-glass", 1), item("copper-plate", 2), item("electronic-circuit", 1)}, 4),
+  recipe("gw-test-mass", {item("gw-polished-glass", 1), item("steel-plate", 5)}, 4),
   -- The prototype detector, from red and green science materials (a game choice).
   recipe("gw-prototype-beam-tube", {item("pipe", 1), item("iron-plate", 1)}, 0.5),
   recipe("gw-prototype-turbo-pump", {item("engine-unit", 1), item("electronic-circuit", 3), item("pipe", 2)}, 3),

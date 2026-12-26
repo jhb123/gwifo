@@ -42,6 +42,12 @@ It researches the KAGRA track and the technologies it needs, and nothing else. I
 It locks once the arms have pumped down and the cryocoolers have cooled the test masses, which takes about a minute.
 `/gw-demo-kagra 50` does the same with shorter arms.
 
+`/gw-demo-mirrors` builds a factory that makes input test masses from rock.
+Drills dig stone, and grinding mills grind it into quartz sand and polishing compound.
+A chemical plant fuses the sand into fused silica blanks, a polishing machine polishes them, and a coating chamber coats them with sputtering targets from a second chemical plant.
+Its first test mass reaches the chest after about a minute.
+Infinity chests and pipes stand in for the iron, steel, petroleum gas and sulfuric acid.
+
 `/gw-demo-factory` builds a detector with 200-tube arms and a running factory inside its L, to show the factory's noise on the noise curve.
 It researches every gravitational-wave technology, as `/gw-demo-max` does, and unlocks the engine unit recipe for the factory's assemblers.
 `/gw-factory off` stops the factory and its train, and `/gw-factory on` starts them again, so you can watch the factory's lines leave the curve and come back.
