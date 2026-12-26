@@ -157,6 +157,11 @@ remote.add_interface("gwifo", {
     end
     return taken
   end,
+  -- Put an item in the bay of a laser, for tests: returns how many went in.
+  laser_bay_give = function(laser, name, count)
+    local bay = laser and laser.valid and LaserBay.bay(laser)
+    return bay and bay.insert{name = name, count = count or 1} or 0
+  end,
   -- The observatory's statistics for a force, for tests: each kind's series with its total
   -- (a flow) or its latest one-minute reading (a gauge), and how many segments of data the
   -- graph of each kind draws at the 10-minute scale.

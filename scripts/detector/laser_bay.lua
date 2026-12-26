@@ -1,6 +1,7 @@
 --[[
-The laser's bay: what goes in the kilometre laser, such as the squeezer (2.26), whose
-optical parametric oscillator is pumped by light split from the main beam.
+The laser's bay: what goes in a laser. The Pockels cell (1.11) modulates its light for the
+fringe lock, the servo (1.14) holds its amplitude and frequency steady, and the squeezer
+(2.26) is pumped by light split from the main beam.
 
 The laser is an electric-energy interface, which has no inventory, so each laser has a
 hidden container, gw-laser-bay (prototypes/entities.lua), made when the laser is built and
@@ -11,7 +12,7 @@ click). The bay is found by the laser's unit number, so it goes wherever the las
 local B = {}
 
 B.BAY = "gw-laser-bay"
-B.LASERS = {"gw-laser"}
+B.LASERS = {"gw-prototype-laser", "gw-laser"}
 local IS_LASER = {}
 for _, name in ipairs(B.LASERS) do IS_LASER[name] = true end
 
@@ -70,6 +71,23 @@ end
 function B.scan_all()
   for _, surface in pairs(game.surfaces) do
     for _, e in pairs(surface.find_entities_filtered{name = B.LASERS}) do B.bay(e) end
+  end
+end
+
+-- Once, for a save made when the photodetector held the Pockels cell and its servo: put the
+-- parts its force can make into each laser that has none, so that no detector loses its lock.
+B.LEGACY_PARTS = {"gw-pockels-cell", "gw-laser-servo"}
+function B.give_legacy_parts()
+  if storage.laser_parts_given then return end
+  storage.laser_parts_given = true
+  for _, surface in pairs(game.surfaces) do
+    for _, e in pairs(surface.find_entities_filtered{name = B.LASERS}) do
+      local bay = B.bay(e)
+      for _, name in ipairs(B.LEGACY_PARTS) do
+        local recipe = e.force.recipes[name]
+        if bay and recipe and recipe.enabled and bay.get_item_count(name) == 0 then bay.insert{name = name, count = 1} end
+      end
+    end
   end
 end
 

@@ -226,7 +226,11 @@ local function build_demo(surface, origin, force, arm_tubes, opts)
   local laser = make(KM.laser, cx - REACH, cy)
   make(Fittings.FREQUENCY_REFERENCE, cx - REACH - 2.5, cy + 0.5)
   local bay = LaserBay.bay(laser)
-  if bay then bay.insert{name = Fittings.SQUEEZER, count = 1} end
+  if bay then
+    for _, name in ipairs({Fittings.POCKELS_CELL, Fittings.LASER_SERVO, Fittings.SQUEEZER}) do
+      bay.insert{name = name, count = 1}
+    end
+  end
   -- South-west of the vertex: the chamber's gantry would hide it to the north.
   make(KM.recorder, O.x - REACH, O.y + REACH)
 
@@ -357,6 +361,11 @@ local function build_prototype_demo(surface, origin, force, arm_tubes, from_air)
   vertex.insert{name = "gw-seismic-isolation-stack", count = 2}
   vertex.insert{name = "gw-beam-splitter", count = 1}
   vertex.insert{name = "gw-photodetector", count = 1}
+  local bay = LaserBay.bay(laser)
+  if bay then
+    bay.insert{name = Fittings.POCKELS_CELL, count = 1}
+    bay.insert{name = Fittings.LASER_SERVO, count = 1}
+  end
   vertex.insert{name = Fittings.INPUT_TEST_MASS, count = 2}
   vertex.insert{name = Fittings.POWER_RECYCLING_MIRROR, count = 1}
   vertex.insert{name = Fittings.SIGNAL_RECYCLING_MIRROR, count = 1}
@@ -424,7 +433,7 @@ local function kit_contents(arm_tubes)
     {Fittings.FUSED_SILICA_TEST_MASS, 2}, {Fittings.INGAAS_PHOTODETECTOR, 1},
     {Fittings.INPUT_TEST_MASS, 2}, {Fittings.POWER_RECYCLING_MIRROR, 1}, {Fittings.SIGNAL_RECYCLING_MIRROR, 1},
     {Fittings.MODE_CLEANER, 1}, {Fittings.OUTPUT_MODE_CLEANER, 1}, {Fittings.FREQUENCY_REFERENCE, 1},
-    {Fittings.SQUEEZER, 1}, {Fittings.KM_FILTER_CAVITY, 1},
+    {Fittings.SQUEEZER, 1}, {Fittings.POCKELS_CELL, 1}, {Fittings.LASER_SERVO, 1}, {Fittings.KM_FILTER_CAVITY, 1},
     {Fittings.SEISMOMETER, 3 * Fittings.SEISMOMETERS_PER_STATION},
     {"electric-energy-interface", 1},
     {"substation", 2 * math.ceil((arm_tubes + 3) / 14) + 2},

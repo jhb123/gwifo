@@ -129,7 +129,7 @@ local laser_bay = copy_of("container", "steel-chest")
 laser_bay.name = "gw-laser-bay"
 laser_bay.icons = laser.icons
 laser_bay.icon = nil
-laser_bay.localised_name = {"entity-name.gw-laser"}
+laser_bay.localised_name = {"gw.laser-bay"}
 laser_bay.flags = {"not-on-map", "placeable-off-grid", "not-blueprintable", "not-deconstructable",
                    "not-upgradable", "no-copy-paste", "hide-alt-info"}
 laser_bay.hidden = true
@@ -138,7 +138,7 @@ laser_bay.minable = nil
 laser_bay.collision_mask = {layers = {}}
 laser_bay.collision_box = {{-0.4, -0.4}, {0.4, 0.4}}
 laser_bay.selection_box = {{-0.5, -0.5}, {0.5, 0.5}}
-laser_bay.inventory_size = 2
+laser_bay.inventory_size = 4
 laser_bay.picture = empty
 laser_bay.circuit_connector = nil
 laser_bay.circuit_wire_max_distance = 0

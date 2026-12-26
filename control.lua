@@ -214,6 +214,7 @@ script.on_configuration_changed(function()
   for _, force in pairs(game.forces) do Fittings.set_all_laser_power(force) end
   -- Lasers built before they had a bay for the squeezer get one.
   LaserBay.scan_all()
+  LaserBay.give_legacy_parts()
   Cryo.scan_all()
   TunnelTubes.scan_all()
 end)

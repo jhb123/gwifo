@@ -204,7 +204,7 @@ do
   end
   local problems = {}
   for _, part in ipairs({class.vertex, class.end_station, class.tube, class.laser, class.recorder,
-                         class.chamber_pumps[1], "gw-beam-splitter", "gw-photodetector", "gw-test-mass"}) do
+                         class.chamber_pumps[1], "gw-beam-splitter", "gw-photodetector", "gw-pockels-cell", "gw-test-mass"}) do
     local t = unlocked_by[part]
     if not t then
       problems[#problems + 1] = part .. " is unlocked by nothing"

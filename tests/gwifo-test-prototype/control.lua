@@ -156,10 +156,34 @@ local TESTS = {
     storage.ndyag = game.surfaces[1].create_entity{name = "gw-laser", position = {p.x - 0.5, p.y + 0.5},
                                                    force = "player", raise_built = true}
     if not storage.ndyag then return fail("no room for the Nd:YAG laser at the prototype") end
+    -- Its Pockels cell and servo move across with it, as a player would move them.
+    for _, name in ipairs({"gw-pockels-cell", "gw-laser-servo"}) do
+      if remote.call("gwifo", "laser_bay_give", storage.ndyag, name) ~= 1 then
+        return fail("the Nd:YAG laser's bay took no " .. name)
+      end
+    end
   end,
   [5600] = function()
     if not status("laser").locked then return fail("the prototype did not lock with the Nd:YAG laser") end
     log("GWTEST the Nd:YAG laser lights the prototype")
+    -- Without the Pockels cell in its laser, the fringe lock has nothing to read (1.11).
+    if remote.call("gwifo", "laser_bay_take", storage.units.laser, "gw-pockels-cell") ~= 1 then
+      return fail("the Nd:YAG laser had no Pockels cell to take")
+    end
+  end,
+  [5900] = function()
+    local v = status("laser")
+    if v.locked then return fail("locked without a Pockels cell in the laser") end
+    local named = false
+    for _, key in ipairs(v.problem_keys or {}) do if key == "gw.problem-pockels-cell" then named = true end end
+    if not named then return fail("no problem names the missing Pockels cell: " .. serpent.line(v.problem_keys)) end
+    if remote.call("gwifo", "laser_bay_give", storage.ndyag, "gw-pockels-cell") ~= 1 then
+      return fail("could not put the Pockels cell back")
+    end
+    log("GWTEST without its Pockels cell the prototype cannot lock")
+  end,
+  [6500] = function()
+    if not status("laser").locked then return fail("no lock with the Pockels cell put back") end
   end,
   -- With graphics (just screenshots-prototype), a picture of the locked one and its plot.
   [1200] = function()

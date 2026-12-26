@@ -347,7 +347,7 @@ flowchart LR
 
 - **Strand.** C. **Prerequisites.** `1.10`. **Priority.** Keep.
 - **History.** Weiss proposed holding the interferometer on a fixed fringe with a servo, and reading the signal by modulating the phase of the light with a Pockels cell and demodulating the photodetector current at the modulation frequency. This heterodyne readout, at radio frequencies, was the standard method until the late 2000s.
-- **Game.** Unlocks `gw-photodetector` and the lock condition. Sets `readout = "rf"`, which multiplies the shot noise by sqrt(3/2) until `2.24`.
+- **Game.** Unlocks `gw-photodetector`, which goes in the vertex chamber, and `gw-pockels-cell`, which goes in the laser's bay, and the lock condition: a detector does not lock without both. Sets `readout = "rf"`, which multiplies the shot noise by sqrt(3/2) until `2.24`.
 - **Sources.** Weiss 1972; Niebauer et al. 1991.
 
 ### 1.12 Herriott delay lines
@@ -368,7 +368,7 @@ flowchart LR
 
 - **Strand.** C. **Prerequisites.** `1.13`. **Priority.** Keep.
 - **History.** A cavity resonates only when its length matches the laser's wavelength, so it needs a servo. Drever, Hall, and colleagues adapted Pound's microwave technique to lasers in 1983. The same method locks the laser frequency to a reference cavity, which reduces the frequency noise of section 5.2 of the Weiss report.
-- **Game.** Unlocks `gw-frequency-reference`, a reference cavity beside the laser, and lowers `freq`.
+- **Game.** Unlocks `gw-frequency-reference`, a reference cavity beside the laser, and `gw-laser-servo`, the circuit in the laser's bay that holds its amplitude and frequency steady, and lowers `freq`. The lower `freq`, and those of later research, count only with both.
 - **Sources.** Pound 1946; Drever et al. 1983; Black 2001.
 
 ### 1.15 The mode cleaner

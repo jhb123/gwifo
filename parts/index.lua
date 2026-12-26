@@ -19,6 +19,8 @@ return {
   "parts.polished_sapphire",
   "parts.silicon_blank",
   "parts.polished_silicon",
+  "parts.pockels_cell",
+  "parts.laser_servo",
   "parts.mode_cleaner",
   "parts.input_test_mass",
   "parts.fused_silica_test_mass",

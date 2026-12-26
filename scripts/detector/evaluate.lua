@@ -12,6 +12,7 @@ local Strain = require("shared.strain_data")
 local G = require("scripts.detector.geometry")
 local Envelope = require("scripts.detector.envelope")
 local Fittings = require("scripts.detector.fittings")
+local LaserBay = require("scripts.detector.laser_bay")
 local Underground = require("scripts.detector.underground")
 local Cryo = require("scripts.detector.cryogenics")
 local S = require("scripts.detector.state")
@@ -130,6 +131,14 @@ local function evaluate(v)
   end
   if Fittings.count_any(vertex, Fittings.PHOTODETECTORS) < 1 then
     table.insert(ev.problems, {"gw.problem-photodetector"})
+  end
+  -- The fringe lock reads the sidebands a Pockels cell in the laser puts on its light (1.11).
+  local modulated = false
+  for _, l in ipairs(lasers) do
+    if LaserBay.count(l.laser, Fittings.POCKELS_CELL) > 0 then modulated = true end
+  end
+  if #lasers > 0 and not modulated then
+    table.insert(ev.problems, {"gw.problem-pockels-cell"})
   end
   for _, arm in pairs(arms) do
     local es = arm.end_station

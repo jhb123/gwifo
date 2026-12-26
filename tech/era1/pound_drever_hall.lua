@@ -15,6 +15,6 @@ return {
   packs = 2,
   data = "basic",
   detector = {freq = 0.01},
-  recipes = {"gw-frequency-reference"},
+  recipes = {"gw-frequency-reference", "gw-laser-servo"},
   rewards = {{type = "character-crafting-speed", modifier = 0.1}},
 }

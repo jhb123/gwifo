@@ -15,6 +15,6 @@ return {
   packs = 2,
   data = false,
   detector = {readout = "rf"},
-  recipes = {"gw-photodetector"},
+  recipes = {"gw-photodetector", "gw-pockels-cell"},
   rewards = {},
 }

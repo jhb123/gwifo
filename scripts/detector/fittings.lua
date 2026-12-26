@@ -30,6 +30,8 @@ F.PHOTODETECTORS = {F.PHOTODETECTOR, F.INGAAS_PHOTODETECTOR}
 F.FILTER_CAVITY = "gw-filter-cavity"
 F.KM_FILTER_CAVITY = "gw-km-filter-cavity"
 F.SQUEEZER = "gw-squeezer"
+F.POCKELS_CELL = "gw-pockels-cell"
+F.LASER_SERVO = "gw-laser-servo"
 F.SEISMOMETER = "gw-seismometer"
 F.SUPERATTENUATOR = "gw-superattenuator"
 F.GATE_VALVE = "gw-gate-valve"
@@ -224,16 +226,19 @@ function F.apply(p, ev, ctx)
     end
   end
 
-  -- The laser's frequency is held to a reference cavity beside it (1.14), and its light
-  -- passes the input mode cleaner in the vertex chamber (1.15).
-  local referenced = false
+  -- The laser's servo, in its bay, holds its amplitude and frequency steady (1.14): to the
+  -- reference cavity beside it, and by the prestabilised laser's loops (2.6). Its light passes
+  -- the input mode cleaner in the vertex chamber (1.15).
+  local referenced, servoed = false, false
   for _, l in ipairs(ctx.lasers or {}) do
     if #near(l.laser, F.FREQUENCY_REFERENCE, F.REFERENCE_REACH) > 0 then referenced = true end
+    if LaserBay.count(l.laser, F.LASER_SERVO) > 0 then servoed = true end
   end
   local cleaned = count_item(vertex, F.MODE_CLEANER) > 0
-  if p.freq < 1 and not referenced then
+  if p.freq < 1 and not (referenced and servoed) then
     p.freq = 1
-    missing("frequency-reference")
+    if not servoed then missing("laser-servo") end
+    if not referenced then missing("frequency-reference") end
   end
   if p.mode_cleaner < 1 and not cleaned then
     p.mode_cleaner = 1
