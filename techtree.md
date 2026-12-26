@@ -460,7 +460,7 @@ flowchart LR
 
 - **Strand.** A. **Prerequisites.** `1.6`. **Priority.** Keep.
 - **History.** Weiss compared aluminium, with `Q` of 1e5, with quartz, at 1e6. Fused silica has low mechanical loss and low optical absorption, and became the test-mass material of initial LIGO, Virgo, GEO600, and Advanced LIGO.
-- **Game.** Unlocks the fused silica `gw-test-mass`, which lowers `susp` and the thermal noise of the mass. Fused silica blanks are made in a chemical plant from quartz sand and petroleum gas, so the technology needs oil processing, and are polished into the substrates of the later mirrors.
+- **Game.** Unlocks the fused silica `gw-test-mass`, which lowers `susp` and the thermal noise of the mass. Fused silica blanks are made in a chemical plant from quartz sand and petroleum gas, so the technology needs oil processing. A polished substrate takes four stages: the blank is annealed in a furnace, lapped flat in the polishing machine, then polished for a minute, and one in five is scratched and scrapped.
 - **Sources.** Weiss 1972; Saulson 1990.
 
 ### 1.28 Low-loss dielectric mirrors

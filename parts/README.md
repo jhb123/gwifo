@@ -42,6 +42,7 @@ Its description says so, and [TODO.md](../TODO.md) lists it with its `todo` list
 | `power` | For a powered building, what it draws |
 | `graphics` | The folder that holds the part's own `icon.png` and sprites, such as `"graphics/parts/weber-bar/"`. Every part has one |
 | `buried` | For a powered part, that it stands below ground: the player walks over it, and the script draws its sprite on the ground (`scripts/detector/tunnel_tubes.lua`), as for the drainage pump |
+| `recipe.yield` | The chance, below 1, that a craft makes the part at all; the rest are scrapped, as a scratched substrate is |
 | `machine` | For a machine, its crafting category, power use, and crafting speed; for one with a fixed recipe, also that recipe, its seconds per craft, and its result |
 | `todo` | What is still to do, one line each, shown with ❌ in `TODO.md` |
 | `done` | Tasks that are finished, moved here from `todo`, shown with ✅ |

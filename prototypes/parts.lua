@@ -188,8 +188,11 @@ end
 
 -- What a part's recipe makes: the part, and any by-products, such as the stone dug out
 -- for a tunnel.
+-- A yield below 1 is the chance that a craft makes the part at all, as when a polished substrate
+-- comes off the lap scratched.
 local function results_of(part)
-  local list = {{type = "item", name = part.name, amount = part.recipe.count or 1}}
+  local list = {{type = "item", name = part.name, amount = part.recipe.count or 1,
+                 independent_probability = part.recipe.yield}}
   for _, extra in ipairs(part.recipe.extra or {}) do
     list[#list + 1] = {type = "item", name = extra[1], amount = extra[2]}
   end

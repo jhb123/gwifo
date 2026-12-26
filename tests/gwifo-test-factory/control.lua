@@ -10,6 +10,9 @@ local ARM_TUBES = 200
 local T_ON = 4800    -- the detector has locked and the factory has run for a minute
 local T_OFF = 5700   -- 15 s after switching the factory off
 local T_BACK = 6600  -- 15 s after switching it back on
+-- Six minutes after the mirror factory is built: a substrate takes a few minutes from rock, as
+-- it is fused, annealed, lapped and polished, and one in five is scratched.
+local T_MIRRORS = 21600
 
 local function status()
   local s = remote.call("gwifo", "status")
@@ -115,6 +118,8 @@ script.on_event(defines.events.on_tick, function(e)
     local _, v = status()
     report("factory back on", v)
     if not (v.range < storage.off.range * 0.97) then return fail("restarting the factory did not cost range again") end
+    storage.back = true
+  elseif t == T_MIRRORS and storage.back then
     -- The mirror factory has made input test masses from rock.
     local mf = remote.call("gwifo", "mirror_factory_status")
     for _, m in ipairs(mf.machines) do
