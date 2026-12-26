@@ -61,7 +61,9 @@ local function on_built(event)
     if e.valid then TunnelTubes.on_built(e) end
     return
   end
-  TunnelTubes.on_built(e)
+  -- A pump chamber on tunnel is buried the same way.
+  e = TunnelTubes.on_built(e)
+  if not (e and e.valid) then return end
   Cryo.on_built(e)
   S.register_vertex(e)
   Env.register(e)
@@ -83,6 +85,14 @@ end
 for _, t in ipairs(Env.TYPES) do build_filter[#build_filter + 1] = {filter = "type", type = t} end
 for _, order in ipairs({Vac.PUMP_ORDER, Vac.BENCH_PUMP_ORDER}) do
   for _, name in ipairs(order) do build_filter[#build_filter + 1] = {filter = "name", name = name} end
+end
+for _, name in pairs(Vac.BURIED) do build_filter[#build_filter + 1] = {filter = "name", name = name} end
+
+-- A pump buried or unburied when tunnel is laid or taken up keeps making its noise as the
+-- same source under its new unit number.
+TunnelTubes.on_swap = function(old_unit, new)
+  Env.unregister(old_unit)
+  Env.register(new)
 end
 -- Built events also see beam tubes and their ghosts, to refuse kinks, and parts, for
 -- their hooks.
@@ -205,6 +215,7 @@ script.on_configuration_changed(function()
   -- Lasers built before they had a bay for the squeezer get one.
   LaserBay.scan_all()
   Cryo.scan_all()
+  TunnelTubes.scan_all()
 end)
 
 script.on_nth_tick(S.UPDATE_TICKS, function()

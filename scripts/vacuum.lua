@@ -177,6 +177,15 @@ V.PUMPS = {
 }
 V.PUMP_ORDER = {"gw-pump-turbo", "gw-pump-ion", "gw-pump-cryo", "gw-pump-tsp", "gw-pump-neg"}
 V.BENCH_PUMP_ORDER = {"gw-prototype-turbo-pump", "gw-prototype-ion-pump"}
+-- A pump chamber on tunnel is buried (scripts/detector/tunnel_tubes.lua): it becomes its buried
+-- twin, which pumps the same and shows only as a hatch in the ground. V.BURIED gives the twin of
+-- each pump, and V.SURFACE the pump of each twin.
+V.BURIED, V.SURFACE = {}, {}
+for _, name in ipairs(V.PUMP_ORDER) do
+  local buried = name .. "-buried"
+  V.BURIED[name], V.SURFACE[buried] = buried, name
+  V.PUMPS[buried] = V.PUMPS[name]
+end
 V.REGEN_BELOW = 0.2   -- regenerate when a saturating gas's speed falls below this fraction
 
 -- NEG-coated tube walls (TiZrV, Benvenuti et al., Vacuum 53, 219, 1999, as in CERN's

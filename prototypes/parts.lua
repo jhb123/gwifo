@@ -158,7 +158,13 @@ local function powered(part)
   e.picture = picture_of(sprites_of(part))
   e.max_health = 200 * part.size
   boxes(e, part.size)
-  return e
+  if not part.buried then return e end
+  -- A buried part, such as the drainage pump, stands below ground: the player walks over it, and
+  -- the script draws its picture on the ground (scripts/detector/tunnel_tubes.lua), from this sprite.
+  local ground = {type = "sprite", name = "gw-ground-" .. part.name, layers = e.picture.layers}
+  e.picture = {filename = "__core__/graphics/empty.png", size = 1}
+  e.collision_mask = {layers = {item = true, meltable = true, object = true, water_tile = true, is_lower_object = true}}
+  return e, ground
 end
 
 -- A floor tile laid from its item: concrete's edges and sounds, with its own floor, 8
@@ -216,7 +222,9 @@ for i, part in ipairs(Parts.list) do
   if part.kind == "tube" then
     out[#out + 1] = beam_tube(part)
   elseif part.kind == "powered" then
-    out[#out + 1] = powered(part)
+    local e, ground = powered(part)
+    out[#out + 1] = e
+    out[#out + 1] = ground
   elseif part.kind == "tile" then
     out[#out + 1] = tile(part)
   elseif part.kind == "machine" then

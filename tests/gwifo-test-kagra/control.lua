@@ -73,6 +73,20 @@ local TESTS = {
       return fail("the arms on tunnel are not buried: " .. buried .. " buried, " .. open .. " open")
     end
     storage.buried = buried
+    -- Its pumps are below ground too: the pump chambers on the tunnel are buried twins, and
+    -- they and the drainage pumps show only their ground art.
+    local open_pumps, buried_pumps = #find("gw-pump-turbo"), #find("gw-pump-turbo-buried")
+    if open_pumps > 0 or buried_pumps < 2 then
+      return fail("the pumps on tunnel are not buried: " .. buried_pumps .. " buried, " .. open_pumps .. " open")
+    end
+    for _, name in ipairs({"gw-pump-turbo-buried", "gw-drainage-pump"}) do
+      for _, e in pairs(find(name)) do
+        if not remote.call("gwifo", "has_ground_art", e.unit_number) then
+          return fail(name .. " at " .. serpent.line(e.position) .. " has nothing drawn on the ground")
+        end
+        if e.prototype.collision_mask.layers.player then return fail(name .. " blocks the player") end
+      end
+    end
     if s.ground > 0.01 * 0.1 + 1e-12 then return fail("the ground is no quieter underground: " .. s.ground) end
     if s.mass > 40 then return fail("sapphire did not cap the test mass: " .. s.mass) end
     if not s.cryo then return fail("the test masses are not being cooled: " .. serpent.line(s.notices)) end
