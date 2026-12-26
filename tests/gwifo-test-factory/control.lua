@@ -132,3 +132,11 @@ script.on_event(defines.events.on_tick, function(e)
     storage.done = true
   end
 end)
+
+-- A graphics run has a player, and freeplay would play its intro, which waits for Tab.
+script.on_init(function()
+  if remote.interfaces["freeplay"] then
+    remote.call("freeplay", "set_skip_intro", true)
+    remote.call("freeplay", "set_disable_crashsite", true)
+  end
+end)
