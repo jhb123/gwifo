@@ -67,6 +67,10 @@ At 10 Hz the game's curve is 12 times too quiet, because pygwinc's suspension th
 The game's curve therefore reaches its lowest point at 54 Hz, where pygwinc's reaches it at 249 Hz, and the game names scattered light as Advanced LIGO's limit, where pygwinc names quantum noise and coating Brownian noise.
 These differences change what a player learns from the plot, so they justify the work this study proposes.
 
+Since this comparison, the game's shot noise and radiation pressure follow Kimble et al. and Buonanno and Chen, with resonant sideband extraction widening the band to 430 Hz.
+Its Advanced LIGO quantum noise is now within 5 % of pygwinc's at 10 Hz, 100 Hz, and 1 kHz.
+The missing suspension thermal noise remains, so the game's Advanced LIGO is now limited by radiation pressure at 50 Hz.
+
 ## Options
 
 ### Run the tools while the game is played

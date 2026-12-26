@@ -88,3 +88,6 @@ pygwinc's
 RCON
 reflectivities
 megaparsecs
+Buonanno
+Kimble
+sideband

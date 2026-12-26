@@ -133,7 +133,7 @@ The noise curve is the sum of terms from 1 Hz to 10 kHz, each tied to hardware t
 
 | Term | Set by |
 | --- | --- |
-| Quantum shot noise and radiation pressure | Laser power, readout, squeezing, and test-mass mass |
+| Quantum shot noise and radiation pressure | Laser power, power recycling, optical gain, arm length, wavelength, signal recycling or resonant sideband extraction, readout, squeezing, and test-mass mass |
 | Seismic | Isolation stages, active or passive platforms, and siting underground |
 | Newtonian | Ground motion near the test masses, and geophone arrays that subtract it |
 | Suspension and coating thermal | Materials, mass, beam size, and temperature |
@@ -141,6 +141,8 @@ The noise curve is the sum of terms from 1 Hz to 10 kHz, each tied to hardware t
 | Laser frequency | Frequency stabilisation and arm-length matching |
 | Scattered light | Baffles and wavelength |
 | Factory environment | Machines, trains, and explosions near the detector |
+
+The quantum terms are physical. Shot noise is that of a Michelson with Fabry-Perot arms or delay lines, from the light on the beam splitter, the wavelength, the optical gain, and the arm length (Kimble et al., Phys. Rev. D 65, 022002, 2001). Signal recycling narrows the signal's band and resonant sideband extraction widens it, as Buonanno and Chen give for a tuned signal-recycling mirror (Phys. Rev. D 64, 042006, 2001). Radiation pressure follows from the shot noise, because the two multiply to half the square of the standard quantum limit. For Advanced LIGO the model is within 5 % of pygwinc's quantum noise at 10 Hz, 100 Hz, and 1 kHz.
 
 Several technologies add a decision to the curve rather than a better number.
 
@@ -151,7 +153,7 @@ Several technologies add a decision to the curve rather than a better number.
 
 The figure of merit is the binary neutron star (BNS) range, the distance at which the detector hears a merger of two neutron stars, averaged over the sky.
 
-**Status.** `scripts/noise.lua` computes 12 terms, including the factory's own noise, and plots them on the status panel. The script computes the BNS range from the curve, and a 200-tile detector with Advanced LIGO parameters gives 173 Mpc. The terms are shapes with fitted constants rather than equations driven by part properties. The heterodyne penalty, the signal-recycling dial of the Mizuno limit, the squeezing angle, the readout angle of balanced homodyne readout, and the standard quantum limit on the plot are all in the game, the dials under the status panel.
+**Status.** `scripts/noise.lua` computes 12 terms, including the factory's own noise, and plots them on the status panel. The script computes the BNS range from the curve, and a 200-tile detector with Advanced LIGO parameters gives 173 Mpc. The quantum terms are physical, as described above, and the others are shapes with fitted constants rather than equations driven by part properties. The heterodyne penalty, the signal-recycling dial of the Mizuno limit, the squeezing angle, the readout angle of balanced homodyne readout, and the standard quantum limit on the plot are all in the game, the dials under the status panel.
 
 **Open questions.**
 - Should the player just be given a sensibly made interferometer rather than the ability to

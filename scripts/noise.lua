@@ -60,7 +60,7 @@ for i = -21, 90 + 9 do N.FREQS[#N.FREQS + 1] = N.BAND_MIN * 10 ^ (i / N.PER_DECA
 N.BAND_FIRST, N.BAND_LAST = 22, 22 + 90
 
 N.STRAIN_SCALE = 2.6e-18     -- game strain index to 1/sqrt(Hz)
-N.RANGE_SCALE = 0.002981     -- game range to Mpc: Advanced LIGO at 200 tiles gives 173 Mpc
+N.RANGE_SCALE = 0.003044     -- game range to Mpc: Advanced LIGO at 200 tiles gives 173 Mpc
 -- Game displacement unit in metres. A strain index h over an arm of L tiles is a
 -- displacement h*L game units, and a strain h*STRAIN_SCALE over L*20 m, so one unit
 -- is STRAIN_SCALE*20 m. The site's ground motion, 6e8/f^2 units, is then 3.1e-8/f^2
@@ -92,6 +92,29 @@ local function optical_gain(p)
   return b * math.exp(-b * (1 - p.mirror_r) / 2)
 end
 
+-- Advanced LIGO's signal-recycling mirror transmits 32.5 % of the power (pygwinc's aLIGO
+-- budget, Optics.SRM.Transmittance), which resonant sideband extraction (2.25) uses.
+N.RSE_SRM_TRANSMISSION = 0.325
+
+--[[
+How much a signal-recycling mirror changes the band of the arms, the ratio of the signal's
+bandwidth to the arm cavity's, gamma_s / gamma. Buonanno and Chen (Phys. Rev. D 64, 042006,
+2001, eqs. 2.20 to 2.26) give the quantum noise of a signal-recycled interferometer. Tuned,
+it takes the form of a conventional interferometer's (Kimble et al., Phys. Rev. D 65,
+022002, 2001) with the arm's half-bandwidth gamma replaced by gamma_s, at the same power
+stored in the arms. With rho the mirror's amplitude reflectivity, resonant sideband
+extraction (phi = pi/2) widens the band, gamma_s = gamma (1 + rho) / (1 - rho), 10.2 times
+for Advanced LIGO, and signal recycling (phi = 0) narrows it by the same form with -rho:
+p.signal_recycling is that narrowing.
+]]
+local function signal_band(p)
+  if p.rse then
+    local rho = math.sqrt(1 - N.RSE_SRM_TRANSMISSION)
+    return (1 + rho) / (1 - rho)
+  end
+  return 1 / math.max(1, p.signal_recycling)
+end
+
 -- Derived optical quantities for a detector.
 -- p: parameters from techtree.detector_params; c: the built configuration
 -- {length, mismatch, stages, laser_fraction, pressure}.
@@ -101,10 +124,10 @@ function N.optics(p, c)
   o.bs_power = p.laser_watts * c.laser_fraction * p.recycling
   if not p.tcs then o.bs_power = math.min(o.bs_power, BS_POWER_LIMIT) end
   o.arm_power = o.bs_power / 2 * o.gain
-  -- Signal recycling (Meers, Phys. Rev. D 38, 2317, 1988) builds the signal up by a factor
-  -- and narrows the band by the same: the product of the two is fixed (Mizuno 1995).
-  o.signal_gain = p.rse and 1 or p.signal_recycling
-  o.pole = POLE_CONSTANT / (c.length * o.gain * o.signal_gain)
+  o.band = signal_band(p)
+  -- The arms' pole, and the signal's, which a signal-recycling mirror moves.
+  o.arm_pole = POLE_CONSTANT / (c.length * o.gain)
+  o.pole = o.arm_pole * o.band
   o.pi_unstable = (not p.pi_damping) and o.arm_power > PI_POWER_LIMIT
   return o
 end
@@ -117,12 +140,18 @@ end
 N.COOLER_LINE = 3e-6
 N.HETERODYNE_PENALTY = math.sqrt(1.5)
 
--- The standard quantum limit of the model: the lowest quantum noise that shot noise and
--- radiation pressure can make together at one frequency, with a perfect photodetector and
--- no squeezing, sqrt(2 * shot * radiation). Like the real limit, sqrt(8 hbar / (m w^2)) / L,
--- it goes as 1 / (f sqrt(m)), whatever the power, the finesse or the recycling.
-N.SQL_K = 2 * 6.0 * 2e-4 * math.sqrt(0.25 / 0.5)
-function N.sql(f, p) return math.sqrt(N.SQL_K / p.mass) / f end
+local HBAR = 1.054571817e-34   -- J s
+local C_LIGHT = 299792458       -- m/s
+
+-- The standard quantum limit for strain, h_SQL = sqrt(8 hbar / (m Omega^2 L^2)), with m the
+-- mass of each test mass and L the arm length (Buonanno and Chen, eq. 2.12), as a strain
+-- index. It is the lowest quantum noise that shot noise and radiation pressure can make
+-- together at one frequency, whatever the power, the finesse or the recycling.
+function N.sql(f, p, c)
+  local L = c.length * N.LENGTH_UNIT_M
+  return math.sqrt(8 * HBAR / (p.mass * (2 * math.pi * f) ^ 2 * L * L)) / N.STRAIN_SCALE
+end
+
 
 -- Amplitude factors from squeezing on shot noise and radiation-pressure noise. Squeezing
 -- lowers the noise of one quadrature of the light and raises the other's (Caves & Schumaker
@@ -143,17 +172,35 @@ local function squeeze_factors(p, c)
   return math.sqrt(squeezed * cs + anti * sn), math.sqrt(squeezed * sn + anti * cs)
 end
 
--- How the shot noise follows frequency. Broadband, it rises above the cavity pole. A detuned
--- signal-recycling mirror (1.20) moves the peak to c.sr_freq and narrows it by c.sr_q, which
--- lowers the noise at the peak by as much: the product of peak sensitivity and bandwidth is
--- fixed by the light stored in the interferometer (Mizuno, PhD thesis, 1995).
+-- How the shot noise follows frequency. Broadband, it rises above the signal's pole. A
+-- detuned signal-recycling mirror (1.20) moves the peak to c.sr_freq and narrows it by
+-- c.sr_q, which lowers the noise power at the peak by as much: the product of peak
+-- sensitivity and bandwidth is fixed by the light stored in the interferometer (Mizuno, PhD
+-- thesis, 1995).
 local function shot_response(f, p, c, o)
   local q, fd = 1, 0
   if p.sr_detuning and (p.rse or p.signal_recycling > 1) then
     q, fd = math.max(1, c.sr_q or 1), math.max(0, c.sr_freq or 0)
   end
   local width = o.pole / q
-  return math.sqrt(1 + ((f - fd) / width) ^ 2) / q
+  return math.sqrt(1 + ((f - fd) / width) ^ 2) / math.sqrt(q)
+end
+
+--[[
+Shot noise for strain with a perfect photodetector and no squeezing, in 1/sqrt(Hz). At low
+frequency a Michelson with light P on its beam splitter reads h = sqrt(hbar c lambda /
+(4 pi P)) / (G L), with G its optical gain: the passes of a delay line, or 2F/pi for
+Fabry-Perot arms, for which this is the low-frequency limit of Kimble et al. eq. 2.13 and
+Buonanno and Chen eq. 2.20. A signal band gamma_s scales the noise power by gamma_s / gamma
+and sets the pole where it rises, h^2 = hbar c (gamma_s^2 + Omega^2) / (4 omega_0 P_arm L
+gamma_s) for Fabry-Perot arms.
+]]
+local function shot_strain(f, p, c, o)
+  local L = c.length * N.LENGTH_UNIT_M
+  local lambda = p.wavelength or N.WAVELENGTH_REF
+  local P = math.max(o.bs_power, 1e-9)
+  return math.sqrt(HBAR * C_LIGHT * lambda / (4 * math.pi * P)) / (o.gain * L) * math.sqrt(o.band)
+    * shot_response(f, p, c, o)
 end
 
 ------------------------------------------------------------------------------
@@ -247,19 +294,22 @@ end
 function N.terms_at(f, p, c, o, i)
   local t = {}
   local sqz_shot, sqz_rp = squeeze_factors(p, c)
-  local pole = math.sqrt(1 + (f / o.pole) ^ 2)
-  local qe_power = math.max(1e-9, p.readout_eff * o.bs_power)
 
-  -- Weiss 5.1: shot noise, dx^2 ~ 1 / (eta P b^2 e^{-b(1-R)}), rising above the cavity pole.
-  -- Junk light (p.junk_light, a share of the local oscillator) adds its own shot noise, which
-  -- the squeezing does not lower: the variances add.
+  -- Shot noise (Weiss 5.1; Kimble et al. 2001; Buonanno and Chen 2001), raised by the light
+  -- the photodetector loses, 1 - readout_eff. Junk light (p.junk_light, a share of the local
+  -- oscillator) adds its own shot noise, which the squeezing does not lower: the variances add.
+  local shot0 = shot_strain(f, p, c, o)
   local junk = p.readout ~= "rf" and (p.junk_light or 0) or 0
-  t.shot = 6.0 / (o.gain * o.signal_gain * math.sqrt(qe_power / 0.25)) * shot_response(f, p, c, o)
-    * math.sqrt(sqz_shot * sqz_shot + junk)
+  -- Each term here is a displacement in game units, a strain index times the arm's length,
+  -- which N.curve divides by the length.
+  local per_strain = c.length / N.STRAIN_SCALE
+  t.shot = shot0 / math.sqrt(math.max(p.readout_eff, 1e-3)) * math.sqrt(sqz_shot * sqz_shot + junk) * per_strain
   if p.readout == "rf" then t.shot = t.shot * N.HETERODYNE_PENALTY end
-  -- Weiss 5.4: radiation-pressure noise, ~ sqrt(P_arm) / (m f^2).
-  t.radiation = 2e-4 * o.gain * o.signal_gain * math.sqrt(math.max(o.bs_power, 1e-9) / 0.5)
-    / (p.mass * f * f) / pole * sqz_rp
+  -- Radiation-pressure noise (Weiss 5.4). Coherent light's shot noise and radiation pressure
+  -- multiply to h_SQL^2 / 2 at every frequency (Kimble et al. eq. 2.15, h^2 = h_SQL^2 (1/K +
+  -- K) / 2), so it follows from the shot noise with a perfect photodetector.
+  local sql = N.sql(f, p, c) * N.STRAIN_SCALE
+  t.radiation = sql * sql / (2 * shot0) * sqz_rp * per_strain
   -- Balanced homodyne readout (2.32) chooses the readout angle. Reading a little of the
   -- amplitude quadrature with the phase, at c.readout_angle radians from it, adds a copy of
   -- the shot noise that is correlated with the radiation-pressure noise and cancels it where
@@ -332,7 +382,7 @@ function N.curve(p, c)
   local out = {freqs = N.FREQS, terms = {}, total = {}, optics = o, sql = {}}
   for _, k in ipairs(N.TERMS) do out.terms[k] = {} end
   for i, f in ipairs(N.FREQS) do
-    out.sql[i] = N.sql(f, p) / c.length
+    out.sql[i] = N.sql(f, p, c)
     local t = N.terms_at(f, p, c, o, i)
     local sum = 0
     for _, k in ipairs(N.TERMS) do

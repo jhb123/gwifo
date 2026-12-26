@@ -769,8 +769,8 @@ flowchart LR
 
 - **Strand.** C. **Prerequisites.** `1.19`, `2.24`. **Priority.** Keep.
 - **History.** GEO600 ran signal recycling from 2002, and Advanced LIGO uses the resonant sideband extraction form of `1.20`, with a signal-recycling mirror that widens the bandwidth of its high-finesse arms.
-- **Game.** Sets `signal_recycling`. Advanced LIGO needs it.
-- **Sources.** Mizuno et al. 1993; Willke et al. 2002; Aasi et al. 2015.
+- **Game.** Sets `rse`. The signal-recycling mirror transmits 32.5 % of the power, as Advanced LIGO's does. It widens the signal's band by (1 + rho) / (1 - rho), from the arms' pole of 42 Hz to 430 Hz for a 200-tile detector, at the same power in the arms (Buonanno and Chen 2001). Advanced LIGO needs it.
+- **Sources.** Mizuno et al. 1993; Buonanno and Chen, Phys. Rev. D 64, 042006, 2001; Willke et al. 2002; Aasi et al. 2015.
 
 ### 2.26 Squeezed-light injection
 

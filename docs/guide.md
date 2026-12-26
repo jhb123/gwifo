@@ -93,15 +93,15 @@ A longer arm is more sensitive but slower to pump down, because the rubber seals
 
 | Arm | Time from air to lock | Range at first lock | Range with era 1's technology |
 | --- | --- | --- | --- |
-| 3 m | 1 minute | 0.004 kpc | 14 kpc |
-| 10 m | 1.7 minutes | 0.011 kpc | 38 kpc |
-| 40 m | 11 minutes | 0.042 kpc | 134 kpc |
-| 100 m | 6.5 hours | 0.10 kpc | 309 kpc |
+| 3 m | 1 minute | 0.012 kpc | 24 kpc |
+| 10 m | 1.7 minutes | 0.032 kpc | 66 kpc |
+| 40 m | 11 minutes | 0.12 kpc | 233 kpc |
+| 100 m | 6.5 hours | 0.30 kpc | 522 kpc |
 | 150 m | Never | None | None |
 
 A prototype shares its upgrades with the kilometre detector, as far as its parts can use them.
 Its mirrors are small, its tube is sealed with rubber and cannot be baked, and it has room for one table-top laser.
-Even with every technology in the tree and a perfect vacuum, its range would stay below 6 Mpc, so it never detects anything.
+Even with every technology in the tree and a perfect vacuum, its range would stay below 4 Mpc, so it never detects anything.
 
 ## Strain data
 
@@ -208,12 +208,12 @@ The constants in `scripts/noise.lua` are calibrated against the white paper.
 
 | Reference detector | Model BNS range | White paper |
 | --- | --- | --- |
-| Kilometre tube before any upgrade, 24 tiles | 0.6 kpc | None |
-| Era 1 technology, 200 tiles | 12 Mpc | None; initial LIGO reached about 15 Mpc |
+| Kilometre tube before any upgrade, 27 tiles | 1.6 kpc | None |
+| Era 1 technology, 200 tiles | 25 Mpc | None; initial LIGO reached about 15 Mpc |
 | Advanced LIGO, 200 tiles | 173 Mpc (set to match) | 173 Mpc, limited by coating noise in mid-band |
-| A+, 200 tiles | 347 Mpc | 325 Mpc |
-| LIGO Voyager, 200 tiles | 1035 Mpc | 1100 Mpc |
-| Cosmic Explorer, 2000 tiles | 7.2 Gpc | None |
+| A+, 200 tiles | 298 Mpc | 325 Mpc |
+| LIGO Voyager, 200 tiles | 1002 Mpc | 1100 Mpc |
+| Cosmic Explorer, 2000 tiles | 10.6 Gpc | None |
 
 ## Tech tree
 
