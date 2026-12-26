@@ -253,6 +253,7 @@ Every mirror is made from rock, by a chain that takes a real factory to run.
 The grinding mill grinds stone into quartz sand, and grinds sand with iron into polishing compound.
 The sand becomes a substrate. A furnace melts it into a glass blank (1.2), and a chemical plant fuses it with petroleum gas into a fused silica blank (1.27) or grows a sapphire blank (K.3) or a silicon blank (2.40).
 The polishing machine polishes each blank with the compound.
+Fused silica is the hardest to make, as LIGO's test masses are. Its blank is annealed in a furnace to relieve the stress that would make it birefringent. The polishing machine then laps it flat, and polishes it for a minute with twice as much compound. One substrate in five comes off the lap scratched and is scrapped.
 Polished glass makes the prototype's beam splitter, test masses and mode cleaner by hand or in an assembling machine.
 Polished fused silica, sapphire and silicon go to the coating chamber (1.28), which coats them into the kilometre detector's test masses and recycling mirrors.
 Its coatings are worn from sputtering targets, which a chemical plant makes from steel, sand and sulfuric acid.
@@ -262,7 +263,7 @@ The filter cavities and the output mode cleaner take polished fused silica and t
 
 **Open questions.**
 
-- Whether the numbers of each step, such as 20 seconds to polish fused silica, give a line of a sensible size.
+- Whether the numbers of each step, such as a minute to polish fused silica, give a line of a sensible size. The demo's single polisher limits it to about one substrate a minute and a quarter.
 
 ## Environment and the factory
 

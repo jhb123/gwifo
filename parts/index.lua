@@ -11,6 +11,8 @@ return {
   "parts.glass_blank",
   "parts.polished_glass",
   "parts.fused_silica_blank",
+  "parts.annealed_fused_silica",
+  "parts.lapped_fused_silica",
   "parts.polished_fused_silica",
   "parts.sputtering_target",
   "parts.sapphire_blank",

@@ -114,7 +114,7 @@ test-factory: _factorio (_sandbox "factory")
     @rm -f "{{build}}/factory/test.zip"
     @"{{factorio_bin}}" -c "{{build}}/factory/config.ini" --mod-directory "{{build}}/factory/mods" --create "{{build}}/factory/test.zip" > "{{build}}/factory/create.log" 2>&1 \
         || { grep -A4 -i "error" "{{build}}/factory/create.log"; exit 1; }
-    @"{{factorio_bin}}" -c "{{build}}/factory/config.ini" --mod-directory "{{build}}/factory/mods" --benchmark "{{build}}/factory/test.zip" --benchmark-ticks 7000 > "{{build}}/factory/bench.log" 2>&1 \
+    @"{{factorio_bin}}" -c "{{build}}/factory/config.ini" --mod-directory "{{build}}/factory/mods" --benchmark "{{build}}/factory/test.zip" --benchmark-ticks 22000 > "{{build}}/factory/bench.log" 2>&1 \
         || { grep -A4 -i "error" "{{build}}/factory/bench.log" "{{build}}/factory/write/factorio-current.log"; exit 1; }
     @grep -oh "GWTEST.*" "{{build}}/factory/bench.log" "{{build}}/factory/write/factorio-current.log" | awk '!seen[$0]++'
     @grep -q "GWTEST PASS" "{{build}}/factory/bench.log" "{{build}}/factory/write/factorio-current.log"

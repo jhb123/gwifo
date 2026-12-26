@@ -15,7 +15,7 @@ Every technology of the tech tree is in the game, but many do only part of what 
 <!-- progress -->
 **99.1% complete** `████████████████████`
 
-Technologies: 125 of 128 done and 3 partly done. Parts: 41 of 41 working and 0 partly working. [TODO.md](TODO.md) lists everything, with 868 ✅ and 8 ❌.
+Technologies: 125 of 128 done and 3 partly done. Parts: 43 of 43 working and 0 partly working. [TODO.md](TODO.md) lists everything, with 880 ✅ and 8 ❌.
 <!-- /progress -->
 
 ## Documents

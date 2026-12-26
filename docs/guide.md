@@ -44,7 +44,7 @@ It locks once the arms have pumped down and the cryocoolers have cooled the test
 
 `/gw-demo-mirrors` builds a factory that makes input test masses from rock.
 Drills dig stone, and grinding mills grind it into quartz sand and polishing compound.
-A chemical plant fuses the sand into fused silica blanks, a polishing machine polishes them, and a coating chamber coats them with sputtering targets from a second chemical plant.
+A chemical plant fuses the sand into fused silica blanks, and an electric furnace anneals them. One polishing machine laps them flat and a second polishes them, scrapping one in five. A coating chamber coats them with sputtering targets from a second chemical plant.
 Its first test mass reaches the chest after about a minute.
 Infinity chests and pipes stand in for the iron, steel, petroleum gas and sulfuric acid.
 
