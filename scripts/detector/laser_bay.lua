@@ -1,6 +1,7 @@
 --[[
 The laser's bay: what goes in a laser. The Pockels cell (1.11) modulates its light for the
-fringe lock, the servo (1.14) holds its amplitude and frequency steady, and the squeezer
+fringe lock, the servo (1.14) holds its amplitude and frequency steady to the reference cavity
+beside it on the table (1.14), and the squeezer
 (2.26) is pumped by light split from the main beam.
 
 The laser is an electric-energy interface, which has no inventory, so each laser has a
@@ -77,17 +78,29 @@ end
 -- Once, for a save made when the photodetector held the Pockels cell and its servo: put the
 -- parts its force can make into each laser that has none, so that no detector loses its lock.
 B.LEGACY_PARTS = {"gw-pockels-cell", "gw-laser-servo"}
-function B.give_legacy_parts()
-  if storage.laser_parts_given then return end
-  storage.laser_parts_given = true
+-- The frequency reference was a building beside the laser until it moved into the bay, and
+-- the game removed every one already built when it did.
+B.LEGACY_PARTS_2 = {"gw-frequency-reference"}
+local function give(parts)
   for _, surface in pairs(game.surfaces) do
     for _, e in pairs(surface.find_entities_filtered{name = B.LASERS}) do
       local bay = B.bay(e)
-      for _, name in ipairs(B.LEGACY_PARTS) do
+      for _, name in ipairs(parts) do
         local recipe = e.force.recipes[name]
         if bay and recipe and recipe.enabled and bay.get_item_count(name) == 0 then bay.insert{name = name, count = 1} end
       end
     end
+  end
+end
+
+function B.give_legacy_parts()
+  if not storage.laser_parts_given then
+    storage.laser_parts_given = true
+    give(B.LEGACY_PARTS)
+  end
+  if not storage.laser_reference_given then
+    storage.laser_reference_given = true
+    give(B.LEGACY_PARTS_2)
   end
 end
 

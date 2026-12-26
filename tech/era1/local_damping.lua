@@ -14,6 +14,6 @@ return {
   count = 30,
   packs = 2,
   data = "basic",
-  detector = {relock = 4},  -- s; shadow sensors and coil drivers damp the swing
+  detector = {relock = 4, stage_q = 3},  -- shadow sensors and coil drivers damp the swing
   rewards = {{type = "character-running-speed", modifier = 0.1}},
 }

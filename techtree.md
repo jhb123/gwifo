@@ -368,7 +368,7 @@ flowchart LR
 
 - **Strand.** C. **Prerequisites.** `1.13`. **Priority.** Keep.
 - **History.** A cavity resonates only when its length matches the laser's wavelength, so it needs a servo. Drever, Hall, and colleagues adapted Pound's microwave technique to lasers in 1983. The same method locks the laser frequency to a reference cavity, which reduces the frequency noise of section 5.2 of the Weiss report.
-- **Game.** Unlocks `gw-frequency-reference`, a reference cavity beside the laser, and `gw-laser-servo`, the circuit in the laser's bay that holds its amplitude and frequency steady, and lowers `freq`. The lower `freq`, and those of later research, count only with both.
+- **Game.** Unlocks `gw-frequency-reference`, a reference cavity that goes in the laser's bay, and `gw-laser-servo`, the circuit in the laser's bay that holds its amplitude and frequency steady, and lowers `freq`. The lower `freq`, and those of later research, count only with both.
 - **Sources.** Pound 1946; Drever et al. 1983; Black 2001.
 
 ### 1.15 The mode cleaner
@@ -452,7 +452,7 @@ flowchart LR
 
 - **Strand.** B. **Prerequisites.** `1.22`. **Priority.** Cut first.
 - **History.** Suspended optics swing at their resonances, so each one carries shadow sensors and coil-and-magnet actuators that damp the swing and steer the optic.
-- **Game.** Shortens the time a prototype takes to relock after a disturbance.
+- **Game.** Shortens the time a prototype takes to relock after a disturbance. It also lowers `stage_q`, the quality factor of each isolation stage's pendulum resonance at 1 Hz, from 30 to 3, which lowers the seismic noise near 1 Hz.
 - **Sources.** Abbott et al. 2009.
 
 ### 1.27 Fused silica test masses

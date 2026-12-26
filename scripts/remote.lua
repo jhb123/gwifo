@@ -18,6 +18,7 @@ local StatusPanel = require("scripts.gui.status_panel")
 local VacuumPanel = require("scripts.gui.vacuum_panel")
 local Stats = require("scripts.stats")
 local Observatory = require("scripts.gui.observatory")
+local NetworkPanel = require("scripts.gui.network_panel")
 local Fittings = require("scripts.detector.fittings")
 local LaserBay = require("scripts.detector.laser_bay")
 local TechRuntime = require("scripts.tech_runtime")
@@ -92,6 +93,7 @@ remote.add_interface("gwifo", {
       local ev = v.last
       out[id] = ev and {
         locked = v.locked,
+        name = v.name,
         class = class_of(v).key,
         -- The range before its parts last changed, which the plot draws dashed.
         before_range = v.before and v.before.range,
@@ -163,6 +165,18 @@ remote.add_interface("gwifo", {
   laser_bay_give = function(laser, name, count)
     local bay = laser and laser.valid and LaserBay.bay(laser)
     return bay and bay.insert{name = name, count = count or 1} or 0
+  end,
+  -- Rename a detector as its name field does, for tests: returns its name after.
+  rename = function(unit, text)
+    local v = storage.vertices[unit]
+    if not v then return nil end
+    StatusPanel.rename(v, text)
+    return v.name
+  end,
+  -- Draw the network window's map of a force's detectors on a surface, for tests: returns how
+  -- many partnerships it drew.
+  network_map = function(force_index, surface_index)
+    return NetworkPanel.draw_map(20000 + force_index, game.forces[force_index], surface_index)
   end,
   -- The observatory's statistics for a force, for tests: each kind's series with its total
   -- (a flow) or its latest one-minute reading (a gauge), and how many segments of data the

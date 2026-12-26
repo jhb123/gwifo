@@ -34,3 +34,27 @@ data:extend({
     small_icon_size = 24,
   },
 })
+
+-- The detector network window (scripts/gui/network_panel.lua), beside the observatory as the
+-- electric network statistics are beside the production statistics, opened with ALT + N.
+data:extend({
+  {
+    type = "custom-input",
+    name = "gw-toggle-network",
+    key_sequence = "ALT + N",
+    action = "lua",
+    order = "b[network]",
+  },
+  {
+    type = "shortcut",
+    name = "gw-network",
+    order = "z[gwifo]-b[network]",
+    action = "lua",
+    associated_control_input = "gw-toggle-network",
+    toggleable = true,
+    icon = "__gwifo__/graphics/shortcut/network-x56.png",
+    icon_size = 56,
+    small_icon = "__gwifo__/graphics/shortcut/network-x24.png",
+    small_icon_size = 24,
+  },
+})

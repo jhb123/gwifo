@@ -52,8 +52,6 @@ function F.count_any(entity, names)
   return n
 end
 
--- Tiles from a laser's edge that its frequency reference may stand, as for the data box.
-F.REFERENCE_REACH = 3
 -- Seismometers that make a full array round one test-mass station, and how far from the
 -- station's edge they may stand (Driggers, Harms & Adhikari 2012 placed a few to a dozen).
 F.SEISMOMETERS_PER_STATION = 4
@@ -227,11 +225,11 @@ function F.apply(p, ev, ctx)
   end
 
   -- The laser's servo, in its bay, holds its amplitude and frequency steady (1.14): to the
-  -- reference cavity beside it, and by the prestabilised laser's loops (2.6). Its light passes
+  -- reference cavity in the bay with it, and by the prestabilised laser's loops (2.6). Its light passes
   -- the input mode cleaner in the vertex chamber (1.15).
   local referenced, servoed = false, false
   for _, l in ipairs(ctx.lasers or {}) do
-    if #near(l.laser, F.FREQUENCY_REFERENCE, F.REFERENCE_REACH) > 0 then referenced = true end
+    if LaserBay.count(l.laser, F.FREQUENCY_REFERENCE) > 0 then referenced = true end
     if LaserBay.count(l.laser, F.LASER_SERVO) > 0 then servoed = true end
   end
   local cleaned = count_item(vertex, F.MODE_CLEANER) > 0

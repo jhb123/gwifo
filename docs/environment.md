@@ -17,7 +17,7 @@ Ground motion from a source reaches the strain along three paths, which `scripts
 
 | Path | Curve term | Model | Reduced by |
 | --- | --- | --- | --- |
-| Direct ground motion through the suspension | Factory, through the ground (`env_seismic`) | Ground displacement times `(1/f^2)^stages`, the site's isolation (Weiss 5.5) | Isolation stages, active seismic isolation |
+| Direct ground motion through the suspension | Factory, through the ground (`env_seismic`) | Ground displacement times a 1 Hz pendulum's transfer function for each isolation stage, the site's isolation (Weiss 5.5) | Isolation stages, active seismic isolation |
 | Gravity of the moving ground and of moving masses | Factory, through gravity (`env_newtonian`) | Ground displacement times `K_NN / f^2`, with `K_NN` equal to the site term's coupling. Harms (2019) gives about `1e-8/f^2` for Rayleigh waves, and Weiss 5.8 gives `1e-7/f^2` | Newtonian noise subtraction only |
 | Scattered-light upconversion | Scattered light (`scatter`) | A shelf up to the fringe-wrapping frequency `f_cut = 2 v / lambda` (Ottaway, Fritschel and Waldman 2012), with v the worst station's rms ground velocity below 10 Hz | Baffles, and a longer wavelength: 500 nm in 1972, 1064 nm from the pre-stabilised laser, 2 µm for Voyager |
 

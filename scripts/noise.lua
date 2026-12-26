@@ -172,6 +172,19 @@ function N.suspension_thermal(f, p)
   return math.sqrt(x2)
 end
 
+-- Each seismic isolation stage is a pendulum, which passes ground motion below its resonance
+-- f0, amplifies it Q times at f0, and falls as (f0/f)^2 above (Weiss 5.5; Saulson,
+-- "Fundamentals of Interferometric Gravitational Wave Detectors", 1994, ch. 11):
+-- |H| = f0^2 / sqrt((f0^2 - f^2)^2 + (f0 f / Q)^2). Stages in series multiply. Every stage
+-- here rings at N.STAGE_F0, and local damping (1.26) lowers p.stage_q from 30 to 3.
+N.STAGE_F0 = 1   -- Hz
+function N.pendulum_tf(f, f0, q)
+  return f0 * f0 / math.sqrt((f0 * f0 - f * f) ^ 2 + (f0 * f / q) ^ 2)
+end
+function N.isolation(f, p, stages)
+  return N.pendulum_tf(f, N.STAGE_F0, p.stage_q or 30) ^ stages
+end
+
 -- The standard quantum limit for strain, h_SQL = sqrt(8 hbar / (m Omega^2 L^2)), with m the
 -- mass of each test mass and L the arm length (Buonanno and Chen, eq. 2.12), as a strain
 -- index. It is the lowest quantum noise that shot noise and radiation pressure can make
@@ -347,8 +360,8 @@ function N.terms_at(f, p, c, o, i)
   if p.readout == "bhd" and (c.readout_angle or 0) ~= 0 then
     t.radiation = math.abs(t.radiation - t.shot * math.tan(c.readout_angle))
   end
-  -- Weiss 5.5: ground motion ~ 1/f^2, each suspension stage adds (f0/f)^2 with f0 = 1 Hz.
-  local isolation = (1 / (f * f)) ^ c.stages
+  -- Weiss 5.5: ground motion ~ 1/f^2, filtered by each isolation stage in turn.
+  local isolation = N.isolation(f, p, c.stages)
   t.seismic = N.SITE_GROUND * p.ground / (f * f) * isolation
   -- A cryocooler's pulse tube shakes the mass it cools through its heat links, round the
   -- isolation, until K.4's vibration-free coolers: a vibration that falls steeply above

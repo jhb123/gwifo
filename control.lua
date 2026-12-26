@@ -39,6 +39,7 @@ local TubeRules = require("scripts.tube_rules")
 local StatusPanel = require("scripts.gui.status_panel")
 local VacuumPanel = require("scripts.gui.vacuum_panel")
 local Observatory = require("scripts.gui.observatory")
+local NetworkPanel = require("scripts.gui.network_panel")
 local LaserBay = require("scripts.detector.laser_bay")
 local TunnelTubes = require("scripts.detector.tunnel_tubes")
 local Bars = require("scripts.weber_bars")
@@ -258,6 +259,7 @@ script.on_event(defines.events.on_gui_click, function(event)
     VacuumPanel.close(game.get_player(event.player_index))
     return
   end
+  if NetworkPanel.on_click(event) then return end
   Observatory.on_click(event)
 end)
 
@@ -268,9 +270,22 @@ end)
 -- The observatory's statistics window, from the shortcut bar or its key (prototypes/inputs.lua).
 script.on_event(defines.events.on_lua_shortcut, function(event)
   if event.prototype_name == Observatory.SHORTCUT then Observatory.toggle(game.get_player(event.player_index)) end
+  if event.prototype_name == NetworkPanel.SHORTCUT then NetworkPanel.toggle(game.get_player(event.player_index)) end
+end)
+-- The detector network window (scripts/gui/network_panel.lua), from the shortcut bar or its key.
+script.on_event("gw-toggle-network", function(event)
+  NetworkPanel.toggle(game.get_player(event.player_index))
 end)
 script.on_event("gw-toggle-observatory", function(event)
   Observatory.toggle(game.get_player(event.player_index))
+end)
+
+-- The detector's name, in its status panel (scripts/gui/status_panel.lua).
+script.on_event(defines.events.on_gui_text_changed, function(event)
+  StatusPanel.on_text_changed(event)
+end)
+script.on_event(defines.events.on_gui_confirmed, function(event)
+  StatusPanel.on_confirmed(event)
 end)
 
 script.on_event(defines.events.on_gui_value_changed, function(event)
@@ -284,6 +299,10 @@ script.on_event(defines.events.on_gui_closed, function(event)
   end
   if event.element and event.element.valid and event.element.name == Observatory.WINDOW then
     Observatory.close(game.get_player(event.player_index))
+    return
+  end
+  if event.element and event.element.valid and event.element.name == NetworkPanel.WINDOW then
+    NetworkPanel.close(game.get_player(event.player_index))
     return
   end
   Cryo.on_gui_closed(event)

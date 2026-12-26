@@ -20,6 +20,7 @@ local StatusPanel = require("scripts.gui.status_panel")
 local VacuumPanel = require("scripts.gui.vacuum_panel")
 local Stats = require("scripts.stats")
 local Observatory = require("scripts.gui.observatory")
+local NetworkPanel = require("scripts.gui.network_panel")
 
 local DT = S.DT
 
@@ -124,6 +125,7 @@ local function update()
   StatusPanel.refresh()
   VacuumPanel.refresh()
   Observatory.refresh()
+  NetworkPanel.refresh()
 end
 
 return update

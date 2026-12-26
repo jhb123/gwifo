@@ -55,6 +55,7 @@ M.defaults = {
   pi_damping = false,    -- parametric instability dampers: allows high arm power
   pulsar = false,        -- continuous-wave search for the Crab pulsar
   relock = 10,           -- s to reacquire lock after a disturbance; local damping shortens it
+  stage_q = 30,          -- quality factor of each isolation stage's pendulum mode; local damping lowers it
   snr_threshold = 8,     -- the signal-to-noise ratio at which a signal counts as a detection
   superattenuator = false, -- superattenuators over the chambers can stand in for active isolation
   sapphire_mass = 23,    -- kg: the heaviest sapphire test mass that can be grown (KAGRA's)
@@ -69,7 +70,7 @@ M.BETTER = {
   passes = "max", finesse = "max", mirror_r = "max", signal_recycling = "max", recycling = "max", laser_watts = "max",
   readout_eff = "max", squeeze_db = "max", max_stages = "max", mass = "max",
   wavelength = "max", ground = "min", susp = "min", coating = "min", temperature = "min",
-  nn = "min", junk_light = "min", freq = "min", mode_cleaner = "min", relock = "min", snr_threshold = "min", scatter = "min", h2_outgassing = "min",
+  nn = "min", stage_q = "min", junk_light = "min", freq = "min", mode_cleaner = "min", relock = "min", snr_threshold = "min", scatter = "min", h2_outgassing = "min",
   sapphire_mass = "max", absorption = "min",
 }
 -- Parameters that take one of a list of values, worst first.

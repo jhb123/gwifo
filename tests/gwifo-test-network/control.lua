@@ -63,6 +63,15 @@ local TESTS = {
     if a.range < 25 then return fail("the demos are too weak for this test") end
     if not (near(a.bonus, bonus(2)) and near(b.bonus, bonus(2))) then return fail("bonus of two: " .. tostring(a.bonus)) end
     log("GWTEST panel: " .. serpent.line(remote.call("gwifo", "network", storage.units.a)))
+    -- The network window's map joins the two partners, once.
+    local links = remote.call("gwifo", "network_map", game.forces.player.index, game.surfaces[1].index)
+    if links ~= 1 then return fail("the network map drew " .. tostring(links) .. " links between two partners") end
+    -- A player names a detector, and an empty name gives back the one it was built with.
+    local built = status("a").name
+    if remote.call("gwifo", "rename", storage.units.a, "  Mountain Top  ") ~= "Mountain Top" then
+      return fail("renaming a detector")
+    end
+    if remote.call("gwifo", "rename", storage.units.a, "") ~= built then return fail("clearing a detector's name") end
     remember()
   end,
   [3000] = function()

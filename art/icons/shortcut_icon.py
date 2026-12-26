@@ -1,9 +1,12 @@
 """
-The observatory statistics shortcut's icon (scripts/gui/observatory.lua): a chirp, the
-signal of a merging binary, drawn as a white glyph like the base game's shortcut icons.
+The shortcut icons, drawn as white glyphs like the base game's: a chirp, the signal of a
+merging binary, for the observatory statistics (scripts/gui/observatory.lua), and four
+detectors joined by their partnerships for the detector network
+(scripts/gui/network_panel.lua).
 
 Usage: python3 -I art/icons/shortcut_icon.py MOD_ROOT
-It writes graphics/shortcut/observatory-x56.png and observatory-x24.png.
+It writes graphics/shortcut/observatory-x56.png, observatory-x24.png, network-x56.png and
+network-x24.png.
 """
 
 import math
@@ -44,6 +47,23 @@ def chirp(size, width):
     return im.resize((size, size), Image.LANCZOS)
 
 
+def network(size, width, dot):
+    big = size * SS
+    im = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    nodes = [(0.2, 0.28), (0.8, 0.2), (0.7, 0.8), (0.24, 0.74)]
+    pts = [(x * big, y * big) for x, y in nodes]
+    w = round(width * SS)
+    for a, b in ((0, 1), (1, 2), (2, 3), (3, 0), (0, 2)):
+        d.line([pts[a], pts[b]], fill=(255, 255, 255, 255), width=w)
+    r = dot * SS
+    for x, y in pts:
+        d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 255, 255, 255))
+    return im.resize((size, size), Image.LANCZOS)
+
+
 chirp(56, 3.6).save(os.path.join(out, "observatory-x56.png"), optimize=True)
 chirp(24, 2.0).save(os.path.join(out, "observatory-x24.png"), optimize=True)
+network(56, 3.2, 7).save(os.path.join(out, "network-x56.png"), optimize=True)
+network(24, 1.8, 3.4).save(os.path.join(out, "network-x24.png"), optimize=True)
 print("Wrote", out)

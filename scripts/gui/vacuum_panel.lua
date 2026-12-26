@@ -188,7 +188,8 @@ local function build_vacuum_panel(player, content, entity)
     local surface_index, position = Plot.profile_camera_target(v.unit)
     -- The profile shrinks to leave room on the screen for the panel's title and the lines
     -- above it (scripts/plot.lua, camera_size).
-    local cam_w, cam_h, zoom = Plot.camera_size(Plot.screen(player)[2] - 110 - 20 * #content.children)
+    local cam_w, cam_h, zoom = Plot.camera_size(Plot.screen(player)[2] - 110 - 20 * #content.children,
+      Plot.screen(player)[1] - 60)
     local cam = content.add{type = "camera", surface_index = surface_index, position = position, zoom = zoom}
     cam.style.width = cam_w
     cam.style.height = cam_h

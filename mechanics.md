@@ -244,7 +244,7 @@ Each detector has its own metrics.
 - **BNS range.** The most important number in the field, with an explainer on why. A neutron star's equation of state joins nuclear physics, quantum physics, electrodynamics, thermodynamics, astrophysics, and cosmology, and binary mergers are the only laboratory that reaches it.
 - **Network.** The multi-detector bonus and how it is computed.
 
-**Status.** The status panel shows the noise curve, the range, and the network bonus with each partner's part in it.
+**Status.** The status panel shows the noise curve, the range, and the network bonus with each partner's part in it. The network window (`scripts/gui/network_panel.lua`, ALT+N) lists every detector with its state, range, and bonus, and maps the partnerships between them. A player can rename a detector there or at the top of its status panel.
 
 **Open questions.**
 - Whether the metrics page belongs to each detector or to the network.

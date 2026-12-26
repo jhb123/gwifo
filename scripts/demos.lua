@@ -221,13 +221,12 @@ local function build_demo(surface, origin, force, arm_tubes, opts)
   local east = make(end_name, O.x + arm_tubes + 2 * REACH - 1, O.y)
   local south = make(end_name, O.x, O.y + arm_tubes + 2 * REACH - 1)
 
-  -- West of the vertex chamber, firing down the east arm, with its frequency reference
-  -- beside it and the squeezer in its bay (scripts/detector/laser_bay.lua).
+  -- West of the vertex chamber, firing down the east arm, with its frequency reference and
+  -- the squeezer in its bay (scripts/detector/laser_bay.lua).
   local laser = make(KM.laser, cx - REACH, cy)
-  make(Fittings.FREQUENCY_REFERENCE, cx - REACH - 2.5, cy + 0.5)
   local bay = LaserBay.bay(laser)
   if bay then
-    for _, name in ipairs({Fittings.POCKELS_CELL, Fittings.LASER_SERVO, Fittings.SQUEEZER}) do
+    for _, name in ipairs({Fittings.POCKELS_CELL, Fittings.LASER_SERVO, Fittings.FREQUENCY_REFERENCE, Fittings.SQUEEZER}) do
       bay.insert{name = name, count = 1}
     end
   end
@@ -338,9 +337,10 @@ local function build_prototype_demo(surface, origin, force, arm_tubes, from_air)
   make(turbo, x0, y0 - 1)
   make(turbo, x0 + n + 2, y0)
   make(turbo, x0, y0 + n + 2)
-  -- The argon-ion laser touches the main chamber, with its frequency reference nearby.
+  -- The argon-ion laser touches the main chamber, with its frequency reference in its bay.
   local laser = make(BENCH.laser, x0 - 1, y0)
-  make(Fittings.FREQUENCY_REFERENCE, x0 - 3, y0 - 1)
+  local bench_bay = LaserBay.bay(laser)
+  if bench_bay then bench_bay.insert{name = Fittings.FREQUENCY_REFERENCE, count = 1} end
   make(BENCH.recorder, x0 - 2, y0 - 1)
   make("electric-energy-interface", cx - 4, cy + 4)
   -- Its cooling water, from a pond with an offshore pump.

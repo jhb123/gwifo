@@ -19,12 +19,21 @@ P.CAMERA_WIDTH, P.CAMERA_HEIGHT = 600, 386
 P.CAMERA_ZOOM = math.min(P.CAMERA_WIDTH / ((LEFT + W + RIGHT) * 32),
                          P.CAMERA_HEIGHT / ((TOP + H + BOTTOM) * 32))
 
+-- A camera's scale for a player: 1 at full size, smaller to fit within height and width GUI
+-- pixels. A camera that does not fit is squashed by the frame round it while its zoom stays,
+-- which cuts off the axis titles at its edges, so it shrinks instead, down to a third, where
+-- the labels can still be read.
+function P.fit(full_w, full_h, height, width)
+  return math.max(0.33, math.min(1, height / full_h, (width or full_w) / full_w))
+end
+
 -- The camera's size and zoom for a player, as large as CAMERA_WIDTH by CAMERA_HEIGHT and no
--- taller than height GUI pixels. Sizes are in GUI pixels, which the display scale enlarges,
--- and the game scales a camera's zoom with them, so the zoom is the same at any display
--- scale. A camera zooms in no further than 3, and this never asks for more than CAMERA_ZOOM.
-function P.camera_size(height)
-  local k = math.max(0.5, math.min(1, height / P.CAMERA_HEIGHT))
+-- larger than height by width GUI pixels. Sizes are in GUI pixels, which the display scale
+-- enlarges, and the game scales a camera's zoom with them, so the zoom is the same at any
+-- display scale. A camera zooms in no further than 3, and this never asks for more than
+-- CAMERA_ZOOM.
+function P.camera_size(height, width)
+  local k = P.fit(P.CAMERA_WIDTH, P.CAMERA_HEIGHT, height, width)
   return math.floor(P.CAMERA_WIDTH * k), math.floor(P.CAMERA_HEIGHT * k), P.CAMERA_ZOOM * k
 end
 

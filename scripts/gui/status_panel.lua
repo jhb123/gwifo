@@ -112,10 +112,53 @@ local INFO_WIDTH = 360
 local CHROME = 110
 local LINE_HEIGHT = 20
 
+-- The longest name a player may give a detector.
+M.NAME_LENGTH = 40
+local NAME_FIELD = "gw_detector_name"
+M.NAME_FIELD = NAME_FIELD
+
+-- The detector's name, in a field the player can edit. It is made once and kept, like the
+-- dials, so that the panel's redraw each second does not take it away from a player typing.
+local function name_row(outer, v)
+  if outer.gw_name then return end
+  local flow = outer.add{type = "flow", name = "gw_name", direction = "horizontal"}
+  flow.style.vertical_align = "center"
+  flow.add{type = "label", caption = {"gw.detector-name"}, style = "bold_label"}
+  local field = flow.add{type = "textfield", name = NAME_FIELD, text = v.name or "",
+                         tags = {unit = v.unit, rename = true}, lose_focus_on_confirm = true}
+  field.style.width = 260
+  field.tooltip = {"gw.detector-name-tooltip"}
+end
+
+-- The player has typed in a detector's name field, here or in the network window
+-- (scripts/gui/network_panel.lua). An empty name gives the detector back the name it was
+-- given when it was built.
+function M.rename(v, text)
+  v.auto_name = v.auto_name or v.name
+  text = text:gsub("^%s+", ""):gsub("%s+$", "")
+  if #text > M.NAME_LENGTH then text = text:sub(1, M.NAME_LENGTH) end
+  v.name = text ~= "" and text or v.auto_name
+end
+
+function M.on_text_changed(event)
+  local field = event.element
+  if not (field and field.valid and field.tags.rename) then return end
+  local v = storage.vertices[field.tags.unit]
+  if v then M.rename(v, field.text) end
+end
+
+function M.on_confirmed(event)
+  local field = event.element
+  if not (field and field.valid and field.tags.rename) then return end
+  local v = storage.vertices[field.tags.unit]
+  if v then field.text = v.name or "" end
+end
+
 local function build_panel(player, outer, v)
   -- Two columns: the plot with its legend, and the text beside it. The body of each is
   -- redrawn each second; the dials under the text stay, so that a slider being dragged is
   -- not rebuilt under the mouse.
+  name_row(outer, v)
   local row = outer.gw_row or outer.add{type = "flow", name = "gw_row", direction = "horizontal"}
   row.style.horizontal_spacing = 12
   local left = row.gw_body or row.add{type = "flow", name = "gw_body", direction = "vertical"}
@@ -148,9 +191,10 @@ local function build_panel(player, outer, v)
   info.style.width = INFO_WIDTH + 16
 
   local legend_lines = math.ceil(#N.TERMS / 3) + 3
-  local cam_w, cam_h, zoom = Plot.camera_size(height - (2 + legend_lines) * LINE_HEIGHT)
+  -- The text column, the spacing between the columns and the frame's padding share the width.
+  local cam_w, cam_h, zoom = Plot.camera_size(height - (2 + legend_lines) * LINE_HEIGHT,
+    Plot.screen(player)[1] - INFO_WIDTH - 16 - 12 - 60)
   width = cam_w
-  if v.name then line(left, v.name, "heading-2") end
   line(left, {#ev.problems == 0 and "gw.status-locked" or "gw.status-unlocked"}, "default-bold")
   if ev.curve then
     local surface_index, position = Plot.camera_target(v.unit)

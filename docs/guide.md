@@ -158,7 +158,7 @@ The script checks the layout once a second.
   ![The end station at the far end of the east arm, with the beam reaching it](images/end-station.jpg)
 
 - **Pump chambers.** Build them into the arm, in line with the tubes: each is 2 tiles along the beam and 3 across, and must be turned so the tube runs through its middle. Each pumps the tube on both sides, and the pressure rises with distance from it. Start with turbo pumping stations, the only pump that starts from air, then research ion pumps, cryopumps, titanium sublimation pumps and getter pumps, and upgrade the chambers in place. Click a pump chamber or a beam tube to see the vacuum there: the pressure of each gas against the arm's mean, the pump's speed, saturation and power, the nearest pumps either side, and where it sits on the pressure profile. See [docs/vacuum.md](vacuum.md).
-- **Laser.** Touching the vertex chamber in the middle of the side opposite an arm, powered, so that it shines through the beam splitter and straight down that arm. Click it to open its bay, which holds the Pockels cell, the laser servo that frequency stabilisation needs, and the squeezed-light source once you research squeezed-light injection.
+- **Laser.** Touching the vertex chamber in the middle of the side opposite an arm, powered, so that it shines through the beam splitter and straight down that arm. Click it to open its bay, which holds the Pockels cell, the frequency reference cavity and the laser servo that frequency stabilisation needs, and the squeezed-light source once you research squeezed-light injection.
 - **Data recorder.** Within 3 tiles of the vertex chamber. Strain data arrives here.
 
 The interferometer locks when every part is present, each arm's mean pressure along its tube is below 1e-6 Torr, and so is each test-mass chamber's.
@@ -181,13 +181,21 @@ Its tabs show the strain data written, the detections made by each source, and e
 Its buttons pick a span from 1 minute to 250 hours.
 Clear the tick beside a line in the list to hide it.
 
+## Detector network
+
+The network window, which the network button on the shortcut bar and ALT+N open, lists every detector you have built, with whether it holds lock, its range, its network bonus, and how many partners it has.
+A map beside the list shows your detectors on the current surface, with a line between each pair of partners that is thicker for a larger credit.
+
+Each detector takes the name of a real facility when it is built.
+To rename it, type a new name in the network window or at the top of its status panel, and clear the name to go back to the one it was given.
+
 ![Noise curve of a 4.4 km detector with every technology researched](images/noise-plot.png)
 
 | Term | Colour | Shape | Source | What reduces it |
 | --- | --- | --- | --- | --- |
 | Quantum shot noise | Purple | Flat, rising above the signal's pole | Weiss 5.1; Kimble et al. 2001; Buonanno and Chen 2001 | Laser power, better mirrors, optical gain, signal recycling, photodetector efficiency, squeezing |
 | Radiation pressure | Lilac | `1/f^2` | Weiss 5.4; Kimble et al. 2001 | Heavier test masses, frequency-dependent squeezing |
-| Seismic | Brown | `1/f^2`, times `1/f^2` for each isolation stage | Weiss 5.5 | Isolation stages, active isolation |
+| Seismic | Brown | `1/f^2`, times a pendulum's transfer function for each isolation stage, which rings at 1 Hz and falls as `1/f^2` above it | Weiss 5.5; Saulson 1994 | Isolation stages, active isolation |
 | Newtonian (gravity gradients) | Green | `1/f^4` | Weiss 5.8, white paper INS-1.6 | Newtonian noise subtraction only |
 | Suspension thermal | Blue | `f^-2.5` | Weiss 5.3; Saulson 1990 | Fused-silica and silicon suspensions, heavier and colder masses |
 | Coating thermal | Red | `f^-0.5` | White paper INS-3 | Better coatings, lower temperature |
@@ -195,7 +203,7 @@ Clear the tick beside a line in the list to hide it.
 | Gas damping | Ochre | `1/f^2` | Cavalleri et al. 2009 | Lower pressure in the test-mass chambers |
 | Laser frequency | Cyan | Flat | Weiss 5.2 | Equal arm lengths, laser stabilisation, balanced homodyne readout |
 | Scattered light | Orange | `1/f^2`, grows with arm power; the factory's low-frequency ground motion extends it up to `2 v / lambda` | White paper INS-2.2; Ottaway et al. 2012 | Baffles, 2 micron laser, a quieter factory |
-| Factory, through the ground | Tan | The factory's ground motion, times `1/f^2` for each isolation stage | Weiss 5.5 | Distance, isolation stages, active isolation |
+| Factory, through the ground | Tan | The factory's ground motion, times a pendulum's transfer function for each isolation stage | Weiss 5.5 | Distance, isolation stages, active isolation |
 | Factory, through gravity | Light green | The factory's ground motion times the Newtonian coupling, plus passing trains' pull | Weiss 5.8, white paper INS-1.6 | Distance, Newtonian noise subtraction |
 
 From the curve, the script computes the binary neutron star (BNS) range, the distance at which the detector could see a merger of two neutron stars.

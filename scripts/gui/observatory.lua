@@ -224,7 +224,7 @@ local function build_body(player, frame)
   local row = body.add{type = "flow", direction = "horizontal"}
   row.style.horizontal_spacing = 12
   local height = Plot.screen(player)[2] - CHROME
-  local k = math.max(0.5, math.min(1, height / CAMERA_HEIGHT))
+  local k = Plot.fit(CAMERA_WIDTH, CAMERA_HEIGHT, height, Plot.screen(player)[1] - LIST_WIDTH - 12 - 60)
   local s = Plot.surface()
   local cam = row.add{type = "camera", surface_index = s.index, position = camera_target(player), zoom = ZOOM * k}
   cam.style.width = math.floor(CAMERA_WIDTH * k)
