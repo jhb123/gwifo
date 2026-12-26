@@ -40,6 +40,7 @@ local StatusPanel = require("scripts.gui.status_panel")
 local VacuumPanel = require("scripts.gui.vacuum_panel")
 local Observatory = require("scripts.gui.observatory")
 local LaserBay = require("scripts.detector.laser_bay")
+local TunnelTubes = require("scripts.detector.tunnel_tubes")
 local Bars = require("scripts.weber_bars")
 
 require("scripts.commands")
@@ -55,7 +56,13 @@ local NEST_DEATH_KG = 5     -- a nest's death throes
 local function on_built(event)
   local e = event.entity
   if not (e and e.valid) then return end
-  if TubeRules.check(event, e) then return end
+  -- A beam tube the rules allow, built on tunnel, is buried: a new entity takes its place.
+  if TubeRules.check(event, e) then
+    if e.valid then TunnelTubes.on_built(e) end
+    return
+  end
+  TunnelTubes.on_built(e)
+  Cryo.on_built(e)
   S.register_vertex(e)
   Env.register(e)
   Bars.register(e)
@@ -66,6 +73,13 @@ end
 
 local build_filter = {}
 for _, name in ipairs(S.VERTEX_NAMES) do build_filter[#build_filter + 1] = {filter = "name", name = name} end
+-- Cryogenic stations, for their plants (scripts/detector/cryogenics.lua), and every station and
+-- tube, for the strips of buried tubes beside them (scripts/detector/tunnel_tubes.lua).
+for _, name in ipairs(Cryo.STATIONS) do build_filter[#build_filter + 1] = {filter = "name", name = name} end
+for _, class in pairs(require("shared.detectors").classes) do
+  for _, name in ipairs(class.end_stations) do build_filter[#build_filter + 1] = {filter = "name", name = name} end
+  for _, name in ipairs(class.tubes) do build_filter[#build_filter + 1] = {filter = "name", name = name} end
+end
 for _, t in ipairs(Env.TYPES) do build_filter[#build_filter + 1] = {filter = "type", type = t} end
 for _, order in ipairs({Vac.PUMP_ORDER, Vac.BENCH_PUMP_ORDER}) do
   for _, name in ipairs(order) do build_filter[#build_filter + 1] = {filter = "name", name = name} end
@@ -92,7 +106,19 @@ local function on_removed(event)
     Env.unregister(e.unit_number)
     if storage.pumps then storage.pumps[e.unit_number] = nil end
     LaserBay.on_removed(e, event.buffer)
+    Cryo.on_removed(e)
   end
+  if e and e.valid then TunnelTubes.on_removed(e) end
+end
+
+-- Tunnel laid or taken up under beam tubes buries or unburies them.
+local function on_tiles(event)
+  local surface = game.surfaces[event.surface_index]
+  if surface then TunnelTubes.on_tiles(surface, event.tiles) end
+end
+for _, ev in ipairs({"on_player_built_tile", "on_robot_built_tile", "on_player_mined_tile", "on_robot_mined_tile",
+                     "script_raised_set_tiles"}) do
+  script.on_event(defines.events[ev], on_tiles)
 end
 
 script.on_event(defines.events.on_built_entity, on_built, built_filter)
@@ -178,6 +204,7 @@ script.on_configuration_changed(function()
   for _, force in pairs(game.forces) do Fittings.set_all_laser_power(force) end
   -- Lasers built before they had a bay for the squeezer get one.
   LaserBay.scan_all()
+  Cryo.scan_all()
 end)
 
 script.on_nth_tick(S.UPDATE_TICKS, function()

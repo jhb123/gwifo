@@ -242,6 +242,27 @@ for stem in sorted(f[len("icon-part-"):-len(".png")] for f in os.listdir(render_
     icon(f"icon-part-{stem}", "graphics/parts/" + stem.replace("_", "-") + "/icon")
     print("Wrote the icon of part", stem)
 
+# The cryogenic vertex chamber and end station (just render-cryo): their sprites, their sizes in
+# MOD_ROOT/prototypes/cryo_sprite_data.lua, and their icons.
+if os.path.exists(os.path.join(render_dir, "chamber-blue-cryo.json")):
+    cryo = {}
+    for stem, entity in (("chamber-blue-cryo", "cryogenic-vertex-chamber"),
+                         ("chamber-yellow-cryo", "cryogenic-end-station")):
+        info, main, shadow, _ = load(stem)
+        cell = info["cells"]["chamber"]
+        base = f"graphics/entity/{entity}/{entity}"
+        cryo[entity] = {
+            "main": cut(info, main, cell["frame"], cell["offset"], os.path.join(mod_root, base + ".png")),
+            "shadow": cut(info, shadow, cell["frame"], cell["offset"], os.path.join(mod_root, base + "-shadow.png")),
+        }
+        cryo[entity]["main"]["filename"] = base + ".png"
+        cryo[entity]["shadow"]["filename"] = base + "-shadow.png"
+    for stem, entity in (("icon-chamber-blue-cryo", "cryogenic-vertex-chamber"),
+                         ("icon-chamber-yellow-cryo", "cryogenic-end-station")):
+        icon(stem, entity)
+    write_lua("cryo_sprite_data.lua", cryo)
+    print("Wrote the cryogenic chambers' sprites and icons")
+
 if not os.path.exists(os.path.join(render_dir, "tubes.json")):
     sys.exit(0)
 

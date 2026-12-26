@@ -44,6 +44,27 @@ data:extend({
     subgroup = "gw-interferometer", order = "e[end-station]",
     place_result = "gw-end-station", stack_size = 10
   },
+  -- The cryogenic stations (scripts/detector/cryogenics.lua), drawn by just render-cryo.
+  {
+    type = "item", name = "gw-cryogenic-vertex-chamber",
+    icons = own_icon("cryogenic-vertex-chamber"),
+    subgroup = "gw-interferometer", order = "d[vertex-chamber]-b[cryogenic]",
+    place_result = "gw-cryogenic-vertex-chamber", stack_size = 10
+  },
+  {
+    type = "item", name = "gw-cryogenic-end-station",
+    icons = own_icon("cryogenic-end-station"),
+    subgroup = "gw-interferometer", order = "e[end-station]-b[cryogenic]",
+    place_result = "gw-cryogenic-end-station", stack_size = 10
+  },
+  -- What an earthquake leaves of a Type-A tower (scripts/detector/underground.lua), repaired by
+  -- hand. Its icon is modelled in art/parts/type_a_tower_damaged.py.
+  {
+    type = "item", name = "gw-type-a-tower-damaged",
+    icons = {{icon = "__gwifo__/graphics/parts/type-a-tower-damaged/icon.png", icon_size = 64}},
+    subgroup = "gw-interferometer", order = "z[type-a-tower-damaged]",
+    stack_size = 10
+  },
   {
     type = "item", name = "gw-data-recorder",
     icons = {{icon = "__gwifo__/graphics/parts/data-recorder/icon.png", icon_size = 64}},

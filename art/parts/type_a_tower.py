@@ -1,8 +1,8 @@
 """
 Procedural Blender model of the Type-A suspension tower, gw-type-a-tower
 (parts/type_a_tower.lua): KAGRA's tall vacuum tower for the 13.5 metre Type-A suspension
-that hangs a sapphire mirror, with its work platform and ladder. It stands on three tiles by
-three.
+that hangs a sapphire mirror, with its work platform and ladder. It goes in a station, so it
+has only an icon. art/parts/type_a_tower_damaged.py builds on it.
 
 Run through just render-parts type_a_tower (art/parts/_kit.py describes the views).
 """
@@ -13,6 +13,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _kit import *  # noqa: E402,F401,F403  (H, M, TX, TY, run, and the shapes of art/icons/kit.py)
+
+
+ICON_ONLY = True
 
 
 def build():
@@ -37,4 +40,5 @@ def build():
     cyl("viewport", 0.14, 0.05, (-0.4, -r - 0.01, 1.4), M["beam"], rot=AXIS_Y, verts=24, bevel=0)
 
 
-run(build, tiles=3)
+if __name__ == "__main__":
+    run(build, tiles=3)

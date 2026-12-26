@@ -3,6 +3,7 @@ Status lamps on top of the kilometre detector's beam tubes.
 ]]
 
 local G = require("scripts.detector.geometry")
+local LampArt = require("scripts.detector.lamp_art")
 local S = require("scripts.detector.state")
 local DT, DIRS, DIR_NAMES = S.DT, S.DIRS, S.DIR_NAMES
 local class_of, gps, gps_of, gps_pos = S.class_of, S.gps, S.gps, S.gps_pos
@@ -16,8 +17,8 @@ local M = {}
 -- flashing red while it is not. One every LAMP_SPACING tubes, and on the first and
 -- last tube of each arm.
 local LAMP_SPACING = 10
-local LAMP_OFFSETS = prototypes.mod_data["gw-lamp-offsets"].data
-local LAMP_COLOURS = {green = {0.2, 1, 0.3}, red = {1, 0.15, 0.1}}
+local LAMP_COLOURS = LampArt.COLOURS
+
 
 -- Each entry of v.lamps.objects is a {lamp, light} pair. Saves from before the off
 -- lamp hold the render objects themselves. Test with object_name: indexing a render
@@ -52,12 +53,13 @@ local function update_lamps(v, ev)
           local tube = vertex.surface.find_entities_filtered{
             position = arm_tile_position(vertex, class, arm.dir, k + 1), name = class.tubes, limit = 1}[1]
           if tube then
+            local at, light_at = LampArt.targets(tube, colour)
             table.insert(objects, {
               lamp = rendering.draw_sprite{
-                sprite = "gw-arm-lamp-" .. colour, target = tube, surface = vertex.surface,
+                sprite = "gw-arm-lamp-" .. colour, target = at, surface = vertex.surface,
                 render_layer = "higher-object-under"},
               light = rendering.draw_light{
-                sprite = "utility/light_small", target = {entity = tube, offset = LAMP_OFFSETS[colour]},
+                sprite = "utility/light_small", target = light_at,
                 surface = vertex.surface, color = LAMP_COLOURS[colour], intensity = 0.9, scale = 0.7,
                 minimum_darkness = 0.2}})
           end

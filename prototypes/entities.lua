@@ -209,10 +209,72 @@ local function chamber(name, slots, size, art)
 end
 
 -- 5x5: the size the art is rendered for (CHAMBER_SIZE in art/ham-chamber/ham_chamber.py).
--- 12 slots: the isolation stacks, the beamsplitter, the photodetector, the input test masses,
--- the recycling mirrors, the mode cleaners and the filter cavity.
-local vertex = chamber("gw-vertex-chamber", 12, 5, sprite_data["vertex-chamber"])
-local end_station = chamber("gw-end-station", 6, 5, sprite_data["end-station"])
+-- 14 slots: the isolation stacks, the beamsplitter, the photodetectors, the input test masses,
+-- the recycling mirrors, the mode cleaners, the filter cavity and a Type-A tower.
+local vertex = chamber("gw-vertex-chamber", 14, 5, sprite_data["vertex-chamber"])
+local end_station = chamber("gw-end-station", 8, 5, sprite_data["end-station"])
+-- The cryogenic stations (scripts/detector/cryogenics.lua): the same, with room for a cryostat
+-- and two cryocoolers, drawn as cryostat vessels (just render-cryo). They replace the others in
+-- place, keeping what they hold.
+local cryo_data = require("prototypes.cryo_sprite_data")
+local cryo_vertex = chamber("gw-cryogenic-vertex-chamber", 18, 5, cryo_data["cryogenic-vertex-chamber"])
+local cryo_end = chamber("gw-cryogenic-end-station", 12, 5, cryo_data["cryogenic-end-station"])
+for _, pair in ipairs({{vertex, cryo_vertex}, {end_station, cryo_end}}) do
+  pair[1].fast_replaceable_group = pair[1].name
+  pair[2].fast_replaceable_group = pair[1].name
+  pair[1].next_upgrade = pair[2].name
+end
+
+-- A cryogenic station's plant: the hidden companion that draws its cryocoolers' power,
+-- made and removed with it by script. Two cryocoolers of 100 kW, a second of buffer each.
+local cryo_plant = copy_of("electric-energy-interface", "electric-energy-interface")
+cryo_plant.name = "gw-cryo-plant"
+cryo_plant.icons = data.raw.item["gw-cryogenic-vertex-chamber"].icons
+cryo_plant.icon = nil
+cryo_plant.hidden = true
+cryo_plant.minable = nil
+cryo_plant.flags = {"not-on-map", "not-blueprintable", "not-deconstructable", "not-flammable", "placeable-off-grid",
+                    "no-automated-item-removal", "no-automated-item-insertion", "not-selectable-in-game"}
+cryo_plant.selectable_in_game = false
+cryo_plant.collision_mask = {layers = {}}
+cryo_plant.collision_box = {{-2.35, -2.35}, {2.35, 2.35}}
+cryo_plant.selection_box = nil
+cryo_plant.gui_mode = "none"
+cryo_plant.allow_copy_paste = false
+cryo_plant.energy_production = "0kW"
+cryo_plant.energy_usage = "0kW"
+cryo_plant.energy_source = {type = "electric", usage_priority = "secondary-input",
+                            buffer_capacity = "200kJ", input_flow_limit = "400kW"}
+cryo_plant.picture, cryo_plant.pictures, cryo_plant.animation, cryo_plant.animations = nil, nil, nil, nil
+cryo_plant.picture = {filename = "__core__/graphics/empty.png", size = 1}
+
+-- A beam tube on tunnel is buried (scripts/detector/tunnel_tubes.lua): it becomes this, drawn
+-- on the ground as a ridge of crushed stone over the tunnel (art/parts/tunnel_tube.py), which
+-- the player walks over. Its three pictures are the strip east-west, north-south, and a mound
+-- alone, chosen by script. Mining it gives back the beam tube.
+local tunnel_tube = {
+  type = "simple-entity-with-owner",
+  name = "gw-tunnel-tube",
+  icons = data.raw.item["gw-beam-tube"].icons,
+  flags = {"placeable-neutral", "player-creation", "get-by-unit-number", "not-rotatable"},
+  minable = {mining_time = 0.2, result = "gw-beam-tube"},
+  placeable_by = {item = "gw-beam-tube", count = 1},
+  max_health = 400,
+  collision_box = {{-0.4, -0.4}, {0.4, 0.4}},
+  selection_box = {{-0.5, -0.5}, {0.5, 0.5}},
+  selection_priority = 45,
+  -- Not the player or car layers: it is the ground over the tube, not a wall.
+  collision_mask = {layers = {item = true, meltable = true, object = true, water_tile = true, is_lower_object = true}},
+  render_layer = "decorative",
+  random_variation_on_create = false,
+  pictures = {},
+  map_color = {0.45, 0.43, 0.38},
+}
+for _, name in ipairs({"east-west", "north-south", "alone"}) do
+  table.insert(tunnel_tube.pictures, {filename = "__gwifo__/graphics/entity/tunnel-tube/" .. name .. ".png",
+                                      size = name == "east-west" and {64, 120} or name == "north-south" and {120, 64} or 120,
+                                      scale = 0.5, priority = "extra-high"})
+end
 -- The data recorder's model is in art/parts/data_recorder.py: just render-parts data_recorder.
 local recorder = chamber("gw-data-recorder", 16, 1, require("prototypes.part_sprites.data_recorder"))
 
@@ -277,7 +339,7 @@ for _, colour in pairs({"green", "red", "off"}) do
 end
 table.insert(lamps, {type = "mod-data", name = "gw-lamp-offsets", data = lamp_offsets})
 
-data:extend({tube, laser, laser_bay, vertex, end_station, recorder})
+data:extend({tube, laser, laser_bay, vertex, end_station, cryo_vertex, cryo_end, cryo_plant, tunnel_tube, recorder})
 data:extend(pumps)
 data:extend(bench)
 data:extend(lamps)

@@ -16,7 +16,7 @@ return {
   packs = 3,
   data = "intermediate",
   class_detector = {kagra = {ground = 0.01}},  -- applies only to that detector class
-  recipes = {"gw-type-a-tower"},
+  recipes = {"gw-type-a-tower", "gw-repair-type-a-tower"},
   rewards = {{type = "mining-drill-productivity-bonus", modifier = 0.1}},
   done = {
     "Unlock the Type-A tower (parts/type_a_tower.lua) over each test-mass chamber: it lowers `ground` without power and replaces active isolation (2.12) in a KAGRA-type detector.",

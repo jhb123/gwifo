@@ -8,9 +8,13 @@ Einstein Telescope. Water seeps from the rock, so a detector with any tunnel nee
 powered drainage pump on its tunnel for every DRAINAGE_TILES tiles of it, or it floods.
 
 A kilometre detector is KAGRA-type once K.6 is researched and each of its test-mass stations
-stands on tunnel with a cryostat and a Type-A tower against it. Its force's KAGRA research
+stands on tunnel holding a cryostat and a Type-A tower. Its force's KAGRA research
 (class_detector.kagra) then applies to it, and the track's gates hold it: iKAGRA (K.11) to lock
-at all, bKAGRA (K.12) to lock with cold test masses, and towers whole after an earthquake (K.15).
+at all, bKAGRA (K.12) to lock with cold test masses, and no damaged tower after an earthquake
+(K.15).
+
+The stations stand above ground, on the rock over the tunnel. A beam tube on tunnel is
+buried, drawn as terrain (scripts/detector/tunnel_tubes.lua).
 ]]
 
 local S = require("scripts.detector.state")
@@ -20,6 +24,7 @@ local U = {}
 U.TUNNEL = "gw-tunnel"
 U.DRAINAGE_PUMP = "gw-drainage-pump"
 U.TYPE_A_TOWER = "gw-type-a-tower"
+U.DAMAGED_TOWER = "gw-type-a-tower-damaged"
 U.CRYOSTAT = "gw-cryostat"
 U.LCGT_TECH = "gw-lcgt"
 U.IKAGRA_TECH = "gw-ikagra"
@@ -39,8 +44,6 @@ U.DRAINAGE_TILES = 100
 U.DRAINAGE_REACH = 3
 -- TAMA300's 300 m arms are 15 tiles: longer ones need the kilometre beam tube (2.1).
 U.TAMA_ARM = 15
--- A Type-A tower below this share of its health is too damaged to hold a mass (K.15).
-U.TOWER_SOUND = 0.8
 
 local function researched(force, name)
   local t = force.technologies[name]
@@ -80,11 +83,6 @@ local function grow(area, margin)
   return {{area[1][1] - margin, area[1][2] - margin}, {area[2][1] + margin, area[2][2] + margin}}
 end
 
--- Entities of a name touching a station.
-function U.touching(station, name)
-  return station.surface.find_entities_filtered{name = name, area = box(station, 0.6), force = station.force}
-end
-
 --[[
 The detector's site. Returns
   tiles         tiles of tunnel under its stations and arms
@@ -92,7 +90,7 @@ The detector's site. Returns
   all           whether its arms are dug too, from end to end
   pumps, need   powered drainage pumps on its tunnel, and how many it needs
   kagra         whether it is KAGRA-type
-  towers_hurt   a Type-A tower of a KAGRA-type detector too damaged to hold its mass
+  towers_hurt   a station of a KAGRA-type detector that holds a damaged Type-A tower
 ]]
 function U.survey(vertex, class, arms)
   local site = {tiles = 0, stations = true, all = true, pumps = 0, need = 0, kagra = false}
@@ -127,18 +125,17 @@ function U.survey(vertex, class, arms)
   end
   site.need = math.ceil(site.tiles / U.DRAINAGE_TILES)
 
-  -- The KAGRA type: underground stations, each with a cryostat and a Type-A tower.
+  -- The KAGRA type: underground stations, each holding a cryostat and a Type-A tower. A
+  -- damaged tower still counts, and stops the lock until it is repaired.
   if class.key == "km" and site.stations and researched(vertex.force, U.LCGT_TECH) then
     site.kagra = true
     for _, st in ipairs(stations) do
-      local towers = U.touching(st, U.TYPE_A_TOWER)
-      if #towers == 0 or #U.touching(st, U.CRYOSTAT) == 0 then
+      local towers = S.count_item(st, U.TYPE_A_TOWER) + S.count_item(st, U.DAMAGED_TOWER)
+      if towers == 0 or S.count_item(st, U.CRYOSTAT) == 0 then
         site.kagra = false
         break
       end
-      for _, tower in ipairs(towers) do
-        if tower.get_health_ratio() < U.TOWER_SOUND then site.towers_hurt = tower end
-      end
+      if S.count_item(st, U.DAMAGED_TOWER) > 0 then site.towers_hurt = st end
     end
   end
   return site
@@ -185,12 +182,13 @@ end
 -- affected" and delayed its return to observing (ICRR news, 15 January 2024,
 -- gwcenter.icrr.u-tokyo.ac.jp/en/archives/1942). In the game an
 -- earthquake strikes a force with KAGRA-type detectors about once in EARTHQUAKE_HOURS hours
--- of play. It knocks them out of lock and damages their Type-A towers, which must be
--- repaired before they lock again. Earthquake recovery (K.15) halves the damage and the
--- time to relock.
+-- of play. It knocks them out of lock and damages their Type-A towers: each tower in a
+-- struck station becomes a damaged one, which the player takes out, repairs by hand
+-- (prototypes/recipes.lua) and puts back. With earthquake recovery (K.15) the towers of the
+-- end stations ride it out, so that only the vertex's need repair, and the detector relocks
+-- in half the time.
 U.EARTHQUAKE_TECH = "gw-earthquake-recovery"
 U.EARTHQUAKE_HOURS = 3
-U.EARTHQUAKE_DAMAGE = 0.7         -- of a tower's health, or half that with K.15
 U.EARTHQUAKE_RELOCK_S = 120
 
 -- The KAGRA-type detectors of each force.
@@ -210,17 +208,18 @@ end
 function U.earthquake(force)
   local list = kagra_by_force()[force.index] or {}
   local recovery = researched(force, U.EARTHQUAKE_TECH)
-  local damage = U.EARTHQUAKE_DAMAGE * (recovery and 0.5 or 1)
   for _, v in ipairs(list) do
     v.locked = false
     v.relock_until = game.tick + math.floor(U.EARTHQUAKE_RELOCK_S * (recovery and 0.5 or 1) * 60)
     local stations = {v.entity}
-    for _, arm in ipairs(v.last.arms or {}) do stations[#stations + 1] = arm.end_station end
+    if not recovery then
+      for _, arm in ipairs(v.last.arms or {}) do stations[#stations + 1] = arm.end_station end
+    end
     for _, st in ipairs(stations) do
       if st.valid then
-        for _, tower in ipairs(U.touching(st, U.TYPE_A_TOWER)) do
-          tower.health = math.max(1, tower.health - tower.max_health * damage)
-        end
+        local inv = st.get_inventory(defines.inventory.chest)
+        local n = inv and inv.remove{name = U.TYPE_A_TOWER, count = 1000} or 0
+        if n > 0 then inv.insert{name = U.DAMAGED_TOWER, count = n} end
       end
     end
     force.print({"gw.earthquake", S.gps(v.entity)})

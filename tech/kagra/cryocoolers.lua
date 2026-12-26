@@ -15,7 +15,7 @@ return {
   count = 150,
   packs = 3,
   data = "basic",
-  recipes = {"gw-cryocooler"},
+  recipes = {"gw-cryocooler", "gw-cryogenic-vertex-chamber", "gw-cryogenic-end-station"},
   detector = {cooler_damping = true},
   rewards = {{type = "character-running-speed", modifier = 0.1}},
   done = {

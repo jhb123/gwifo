@@ -38,7 +38,7 @@ The detector locks after about a minute and reaches a BNS range of 6.3 Gpc, and 
 `/gw-demo-max 500` does the same with shorter arms.
 
 `/gw-demo-kagra` builds a KAGRA-type detector with 150-tube (3 km) arms, as at Kamioka.
-It researches the KAGRA track and the technologies it needs, and nothing else, and builds the detector underground in tunnel, with drainage, sapphire test masses in cryostats on Type-A towers, and cryocoolers.
+It researches the KAGRA track and the technologies it needs, and nothing else. It builds the detector with its arms buried in tunnel and drained, and with cryogenic stations above ground that hold sapphire test masses, cryostats, cryocoolers and Type-A towers.
 It locks once the arms have pumped down and the cryocoolers have cooled the test masses, which takes about a minute.
 `/gw-demo-kagra 50` does the same with shorter arms.
 
@@ -79,7 +79,7 @@ The Weber bar's first strain data researches "Interferometric detection".
 - **Arms.** Two straight, perpendicular lines of at least 3 prototype beam tubes, each from a side of the main chamber to an end chamber. Each tile stands for 1 m. The two kinds of beam tube do not join.
 - **End chambers.** Put a test mass in each.
 - **Pumps.** Every chamber needs a powered prototype turbo pump touching it. Ion pumps are quieter, but only start once turbo pumps have brought the pressure below 1e-5 Torr.
-- **Bench laser.** Touching the main chamber on the side opposite an arm, powered, so that it shines through the beam splitter and straight down that arm.
+- **Laser.** The argon-ion laser, or the Nd:YAG laser once it is researched, touching the main chamber on the side opposite an arm, powered, so that it shines through the beam splitter and straight down that arm. The argon-ion laser also needs cooling water.
 - **Data box.** Within 3 tiles of the main chamber.
 
 A longer arm is more sensitive but slower to pump down, because the rubber seals let water in along the whole tube and the pumps reach it only from the ends.

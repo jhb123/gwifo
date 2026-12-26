@@ -4,7 +4,7 @@ and the beam tube, for the mod's game art. After Matichard et al. 2015 (Class. Q
 Grav. 32 185003, arXiv:1502.06300), fig. 2, and LIGO-D0901094.
 
 Run through just render-art, or one view at a time:
-  blender -b -P art/ham-chamber/ham_chamber.py -- --view sprite-chamber --out OUT [--paint yellow]
+  blender -b -P art/ham-chamber/ham_chamber.py -- --view sprite-chamber --out OUT [--paint yellow] [--cryo 1]
 
 For a quick look at one tube variant, add --only NAME (a key of TUBE_VARIANTS) to the
 sprite-tubes view.
@@ -79,6 +79,10 @@ SUPERSAMPLE = 2
 # Noise in the materials repeats every tile, so tube tiles join without a seam.
 PERIOD = (TILE_X, TILE_Y)
 PAINT = {"blue": (0.04, 0.09, 0.24), "yellow": (0.5, 0.33, 0.02)}[opts.get("paint", "blue")]
+# The cryogenic vertex chamber and end station (scripts/detector/cryogenics.lua): the same
+# chamber as a pale cryostat vessel, with two pulse-tube cold heads on top, frost where
+# the cold reaches the ports, and an ice-blue band round it.
+CRYO = opts.get("cryo") == "1"
 
 # ---------------------------------------------------------------------------
 # Dimensions
@@ -360,6 +364,15 @@ M = {
     "rubber": gritty("rubber", (0.03, 0.03, 0.03), roughness=0.8, dirt=0.5),
     "concrete": gritty("concrete", (0.17, 0.16, 0.145), roughness=0.9, dirt=0.9, grain=0.6),
 }
+if CRYO:
+    # A cryostat's vessel is painted, not bare: pale grey-white, cleaner than the chambers.
+    M["steel"] = gritty("cryostat vessel", (0.62, 0.64, 0.64), metallic=0.35, roughness=0.42, paint=True,
+                        wear=0.35, dirt=0.45, streaks=0.3)
+    M["frost"] = material("frost", (0.86, 0.93, 0.98), roughness=0.85)
+    M["ice_band"] = gritty("ice-blue paint", (0.22, 0.62, 0.86), roughness=0.45, paint=True, wear=0.5)
+    M["cold_head"] = gritty("cold head", (0.55, 0.56, 0.57), metallic=0.9, roughness=0.3, dirt=0.3)
+    M["copper"] = gritty("copper braid", (0.72, 0.38, 0.2), metallic=1.0, roughness=0.4, dirt=0.3)
+    M["motor"] = gritty("cold head motor", (0.08, 0.09, 0.1), metallic=0.3, roughness=0.5, paint=True, wear=0.4)
 
 
 # ---------------------------------------------------------------------------
@@ -946,6 +959,37 @@ def build_extras():
     for i in range(6):
         box("ion pump fin", (0.012, 0.38, 0.26), (-0.58 + i * 0.07, 0.35, zt + 0.3), M["steel_dark"], bevel=0.002)
     box("ion pump magnet", (0.46, 0.07, 0.22), (-0.4, 0.53, zt + 0.3), M["hepi"], bevel=0.01)
+    if CRYO:
+        build_cryo_extras()
+
+
+def build_cryo_extras():
+    """What makes a chamber a cryostat at game size: an ice-blue band round the vessel, two
+    pulse-tube cold heads standing on it with their motors and copper heat links, the
+    helium lines between them, and frost on the ports nearest the cold."""
+    zt = SHELL_Z + SHELL_R
+    for sx in (-1, 1):
+        ring("cryo band", SHELL_R + 0.04, SHELL_R - 0.01, 0.22, (sx * 0.5, 0, SHELL_Z), M["ice_band"],
+             rot=(0, math.pi / 2, 0), verts=96)
+    heads = ((0.3, -0.3), (0.85, 0.1))
+    for x, y in heads:
+        cyl("cold head flange", 0.27, 0.08, (x, y, zt - 0.02), M["cold_head"], verts=40)
+        cyl("cold head frost", 0.24, 0.07, (x, y, zt + 0.05), M["frost"], verts=40)
+        cyl("cold head column", 0.15, 0.6, (x, y, zt + 0.38), M["cold_head"], verts=32)
+        ring("cold head frost ring", 0.18, 0.14, 0.08, (x, y, zt + 0.2), M["frost"], verts=32)
+        cyl("cold head rotary valve", 0.22, 0.3, (x, y, zt + 0.82), M["motor"], verts=32)
+        cyl("cold head cap", 0.14, 0.07, (x, y, zt + 1.0), M["cold_head"], verts=32)
+        # The copper heat link down into the vessel.
+        cyl("heat link", 0.07, 0.26, (x + 0.22, y, zt + 0.12), M["copper"], verts=16)
+    # Helium lines from each cold head's valve to the back of the vessel.
+    for x, y in heads:
+        cyl("helium line", 0.045, 0.8, (x - 0.22, y + 0.38, zt + 0.82), M["steel_dark"], rot=(math.pi / 2.6, 0, 0),
+            verts=12)
+    # Frost on the domes' ports, where the cold shields come nearest.
+    for sx in (-1, 1):
+        for dy, dz in ((-0.62, -0.25), (0.62, 0.15)):
+            ring("port frost", 0.14, 0.09, 0.05, (sx * (SHELL_HALF + DOME_DEPTH * 0.82), dy, SHELL_Z + dz),
+                 M["frost"], rot=(0, math.pi / 2, 0), verts=24)
 
 
 def build_deck():

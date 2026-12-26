@@ -4,8 +4,8 @@
 -- Every part's art is rendered (art/parts/, just render-parts): its `graphics` names the folder
 -- that holds its icon.png and sprites, and its sprite sizes are in
 -- prototypes/part_sprites/<file>.lua, named after its file in parts/. A beam tube's sprites
--- there are its 16 tube variants; a tile's floor is graphics/parts/<name>/floor.png
--- (art/parts/tunnel_floor.py).
+-- there are its 16 tube variants; a tile's ground is graphics/parts/<name>/ground.png
+-- (art/parts/tunnel_ground.py).
 
 local Parts = require("shared.parts")
 
@@ -161,12 +161,15 @@ end
 
 -- A floor tile laid from its item: concrete's edges and sounds, with its own floor, 8
 -- variants of 8 by 8 tiles as concrete's are.
+-- A tile is natural ground, such as the rock over a tunnel: it takes landfill's soft edges where
+-- it meets other ground, and its texture from art/parts/<name>_ground.py.
 local function tile(part)
-  local t = table.deepcopy(data.raw.tile["concrete"])
+  local t = table.deepcopy(data.raw.tile["landfill"])
   t.name = part.name
   t.minable = {mining_time = 0.2, result = part.name}
   t.tint = nil
-  t.variants.material_background = {picture = "__gwifo__/" .. part.graphics .. "floor.png", count = 8, scale = 0.5}
+  t.is_foundation = nil
+  t.variants.material_background = {picture = "__gwifo__/" .. part.graphics .. "ground.png", count = 8, scale = 0.5}
   t.map_color = part.map_color or {0.3, 0.28, 0.25}
   t.walking_speed_modifier = 1
   t.localised_name = {"item-name." .. part.name}

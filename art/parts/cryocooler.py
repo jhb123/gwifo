@@ -1,7 +1,7 @@
 """
 Procedural Blender model of the cryocooler, gw-cryocooler (parts/cryocooler.lua): a
 helium compressor and a pulse-tube cold head on its frame, joined by flexible hoses. It
-stands on two tiles by two.
+goes in a cryogenic station, so it has only an icon.
 
 Run through just render-parts cryocooler (art/parts/_kit.py describes the views).
 """
@@ -12,6 +12,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _kit import *  # noqa: E402,F401,F403  (H, M, TX, TY, run, and the shapes of art/icons/kit.py)
+
+
+ICON_ONLY = True
 
 
 def build():

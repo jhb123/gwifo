@@ -101,7 +101,7 @@ function F.find_lasers(vertex, class, dirs)
   local reach = class.reach + 6
   local area = {{vertex.position.x - reach, vertex.position.y - reach},
                 {vertex.position.x + reach, vertex.position.y + reach}}
-  local lasers = surface.find_entities_filtered{name = class.laser, area = area}
+  local lasers = surface.find_entities_filtered{name = class.lasers, area = area}
   local vhalf = class.reach - 0.5
   for _, d in ipairs(dirs) do
     for _, l in pairs(lasers) do

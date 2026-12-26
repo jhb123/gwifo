@@ -66,7 +66,7 @@ function G.scan_arm(vertex, class, d)
   local arm = {tubes = n, tiles = tiles, blocked = blocked}
   -- p is one past the last tile; the end station's centre is REACH past the last tile.
   local centre = {x = p.x + (REACH - 1) * d.x, y = p.y + (REACH - 1) * d.y}
-  for _, es in pairs(surface.find_entities_filtered{name = class.end_station, area = G.tile_area(centre)}) do
+  for _, es in pairs(surface.find_entities_filtered{name = class.end_stations, area = G.tile_area(centre)}) do
     if math.abs(es.position.x - centre.x) < 0.1 and math.abs(es.position.y - centre.y) < 0.1 then
       arm.end_station = es
     end

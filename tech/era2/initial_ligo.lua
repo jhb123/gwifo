@@ -16,7 +16,7 @@ return {
   packs = 3,
   data = "basic",
   detector = {pulsar = true},
-  recipes = {"gw-vertex-chamber", "gw-end-station", "gw-laser", "gw-data-recorder"},
+  recipes = {"gw-vertex-chamber", "gw-end-station", "gw-data-recorder"},
   rewards = {{type = "laboratory-speed", modifier = 0.1}},
   done = {
     "Check that a detector has every part of this configuration before it can lock at kilometre scale.",
