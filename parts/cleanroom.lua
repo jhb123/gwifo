@@ -12,11 +12,7 @@ return {
   name = "gw-cleanroom",
   kind = "building",  -- building, machine, tube, powered, tile, component or item (parts/README.md)
   size = 3,
-  status = "working",
   recipe = {ingredients = {{"steel-plate", 10}, {"plastic-bar", 20}, {"electronic-circuit", 5}}, time = 10},
   -- Modelled in art/parts/cleanroom.py: just render-parts cleanroom.
   graphics = "graphics/parts/cleanroom/",
-  done = {
-    "Keep point absorbers off the optics put into the test-mass chamber it stands against.",
-  },
 }

@@ -10,7 +10,6 @@ return {
   era = 2,
   strand = "A",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-thermal-compensation"},
   count = 300,
   packs = 3,

@@ -10,18 +10,10 @@ return {
   era = 1,
   strand = "C",
   priority = "optional",
-  status = "partial",
   prerequisites = {"gw-fringe-lock", "gw-power-recycling"},
   count = 60,
   packs = 2,
   data = "basic",
   detector = {readout_eff = 0.6},
   rewards = {{type = "inserter-stack-size-bonus", modifier = 1}},
-  todo = {
-    "Find the proceedings of Schnupp's 1988 talk before quoting it in game (techtree.md, open questions).",
-  },
-  done = {
-    "Remove the separate modulation optics that 1.11 needs: before it, heterodyne readout modulates a reference beam split off the main beam, and that light is lost to the readout, which readout_eff counts.",
-    "Raise readout_eff from 0.5 to 0.6, the light the separate modulation optics took; just calibrate-prototype still stays below 10 Mpc.",
-  },
 }

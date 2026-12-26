@@ -10,14 +10,10 @@ return {
   era = "K",
   strand = "Spine",
   priority = "keep",
-  status = "done",
   milestone = true,
   prerequisites = {"gw-bkagra"},
   trigger = {custom = true},
   rewards = {{type = "laboratory-speed", modifier = 0.1}},
-  done = {
-    "Complete when a KAGRA-type detector observes alongside another detector for 100 hours: a second of lock with a partner stands for an hour.",
-  },
 
   -- Runtime hooks (control stage).
   condition = function(force, ctx)

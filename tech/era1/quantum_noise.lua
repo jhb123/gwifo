@@ -10,7 +10,6 @@ return {
   era = 1,
   strand = "C",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-fringe-lock"},
   count = 40,
   packs = 2,

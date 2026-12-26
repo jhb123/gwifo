@@ -10,7 +10,6 @@ return {
   era = 0,
   strand = "Spine",
   priority = "optional",
-  status = "done",
   prerequisites = {"gw-weber-bar"},
   count = 20,
   packs = 1,
@@ -18,7 +17,4 @@ return {
   time = 15,
   rewards = {{type = "laboratory-productivity", modifier = 0.02}},
   -- Its effect is in scripts/weber_bars.lua, which runs every bar once a second.
-  done = {
-    "Double the strain data of Weber bars that have a partner far away (shared/network.lua has the separation rule).",
-  },
 }

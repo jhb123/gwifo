@@ -8,11 +8,7 @@ return {
   name = "gw-superattenuator",
   kind = "building",  -- building, machine, component or item (parts/README.md)
   size = 2,
-  status = "working",
   recipe = {ingredients = {{"steel-plate", 40}, {"iron-gear-wheel", 20}, {"electronic-circuit", 10}}, time = 10},
   -- Modelled in art/parts/superattenuator.py: just render-parts superattenuator.
   graphics = "graphics/parts/superattenuator/",
-  done = {
-    "Stand over a test-mass chamber and lower `ground` without power: an alternative to active isolation (2.12).",
-  },
 }

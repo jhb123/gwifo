@@ -10,12 +10,8 @@ return {
   name = "gw-lapped-fused-silica",
   kind = "item",  -- building, machine, tube, powered, tile, component or item (parts/README.md)
   stack_size = 20,
-  status = "working",
   recipe = {ingredients = {{"gw-annealed-fused-silica", 1}, {"gw-polishing-compound", 6}}, time = 30,
             category = "gw-polishing"},
   -- Its icon is modelled in art/parts/lapped_fused_silica.py: just render-parts lapped_fused_silica.
   graphics = "graphics/parts/lapped-fused-silica/",
-  done = {
-    "Cut and lap an annealed blank flat in the polishing machine, before it is polished.",
-  },
 }

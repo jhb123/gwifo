@@ -10,12 +10,8 @@ return {
   era = 2,
   strand = "Spine",
   priority = "keep",
-  status = "done",
   milestone = true,
   prerequisites = {"gw-gamma-ray-burst-monitor"},
   trigger = {bns_with_grb = true},
   rewards = {{type = "laboratory-productivity", modifier = 0.1}, {type = "mining-drill-productivity-bonus", modifier = 0.1}},
-  done = {
-    "Put a gamma-ray burst monitor in orbit with a rocket (2.5), so that this can complete.",
-  },
 }

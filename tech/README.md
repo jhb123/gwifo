@@ -11,12 +11,10 @@ Its header names the section of `techtree.md` that describes the technology, wit
 
 ## Working on a technology
 
-1. Pick a task from [TODO.md](../TODO.md), or run `just status 1.13` to see one technology's tasks.
-2. Open the technology's file and read its `todo` list.
-3. Write the game effect in the file's hooks, or in the module the `todo` list names.
-4. Move each `todo` line to `done` as you finish it, set `status` to `"done"` once the list is empty, and run `just todo` to update `TODO.md` and the progress in the README.
-5. Start a game and run `/gw-next 1.13` to research the technology and everything before it. `/gw-next` prints the technology's `todo` list as it researches it.
-6. Run `just check-tree` and `just test-sequence`.
+1. Open the technology's file, and read its section of `techtree.md`.
+2. Write the game effect in the file's hooks, or in the module the file names.
+3. Start a game and run `/gw-next 1.13` to research the technology and everything before it.
+4. Run `just check-tree` and `just test-sequence`.
 
 To add a technology, write its file, add its line to `index.lua`, and add its name and description to `locale/en/tech-<era>.cfg`.
 `just check-tree` fails if a technology has no text, if a prerequisite does not exist, or if an id is missing from the tables of `techtree.md`.
@@ -29,8 +27,7 @@ To add a technology, write its file, add its line to `index.lua`, and add its na
 | `name` | The prototype name. Names that existed before 0.3.0 keep their old spelling, so that saves keep their research |
 | `era` | `0`, `1`, `2`, `3`, or `"K"` for the KAGRA track |
 | `strand`, `priority` | The strand and priority columns of `techtree.md`, kept for reference |
-| `status` | `"done"`, `"partial"` (some of the effect is in the game), or `"todo"` (none of it is). A technology that is not done says so in its description |
-| `icon` | A base-game technology icon to borrow, marked `TODO(art)`, until the technology has an icon of its own. Leave it out once `art/icons/icons.py`, or the module for its era beside it, models the icon and `just render-icons` has rendered it to `graphics/technology/` |
+| `icon` | A base-game technology icon to borrow until the technology has an icon of its own. Leave it out once `art/icons/icons.py`, or the module for its era beside it, models the icon and `just render-icons` has rendered it to `graphics/technology/` |
 | `prerequisites` | Technology names. Names without the `gw-` prefix are base-game technologies, such as `chemical-science-pack` |
 | `count`, `time` | Research units, and seconds per unit. `time` defaults to 15 for technologies that cost no strain data and 30 for the rest |
 | `packs` | How many of the base game's science packs each unit costs, from red (1) to white (6). The era sets the default |
@@ -49,8 +46,6 @@ To add a technology, write its file, add its line to `index.lua`, and add its na
 | `factoriopedia` | `true` to give the technology its own Factoriopedia text, from the `[gw-factoriopedia]` section of `locale/en/tech-<era>.cfg` |
 | `tip` | `true` to add a Tips and Tricks entry, unlocked when the technology is researched, that shows its Factoriopedia text (`prototypes/tips.lua`). Needs `factoriopedia` |
 | `tip_image` | A picture for the Tips and Tricks entry, such as `"graphics/tips/chirp.png"`, drawn by a script in `art/tips/` |
-| `todo` | What is still to do, one line each. `TODO.md` shows each line with ❌, and `just status` and `/gw-next` print them |
-| `done` | Tasks that are finished, moved here from `todo`. `TODO.md` shows each line with ✅ |
 
 ## Milestones
 

@@ -10,7 +10,6 @@ return {
   era = 0,
   strand = "B",
   priority = "cut first",
-  status = "done",
   hidden_until = "gw-interferometric-detection",
   prerequisites = {"gw-independent-bars", "gw-interferometry"},
   count = 40,

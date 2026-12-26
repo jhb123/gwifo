@@ -10,14 +10,10 @@ return {
   era = "K",
   strand = "B",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-lcgt", "gw-kilometre-beam-tube"},
   count = 250,
   packs = 3,
   data = "intermediate",
   completes = {"gw-underground-siting"},
   rewards = {{type = "mining-drill-productivity-bonus", modifier = 0.1}},
-  done = {
-    "Let beam tubes run through tunnel tiles. Every tile must be dug first, and the arm needs drainage along its length.",
-  },
 }

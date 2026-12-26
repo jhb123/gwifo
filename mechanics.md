@@ -71,7 +71,7 @@ Three sequences of milestones run through the interferometer strand.
 
 [techtree.md](techtree.md) lists 109 technologies, each marked "Keep", "Optional", or "Cut first", so that the tree can be cut to size.
 
-**Status.** All 109 technologies and 18 milestones are in the game, one file each in `tech/`, which `shared/techtree.lua` loads. 55 are done, 26 partly done, and 47 not started, counting each level of a levelled technology once; `just status` lists the unfinished ones with what each needs. Technologies that are not done say so in their description. The game adds 2.9a, titanium sublimation pumps, beside the document's entries.
+**Status.** All 109 technologies and 18 milestones are in the game, one file each in `tech/`, which `shared/techtree.lua` loads. The game adds 2.9a, titanium sublimation pumps, beside the document's entries.
 
 **Open questions.**
 - The final number of technologies.

@@ -10,7 +10,6 @@ return {
   era = 0,
   strand = "Spine",
   priority = "cut first",
-  status = "done",
   prerequisites = {"gw-quadrupole-formula"},
   count = 10,
   packs = 1,

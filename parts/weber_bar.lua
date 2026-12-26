@@ -9,7 +9,6 @@ return {
   name = "gw-weber-bar",
   kind = "machine",  -- building, machine, component or item (parts/README.md)
   size = 3,
-  status = "working",  -- placeholder, partial or working (parts/README.md)
   recipe = {ingredients = {{"steel-plate", 20}, {"copper-cable", 20}, {"electronic-circuit", 5}}, time = 10},
   -- Modelled in art/parts/weber_bar.py: just render-parts weber_bar.
   graphics = "graphics/parts/weber-bar/",
@@ -18,8 +17,4 @@ return {
   machine = {category = "gw-weber-bar", recipe = "gw-weber-bar-observation", seconds = 30,
              energy = "150kW", result = "gw-basic-strain-data"},
   -- At run time: scripts/weber_bars.lua.
-  done = {
-    "Make it need vibration isolation, and let the factory's noise (scripts/environment.lua) spoil its data.",
-    "Coincidence between distant bars (0.7) and independent bars (0.8) change its output.",
-  },
 }

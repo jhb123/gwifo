@@ -10,7 +10,6 @@ return {
   era = 2,
   strand = "Spine",
   priority = "keep",
-  status = "done",
   milestone = true,
   prerequisites = {"gw-milestone-aplus", "gw-heavy-test-masses", "gw-heavier-suspensions", "gw-newtonian-noise-subtraction", "gw-megawatt-arms", "gw-10db-squeezing", "gw-crystalline-coatings"},
   trigger = {range = 600},

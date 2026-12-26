@@ -10,7 +10,6 @@ return {
   era = 2,
   strand = "C",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-signal-recycling", "gw-output-mode-cleaner"},
   count = 200,
   packs = 3,

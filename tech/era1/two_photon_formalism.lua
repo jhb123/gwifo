@@ -10,14 +10,10 @@ return {
   era = 1,
   strand = "C",
   priority = "optional",
-  status = "done",
   prerequisites = {"gw-quantum-noise"},
   count = 40,
   packs = 2,
   data = "basic",
   detector = {squeeze_angle = true},
   rewards = {{type = "laboratory-productivity", modifier = 0.02}},
-  done = {
-    "Add the squeezing angle to the squeezer's interface (parts/squeezer.lua): without a filter cavity (2.27) the player must choose between cutting shot noise and cutting radiation-pressure noise.",
-  },
 }

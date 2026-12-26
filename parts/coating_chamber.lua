@@ -11,11 +11,7 @@ return {
   kind = "machine",  -- building, machine, tube, powered, tile, component or item (parts/README.md)
   size = 3,
   machine = {category = "gw-coating", energy = "400kW"},
-  status = "working",
   recipe = {ingredients = {{"steel-plate", 30}, {"pipe", 10}, {"engine-unit", 4}, {"electronic-circuit", 20}}, time = 10},
   -- Modelled in art/parts/coating_chamber.py: just render-parts coating_chamber.
   graphics = "graphics/parts/coating-chamber/",
-  done = {
-    "Coat polished substrates with sputtering targets into the detector's mirrors.",
-  },
 }

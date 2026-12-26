@@ -10,7 +10,6 @@ return {
   era = 1,
   strand = "B",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-ion-pumps"},
   count = 60,
   packs = 2,

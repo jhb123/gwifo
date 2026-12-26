@@ -11,7 +11,6 @@ return {
   era = 1,
   strand = "Spine",
   priority = "keep",
-  status = "done",
   hidden_until = "gw-general-relativity",
   prerequisites = {"gw-weber-bar"},
   research_trigger = {type = "craft-item", item = "gw-basic-strain-data"},

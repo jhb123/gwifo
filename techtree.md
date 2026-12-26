@@ -7,7 +7,6 @@ The mod's research follows the history of the field.
 An opening hidden behind general relativity leads to three eras, which are prototypes, first detections, and the third generation.
 Research in each era runs along three strands of hardware, which are mirrors and coatings, seismic isolation with suspensions and vacuum, and the interferometer with its laser and quantum techniques.
 Version 0.3.0 of the mod builds every entry, each as one file in `tech/`, which [Mapping to the game](#mapping-to-the-game) lists.
-Many entries are not finished, and each file's `todo` list says what its entry still needs, which `just status` prints.
 The tree before 0.3.0 followed the LSC Instrument Science White Paper (LIGO-T2300411), whose road map starts at Advanced LIGO, so it had nothing between 1915 and 1972 and placed several technologies after the dates they ran in real detectors.
 This document lists more technologies than the game needs and gives each one a priority, so that the tree can be cut later.
 

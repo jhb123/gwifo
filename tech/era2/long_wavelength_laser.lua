@@ -10,7 +10,6 @@ return {
   era = 2,
   strand = "C",
   priority = "optional",
-  status = "done",
   prerequisites = {"gw-prestabilised-laser-3", "gw-milestone-asharp", "utility-science-pack"},
   count = 1000,
   packs = 5,

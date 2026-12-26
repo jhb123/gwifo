@@ -10,14 +10,10 @@ return {
   era = 2,
   strand = "Spine",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-detector-network"},
   count = 300,
   packs = 3,
   data = "intermediate",
   recipes = {"gw-grb-monitor"},
   rewards = {{type = "worker-robot-speed", modifier = 0.1}},
-  done = {
-    "Launch the gamma-ray burst monitor (parts/grb_monitor.lua) from a rocket silo and record it as in orbit (storage.grb_in_orbit), which GW170817 (M2.5) needs.",
-  },
 }

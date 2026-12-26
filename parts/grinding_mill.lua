@@ -10,11 +10,7 @@ return {
   kind = "machine",  -- building, machine, tube, powered, tile, component or item (parts/README.md)
   size = 3,
   machine = {category = "gw-grinding", energy = "150kW"},
-  status = "working",
   recipe = {ingredients = {{"steel-plate", 10}, {"iron-gear-wheel", 10}, {"electronic-circuit", 5}}, time = 5},
   -- Modelled in art/parts/grinding_mill.py: just render-parts grinding_mill.
   graphics = "graphics/parts/grinding-mill/",
-  done = {
-    "Grind stone into quartz sand and sand into polishing compound, as the first machine of the mirror chain.",
-  },
 }

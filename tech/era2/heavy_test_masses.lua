@@ -10,7 +10,6 @@ return {
   era = 2,
   strand = "A",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-heavy-fused-silica", "gw-milestone-aplus", "production-science-pack"},
   count = 600,
   packs = 4,

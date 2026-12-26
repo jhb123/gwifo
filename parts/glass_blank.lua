@@ -9,11 +9,7 @@ return {
   name = "gw-glass-blank",
   kind = "item",  -- building, machine, tube, powered, tile, component or item (parts/README.md)
   stack_size = 50,
-  status = "working",
   recipe = {ingredients = {{"gw-quartz-sand", 5}}, time = 6.4, category = "smelting"},
   -- Its icon is modelled in art/parts/glass_blank.py: just render-parts glass_blank.
   graphics = "graphics/parts/glass-blank/",
-  done = {
-    "Melted from quartz sand in a furnace.",
-  },
 }

@@ -10,7 +10,6 @@ return {
   era = 2,
   strand = "A",
   priority = "optional",
-  status = "done",
   prerequisites = {"gw-kilometre-beam-tube"},
   count = 300,
   packs = 3,

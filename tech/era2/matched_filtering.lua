@@ -10,14 +10,10 @@ return {
   era = 2,
   strand = "Spine",
   priority = "optional",
-  status = "done",
   prerequisites = {"gw-observatory-proposals", "chemical-science-pack"},
   count = 150,
   packs = 3,
   data = "basic",
   detector = {snr_threshold = 6},
   rewards = {{type = "laboratory-productivity", modifier = 0.03}},
-  done = {
-    "Lower the detection threshold SNR from 8 to 6 (snr_threshold, which shared/network.lua reads), so more signals count.",
-  },
 }

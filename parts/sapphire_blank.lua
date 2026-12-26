@@ -9,11 +9,7 @@ return {
   name = "gw-sapphire-blank",
   kind = "item",  -- building, machine, tube, powered, tile, component or item (parts/README.md)
   stack_size = 50,
-  status = "working",
   recipe = {ingredients = {{"stone", 20}, {"coal", 5}, {"sulfuric-acid", 40, "fluid"}}, time = 30, category = "chemistry"},
   -- Its icon is modelled in art/parts/sapphire_blank.py: just render-parts sapphire_blank.
   graphics = "graphics/parts/sapphire-blank/",
-  done = {
-    "Grown from stone, coal and sulfuric acid in a chemical plant.",
-  },
 }

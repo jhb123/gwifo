@@ -10,7 +10,6 @@ return {
   era = 2,
   strand = "B",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-monolithic-suspensions", "gw-active-seismic-isolation"},
   count = 250,
   packs = 3,

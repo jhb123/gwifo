@@ -10,7 +10,6 @@ return {
   era = 1,
   strand = "C",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-interferometry"},
   count = 40,
   packs = 2,
@@ -18,7 +17,4 @@ return {
   detector = {laser_watts = 0.5},
   recipes = {"gw-prototype-laser"},
   rewards = {},
-  done = {
-    "Make the argon-ion laser draw heavy power and a flow of cooling water, which the Nd:YAG laser (1.17) removes.",
-  },
 }

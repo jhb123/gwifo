@@ -64,10 +64,9 @@ local function step(force, t, out)
   if tech.researched then return end
   -- Setting researched raises on_research_finished, which runs TechRuntime.on_researched.
   tech.researched = true
-  out.print({"gw.next-step", POSITION[t.name], #ORDER, t.id, tech.localised_name, {"gw.tech-status-" .. t.status}})
+  out.print({"gw.next-step", POSITION[t.name], #ORDER, t.id, tech.localised_name})
   local n = revealed_by(t)
   if n > 0 then out.print({"gw.next-revealed", n}) end
-  for _, line in ipairs(t.todo) do out.print("    TODO: " .. line) end
 end
 
 function Q.next(force, out, count)
@@ -95,7 +94,7 @@ function Q.list(force, out)
   out.print({"gw.next-position", i - 1, #ORDER})
   for k = i, math.min(#ORDER, i + 9) do
     local t = ORDER[k]
-    out.print({"gw.next-line", k, t.id, tech_of(force, t).localised_name, {"gw.tech-status-" .. t.status}})
+    out.print({"gw.next-line", k, t.id, tech_of(force, t).localised_name})
   end
 end
 

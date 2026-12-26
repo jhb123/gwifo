@@ -10,7 +10,6 @@ return {
   era = 2,
   strand = "C",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-parametric-instability-dampers", "gw-thermal-compensation", "gw-milestone-aplus", "production-science-pack"},
   count = 600,
   packs = 4,

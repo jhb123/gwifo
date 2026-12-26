@@ -10,7 +10,6 @@ return {
   era = 3,
   strand = "B",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-third-generation-studies", "gw-neg-pumps"},
   count = 2000,
   packs = 5,
@@ -19,7 +18,4 @@ return {
   detector = {scatter = 0.03, neg_coating = true},
   recipes = {"gw-long-run-beam-tube"},
   rewards = {{type = "laboratory-productivity", modifier = 0.2}},
-  done = {
-    "Unlock a cheaper long-run beam tube (parts/long_run_beam_tube.lua); a 40 km arm is 2000 tiles.",
-  },
 }

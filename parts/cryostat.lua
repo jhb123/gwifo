@@ -11,12 +11,7 @@ Fields and hooks: parts/README.md. Name and description: locale/en/parts.cfg.
 return {
   name = "gw-cryostat",
   kind = "component",  -- building, machine, tube, powered, tile, component or item (parts/README.md)
-  status = "working",
   recipe = {ingredients = {{"steel-plate", 30}, {"pipe", 10}, {"advanced-circuit", 5}}, time = 10},
   -- Its icon is modelled in art/parts/cryostat.py: just render-parts cryostat.
   graphics = "graphics/parts/cryostat/",
-  done = {
-    "Hold the cold payload of the test-mass chamber it touches in a KAGRA-type detector, with a cool-down time; opening it means warming it first.",
-    "Make it a component in a cryogenic vertex chamber or end station, in place of a building beside the chamber.",
-  },
 }

@@ -10,7 +10,6 @@ return {
   era = 0,
   strand = "Spine",
   priority = "cut first",
-  status = "done",
   prerequisites = {"gw-general-relativity"},
   count = 10,
   packs = 1,
@@ -19,7 +18,4 @@ return {
   rewards = {{type = "character-running-speed", modifier = 0.05}},
   factoriopedia = true,
   tip = true,
-  done = {
-    "Unlock a Factoriopedia entry on black holes, the sources of the first detection.",
-  },
 }

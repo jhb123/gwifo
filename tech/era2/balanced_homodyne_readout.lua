@@ -10,14 +10,10 @@ return {
   era = 2,
   strand = "C",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-output-mode-cleaner", "gw-advanced-ligo"},
   count = 400,
   packs = 3,
   data = "intermediate",
   detector = {readout_eff = 0.95, freq = 0.0003, readout = "bhd"},
   rewards = {{type = "bulk-inserter-capacity-bonus", modifier = 1}},
-  done = {
-    "Let the readout angle be chosen, once `readout` reaches scripts/noise.lua.",
-  },
 }

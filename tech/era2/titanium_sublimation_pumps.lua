@@ -10,7 +10,6 @@ return {
   era = 2,
   strand = "B",
   priority = "optional",
-  status = "done",
   prerequisites = {"gw-cryopumps", "gw-initial-ligo"},
   count = 300,
   packs = 3,

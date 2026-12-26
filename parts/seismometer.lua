@@ -9,11 +9,7 @@ return {
   name = "gw-seismometer",
   kind = "building",  -- building, machine, component or item (parts/README.md)
   size = 1,
-  status = "working",
   recipe = {ingredients = {{"steel-plate", 2}, {"electronic-circuit", 5}}, time = 2},
   -- Modelled in art/parts/seismometer.py: just render-parts seismometer.
   graphics = "graphics/parts/seismometer/",
-  done = {
-    "Placed round the end stations, an array of them lowers `nn`, in place of the research alone.",
-  },
 }

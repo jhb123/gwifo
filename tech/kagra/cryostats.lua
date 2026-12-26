@@ -10,15 +10,10 @@ return {
   era = "K",
   strand = "B",
   priority = "optional",
-  status = "done",
   prerequisites = {"gw-cryocoolers"},
   count = 200,
   packs = 3,
   data = "intermediate",
   recipes = {"gw-cryostat"},
   rewards = {{type = "character-running-speed", modifier = 0.1}},
-  done = {
-    "The cryostat (parts/cryostat.lua) holds the cold payload of the test-mass chamber it touches in a KAGRA-type detector; it has a cool-down time, and opening it means warming it first.",
-    "A kilometre detector is KAGRA-type when each station stands on tunnel with a cryostat and a Type-A tower against it, once K.6 is researched (scripts/detector/underground.lua).",
-  },
 }

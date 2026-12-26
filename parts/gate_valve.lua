@@ -8,11 +8,7 @@ return {
   name = "gw-gate-valve",
   kind = "building",  -- building, machine, component or item (parts/README.md)
   size = 1,
-  status = "working",
   recipe = {ingredients = {{"steel-plate", 10}, {"pipe", 2}, {"electronic-circuit", 5}}, time = 5},
   -- Modelled in art/parts/gate_valve.py: just render-parts gate_valve.
   graphics = "graphics/parts/gate-valve/",
-  done = {
-    "Sit in line in a beam tube and split the arm's vacuum (scripts/vacuum.lua) into sections, so that a broken tube vents only its section.",
-  },
 }

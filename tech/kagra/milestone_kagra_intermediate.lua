@@ -10,14 +10,10 @@ return {
   era = "K",
   strand = "Spine",
   priority = "keep",
-  status = "done",
   milestone = true,
   prerequisites = {"gw-kagra-interferometer"},
   trigger = {custom = true},
   rewards = {{type = "laboratory-speed", modifier = 0.1}},
-  done = {
-    "Complete when a KAGRA-type detector reaches 10 Mpc, and so writes intermediate strain data. A game target, not history: KAGRA reached 1.3 Mpc in 2023 (techtree.md, open questions).",
-  },
 
   -- Runtime hooks (control stage).
   condition = function(force, ctx)

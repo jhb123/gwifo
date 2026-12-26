@@ -11,12 +11,7 @@ Fields and hooks: parts/README.md. Name and description: locale/en/parts.cfg.
 return {
   name = "gw-sapphire-test-mass",
   kind = "component",  -- building, machine, tube, powered, tile, component or item (parts/README.md)
-  status = "working",
   recipe = {ingredients = {{"gw-polished-sapphire", 1}, {"gw-sputtering-target", 2}}, time = 20, category = "gw-coating"},
   -- Its icon is modelled in art/parts/sapphire_test_mass.py: just render-parts sapphire_test_mass.
   graphics = "graphics/parts/sapphire-test-mass/",
-  done = {
-    "A test mass for a KAGRA-type detector, whose thermal noise falls with `temperature`.",
-    "Make it from a polished sapphire substrate coated in the coating chamber.",
-  },
 }

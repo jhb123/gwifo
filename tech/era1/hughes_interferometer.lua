@@ -10,7 +10,6 @@ return {
   era = 1,
   strand = "Spine",
   priority = "optional",
-  status = "done",
   milestone = true,
   prerequisites = {"gw-interferometry", "gw-fringe-lock"},
   trigger = {basic_data = 1},

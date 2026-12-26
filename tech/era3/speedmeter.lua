@@ -10,7 +10,6 @@ return {
   era = 3,
   strand = "C",
   priority = "cut first",
-  status = "done",
   prerequisites = {"gw-balanced-homodyne-readout", "gw-quantum-nondemolition", "utility-science-pack"},
   count = 1500,
   packs = 5,

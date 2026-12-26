@@ -10,7 +10,6 @@ return {
   era = 1,
   strand = "Spine",
   priority = "keep",
-  status = "done",
   milestone = true,
   prerequisites = {"gw-fringe-lock", "gw-pendulum-suspension"},
   trigger = {prototype_lock = 600},

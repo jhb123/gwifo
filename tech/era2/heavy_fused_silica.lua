@@ -10,7 +10,6 @@ return {
   era = 2,
   strand = "A",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-fused-silica", "gw-initial-ligo"},
   count = 200,
   packs = 3,

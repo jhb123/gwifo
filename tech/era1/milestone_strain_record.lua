@@ -10,7 +10,6 @@ return {
   era = 1,
   strand = "Spine",
   priority = "keep",
-  status = "done",
   milestone = true,
   prerequisites = {"gw-milestone-prototype-lock"},
   trigger = {basic_data = 100},

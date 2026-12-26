@@ -10,7 +10,6 @@ return {
   era = 3,
   strand = "Spine",
   priority = "optional",
-  status = "partial",
   prerequisites = {"gw-third-generation-studies", "space-science-pack"},
   count = 1000,
   packs = 6,
@@ -18,10 +17,4 @@ return {
   data_per_unit = 2,
   recipes = {"gw-lisa-pathfinder"},
   rewards = {{type = "worker-robot-speed", modifier = 0.2}},
-  todo = {
-    "With Space Age, fly LISA Pathfinder from a space platform rather than a rocket silo. Space Age was not installed to build and test it.",
-  },
-  done = {
-    "Requires a space platform, so only with Space Age. Decide how the mod behaves without it: without Space Age it goes up from a rocket silo (parts/lisa_pathfinder.lua).",
-  },
 }

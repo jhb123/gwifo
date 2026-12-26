@@ -10,7 +10,6 @@ return {
   era = 1,
   strand = "A",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-fused-silica", "sulfur-processing"},
   count = 50,
   packs = 2,
@@ -18,7 +17,4 @@ return {
   detector = {mirror_r = 0.9999},
   recipes = {"gw-coating-chamber", "gw-sputtering-target"},
   rewards = {{type = "laboratory-speed", modifier = 0.05}},
-  done = {
-    "Unlock the coating chamber and sputtering targets, which coat polished fused silica into the detector's mirrors.",
-  },
 }

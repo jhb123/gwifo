@@ -10,7 +10,6 @@ return {
   era = 1,
   strand = "C",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-fringe-lock"},
   count = 30,
   packs = 2,
@@ -18,8 +17,4 @@ return {
   detector = {mode_cleaner = 0.3},
   recipes = {"gw-mode-cleaner"},
   rewards = {{type = "character-mining-speed", modifier = 0.2}},
-  done = {
-    "Make the mode cleaner (parts/mode_cleaner.lua), a chamber between the laser and the vertex, what lowers the laser noise.",
-    "Make the input mode cleaner a component in the vertex chamber.",
-  },
 }

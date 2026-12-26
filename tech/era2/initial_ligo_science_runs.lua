@@ -10,13 +10,9 @@ return {
   era = 2,
   strand = "Spine",
   priority = "optional",
-  status = "done",
   prerequisites = {"gw-initial-ligo"},
   trigger = {custom = true},
   rewards = {{type = "laboratory-productivity", modifier = 0.05}},
-  done = {
-    "Complete after 1000 hours of lock, a second of a kilometre detector's lock standing for an hour. It tells the player that a working detector can still find nothing.",
-  },
 
   -- Runtime hooks (control stage).
   -- Each second that a kilometre detector of the force holds lock stands for an hour of a

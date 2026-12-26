@@ -10,7 +10,6 @@ return {
   era = 2,
   strand = "A",
   priority = "optional",
-  status = "done",
   prerequisites = {"gw-cryogenic-silicon-test-masses", "gw-low-loss-coatings"},
   count = 1200,
   packs = 5,

@@ -8,11 +8,7 @@ return {
   name = "gw-silicon-blank",
   kind = "item",  -- building, machine, tube, powered, tile, component or item (parts/README.md)
   stack_size = 50,
-  status = "working",
   recipe = {ingredients = {{"gw-quartz-sand", 20}, {"coal", 10}}, time = 30, category = "chemistry"},
   -- Its icon is modelled in art/parts/silicon_blank.py: just render-parts silicon_blank.
   graphics = "graphics/parts/silicon-blank/",
-  done = {
-    "Reduced from quartz sand and coal in a chemical plant.",
-  },
 }

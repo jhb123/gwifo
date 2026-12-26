@@ -10,14 +10,9 @@ return {
   era = 2,
   strand = "Spine",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-initial-ligo"},
   count = 200,
   packs = 3,
   data = "intermediate",
   rewards = {{type = "laboratory-speed", modifier = 0.1}},
-  done = {
-    "Explain the network bonus on the metrics page.",
-    "Name detectors from a pool of real facility names.",
-  },
 }

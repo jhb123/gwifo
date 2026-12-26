@@ -11,11 +11,7 @@ return {
   name = "gw-annealed-fused-silica",
   kind = "item",  -- building, machine, tube, powered, tile, component or item (parts/README.md)
   stack_size = 20,
-  status = "working",
   recipe = {ingredients = {{"gw-fused-silica-blank", 1}}, time = 32, category = "smelting"},
   -- Its icon is modelled in art/parts/annealed_fused_silica.py: just render-parts annealed_fused_silica.
   graphics = "graphics/parts/annealed-fused-silica/",
-  done = {
-    "Anneal a fused silica blank in a furnace, slowly, before it is cut and ground.",
-  },
 }

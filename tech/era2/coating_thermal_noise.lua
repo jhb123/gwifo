@@ -10,14 +10,10 @@ return {
   era = 2,
   strand = "A",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-thermal-noise-theory", "gw-initial-ligo"},
   count = 150,
   packs = 3,
   data = "intermediate",
   reveals = {"coating"},
   rewards = {{type = "laboratory-productivity", modifier = 0.03}},
-  done = {
-    "Show the coating thermal term here rather than with 1.6, and explain why the beam is made large.",
-  },
 }

@@ -11,7 +11,6 @@ return {
   era = 1,
   strand = "Spine",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-orbital-decay", "gw-fabry-perot-cavities", "gw-power-recycling", "gw-seismic-isolation-2", "gw-ultra-high-vacuum", "gw-fused-silica"},
   count = 150,
   packs = 2,

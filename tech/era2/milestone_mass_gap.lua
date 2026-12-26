@@ -10,14 +10,10 @@ return {
   era = 2,
   strand = "Spine",
   priority = "optional",
-  status = "done",
   milestone = true,
   prerequisites = {"gw-milestone-first-detection"},
   trigger = {custom = true},
   rewards = {{type = "laboratory-speed", modifier = 0.05}},
-  done = {
-    "Give detections masses, some of them in a mass gap below 5 or above 65 solar masses (GW190521, GW190814, GW230529).",
-  },
 
   -- Runtime hooks (control stage).
   -- Each detection draws its component masses (scripts/detector/observe.lua); a few fall in

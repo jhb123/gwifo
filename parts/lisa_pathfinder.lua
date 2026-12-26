@@ -9,13 +9,9 @@ Fields and hooks: parts/README.md. Name and description: locale/en/parts.cfg.
 return {
   name = "gw-lisa-pathfinder",
   kind = "item",  -- building, machine, tube, powered, tile, component or item (parts/README.md)
-  status = "working",
   stack_size = 1,
   send_to_orbit_mode = "automated",
   recipe = {ingredients = {{"satellite", 1}, {"gw-fused-silica-test-mass", 2}, {"processing-unit", 50}}, time = 30},
   -- Its icon is modelled in art/parts/lisa_pathfinder.py: just render-parts lisa_pathfinder.
   graphics = "graphics/parts/lisa-pathfinder/",
-  done = {
-    "Launch it from a rocket silo, which proves the drag-free flight LISA needs.",
-  },
 }

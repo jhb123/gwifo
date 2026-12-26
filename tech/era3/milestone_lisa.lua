@@ -10,14 +10,10 @@ return {
   era = 3,
   strand = "Spine",
   priority = "optional",
-  status = "done",
   milestone = true,
   prerequisites = {"gw-lisa"},
   trigger = {custom = true},
   rewards = {{type = "laboratory-productivity", modifier = 0.5}},
-  done = {
-    "Needs the LISA constellation (3.7): three spacecraft in orbit after LISA Pathfinder. Without Space Age they go up from a rocket silo.",
-  },
 
   -- Runtime hooks (control stage).
   condition = function(force, ctx)

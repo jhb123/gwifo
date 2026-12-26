@@ -10,7 +10,6 @@ return {
   era = 1,
   strand = "B",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-interferometry"},
   count = 40,
   packs = 2,

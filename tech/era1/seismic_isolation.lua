@@ -10,7 +10,6 @@ return {
   era = 1,
   strand = "B",
   priority = "keep",
-  status = "done",
   packs = 2,
   data = "basic",
   levels = {

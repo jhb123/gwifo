@@ -21,7 +21,7 @@ S.TIERS = {S.BASIC, S.INTERMEDIATE, S.COSMOLOGICAL}
 -- Mpc. Initial LIGO reached about 15 in its fifth science run (techtree.md).
 S.DETECTION_RANGE = 10
 -- Mpc. Near the A+ design range, 325 Mpc, and above the game's Advanced LIGO, 173 Mpc
--- (techtree.md, "Strain data"). TODO(balance): calibrate it (techtree.md, open questions).
+-- (techtree.md, "Strain data"). It is not yet calibrated (techtree.md, open questions).
 S.COSMOLOGICAL_RANGE = 300
 
 -- Detections go as range cubed, the volume of space surveyed: 4 a minute at

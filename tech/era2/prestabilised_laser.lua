@@ -10,7 +10,6 @@ return {
   era = 2,
   strand = "C",
   priority = "keep",
-  status = "done",
   packs = 3,
   data = "basic",
   rewards = {{type = "character-crafting-speed", modifier = 0.25}},
@@ -23,8 +22,5 @@ return {
      count = 300, data = "intermediate", detector = {laser_watts = 35, freq = 0.003}},
     {name = "gw-prestabilised-laser-3", prerequisites = {"gw-prestabilised-laser-2", "gw-thermal-compensation"},
      count = 500, data = "intermediate", detector = {laser_watts = 125, freq = 0.001}},
-  },
-  done = {
-    "Split into three levels, 10, 35 and 125 W, for initial, Enhanced and Advanced LIGO.",
   },
 }

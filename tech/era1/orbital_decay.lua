@@ -10,7 +10,6 @@ return {
   era = 1,
   strand = "Spine",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-binary-pulsar"},
   count = 50,
   packs = 2,

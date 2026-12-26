@@ -10,7 +10,6 @@ return {
   era = 3,
   strand = "B",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-cryopumps", "gw-third-generation-studies"},
   count = 500,
   packs = 5,

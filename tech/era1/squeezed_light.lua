@@ -10,7 +10,6 @@ return {
   era = 1,
   strand = "C",
   priority = "optional",
-  status = "done",
   prerequisites = {"gw-two-photon-formalism"},
   count = 60,
   packs = 2,

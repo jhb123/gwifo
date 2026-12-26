@@ -10,7 +10,6 @@ return {
   era = 2,
   strand = "Spine",
   priority = "optional",
-  status = "done",
   milestone = true,
   prerequisites = {"gw-milestone-first-detection"},
   trigger = {detections = {bns = 2}},

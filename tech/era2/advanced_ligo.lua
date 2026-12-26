@@ -10,7 +10,6 @@ return {
   era = 2,
   strand = "Spine",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-quadruple-suspensions", "gw-heavy-fused-silica", "gw-doped-tantala-coatings", "gw-thermal-compensation", "gw-prestabilised-laser-3", "gw-output-mode-cleaner", "gw-resonant-sideband-extraction"},
   count = 400,
   packs = 3,

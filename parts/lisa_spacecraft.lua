@@ -10,13 +10,9 @@ Fields and hooks: parts/README.md. Name and description: locale/en/parts.cfg.
 return {
   name = "gw-lisa-spacecraft",
   kind = "item",  -- building, machine, tube, powered, tile, component or item (parts/README.md)
-  status = "working",
   stack_size = 3,
   send_to_orbit_mode = "automated",
   recipe = {ingredients = {{"satellite", 1}, {"gw-fused-silica-test-mass", 2}, {"gw-laser", 2}, {"processing-unit", 100}}, time = 60},
   -- Its icon is modelled in art/parts/lisa_spacecraft.py: just render-parts lisa_spacecraft.
   graphics = "graphics/parts/lisa-spacecraft/",
-  done = {
-    "Launch three from a rocket silo to make LISA's constellation.",
-  },
 }

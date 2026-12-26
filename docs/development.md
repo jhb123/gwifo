@@ -1,7 +1,7 @@
 # Developing the mod
 
 The project commands and the layout of the code.
-[AGENTS.md](../AGENTS.md) describes how the project is worked on, and [TODO.md](../TODO.md) lists what is left to do.
+[AGENTS.md](../AGENTS.md) describes how the project is worked on.
 
 ## Project commands
 
@@ -40,9 +40,6 @@ Only three commands need more than macOS and Factorio.
 | `just calibrate-prototype` | Prints the prototype's pump-down time and range against arm length, and fails if one could ever reach 10 Mpc |
 | `just check-network` | Prints the network bonus by number and distance, and checks that shared signals give each detector its own rate |
 | `just check-tree` | Checks the tech tree's prerequisites, science packs, tiers of strain data, text, and ids against `techtree.md`, and how long era 1 takes to pay for |
-| `just todo` | Writes `TODO.md`, a checklist of every technology, part, task and piece of art with ✅ or ❌, from `tech/`, `parts/` and the `TODO(...)` markers in the code, and the progress line in `README.md` |
-| `just todo-check` | Fails if `TODO.md` or the progress line is out of date, or if an entry marked done still has tasks |
-| `just status` | Lists the unfinished technologies and parts with their `todo` lists. `just status todo`, `just status partial`, and `just status placeholder` filter by status, and `just status 1.13` shows one technology |
 | `just calibrate-env` | Prints the exclusion distance of each factory noise source, and the lock-loss radius of blasts and launches |
 | `just sprites` | Lists the animation cycle measured for each noisy machine at the data stage |
 | `just render-art` | Renders the beam tube, chamber, and icon art in Blender, and rebuilds `graphics/` and `prototypes/sprite_data.lua`; takes about 10 minutes |
@@ -78,9 +75,9 @@ With the Steam copy, Steam quits the first window and relaunches the game, and t
 
 - `info.json`: mod metadata.
 - `data.lua`, `data-updates.lua`, `prototypes/`: items, entities, recipes, and technologies. `data-updates.lua` lets labs accept strain data.
-- `tech/` holds one file for each technology and milestone, by era, with its `todo` list and hooks. [tech/README.md](../tech/README.md) describes the fields.
+- `tech/` holds one file for each technology and milestone, by era, with its values and hooks. [tech/README.md](../tech/README.md) describes the fields.
 - `shared/techtree.lua` loads `tech/`, fills in the defaults, and works out a force's detector parameters.
-- `parts/` holds one file for each part that a technology unlocks, most of them placeholders, and `shared/parts.lua` loads them. [parts/README.md](../parts/README.md) describes the fields.
+- `parts/` holds one file for each part that a technology unlocks, and `shared/parts.lua` loads them. [parts/README.md](../parts/README.md) describes the fields.
 - `shared/detectors.lua`: the two classes of detector, their parts, and what those parts can take.
 - `shared/strain_data.lua`: the three tiers of strain data, and how fast each arrives.
 - `shared/network.lua`: the shared signals, and the bonus for detectors working together.
@@ -113,9 +110,6 @@ With the Steam copy, Steam quits the first window and relaunches the game, and t
 - `tests/gwifo-test-network/`: the detector-array test, used only by `just test-network`.
 - `tests/gwifo-test-kagra/`: the KAGRA test, used only by `just test-kagra`.
 - `tests/gwifo-test-sequence/`: the tech-tree test, used only by `just test-sequence`.
-- `tests/status.lua`: the report behind `just status`.
-- `tests/todo.lua`: the generator behind `just todo` and `just todo-check`, which writes `TODO.md` and the progress line in `README.md`.
-- `TODO.md`: the checklist of the whole mod, generated. Do not edit it by hand.
 - `AGENTS.md`: how the project is worked on, for people and coding agents.
 - `docs/guide.md` and `docs/development.md`: how the mod plays, and this document.
 - `tests/noise_calibration.lua`: the calibration script behind `just calibrate`.

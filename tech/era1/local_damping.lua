@@ -10,14 +10,10 @@ return {
   era = 1,
   strand = "B",
   priority = "cut first",
-  status = "done",
   prerequisites = {"gw-pendulum-suspension"},
   count = 30,
   packs = 2,
   data = "basic",
   detector = {relock = 4},  -- s; shadow sensors and coil drivers damp the swing
   rewards = {{type = "character-running-speed", modifier = 0.1}},
-  done = {
-    "Shorten the time a prototype takes to relock after a disturbance.",
-  },
 }

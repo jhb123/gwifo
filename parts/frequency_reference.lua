@@ -8,11 +8,7 @@ return {
   name = "gw-frequency-reference",
   kind = "building",  -- building, machine, component or item (parts/README.md)
   size = 1,
-  status = "working",
   recipe = {ingredients = {{"steel-plate", 5}, {"electronic-circuit", 10}}, time = 10},
   -- Modelled in art/parts/frequency_reference.py: just render-parts frequency_reference.
   graphics = "graphics/parts/frequency-reference/",
-  done = {
-    "Stand beside the laser and lower the laser frequency noise (`freq`), in place of the research alone.",
-  },
 }

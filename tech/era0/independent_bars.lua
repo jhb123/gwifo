@@ -10,7 +10,6 @@ return {
   era = 0,
   strand = "Spine",
   priority = "optional",
-  status = "done",
   prerequisites = {"gw-bar-coincidence"},
   count = 20,
   packs = 1,
@@ -18,7 +17,4 @@ return {
   time = 15,
   rewards = {{type = "character-crafting-speed", modifier = 0.05}},
   -- Its effect is in scripts/weber_bars.lua: the bars run one second in five.
-  done = {
-    "Set the Weber bars' tier 1 output to a trickle once era 1 opens.",
-  },
 }

@@ -10,7 +10,6 @@ return {
   era = 3,
   strand = "Spine",
   priority = "keep",
-  status = "done",
   milestone = true,
   prerequisites = {"gw-km-filter-cavity", "gw-cosmic-explorer-vacuum"},
   trigger = {range = 5000},

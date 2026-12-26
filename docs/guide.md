@@ -63,7 +63,7 @@ The infinite power source is a cheat item from the base game, so use it only to 
 It shows the prototype's parts, the chambers, the two lasers, beam tubes with their lamps, and each pump chamber facing each way.
 `/gw-gallery night` holds the time at midnight to show the glows, `/gw-gallery day` lets time run again, and `/gw-gallery clear` removes the gallery.
 `/gw-gallery parts` lays out the parts that later technologies unlock, and `/gw-gallery gw-cryostat` shows one part alone.
-`/gw-next` researches the next technology or milestone in order and prints what it does and what it still has to do, and `/gw-event` makes the detections that milestones wait for ([tech/README.md](../tech/README.md) lists both).
+`/gw-next` researches the next technology or milestone in order and prints what it does, and `/gw-event` makes the detections that milestones wait for ([tech/README.md](../tech/README.md) lists both).
 Without the commands, start with "General relativity", which needs only red science, and research your way to the Weber bar.
 The Weber bar writes basic strain data slowly, and the first unit researches "Interferometric detection", which opens [the prototype](#the-prototype) era.
 Build it at least 12 tiles from running machines, because it stops while they shake the ground near its 1660 Hz resonance, and its status names the loudest.
@@ -227,8 +227,7 @@ It has 109 technologies and 18 milestones in five parts.
 | 3, third generation | Cosmic Explorer, the Einstein Telescope, and LISA | Red to white, cosmological data | The LIGO and Virgo proposals |
 
 Each technology changes the detector, unlocks parts, or gives a factory-wide reward, such as lab speed, lab productivity, mining productivity, or robot speed.
-Many are not finished in the game yet.
-Their descriptions say so, `just status` lists them with what each still needs, and [tech/README.md](../tech/README.md) explains how to finish one.
+[tech/README.md](../tech/README.md) explains how a technology is written.
 
 The parameters come from the white paper where it gives them.
 Examples are finesse 446, power recycling factor 43, readout efficiency 0.9, 6 dB and then 10 dB of squeezing, 100 kg and then 200 kg test masses, and a temperature of 123 K for Voyager.
@@ -307,7 +306,5 @@ Biter nests near the detector add noise of their own, so the demo's range depend
 - The kilometre detector's laser and data recorder still use placeholder art.
 - The sprites use the base game's projection, an orthographic camera 45 degrees down, matched by eye to the storage tank and pipe sprites rather than to a published camera setup. A north-south tube tile is therefore modelled sqrt(2) times as long as an east-west one.
 - The factory-noise amplitudes are anchored to vibration standards, but the machine-to-ground coupling, the nests, and the lock-loss threshold are game choices that need playtesting.
-- Many technologies are not finished, and most of the parts they unlock are placeholders that do nothing. `just status` lists them.
-- Technologies and parts borrow base-game icons until they have their own art. Each place is marked `TODO(art)`.
 - The beam tube is a pipe with its own connection category, so it never joins a fluid network. The chambers are containers with no fluid box, so a tube next to a chamber draws as an end piece with a blind flange.
 - The script scans every arm again once a second, which takes 4000 lookups a second for a Cosmic Explorer detector.

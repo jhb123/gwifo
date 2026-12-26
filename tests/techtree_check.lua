@@ -307,18 +307,17 @@ end
 local eras = {}
 for _, t in ipairs(T.techs) do
   local key = tostring(t.era)
-  local e = eras[key] or {n = 0, data = {0, 0, 0}, todo = 0}
+  local e = eras[key] or {n = 0, data = {0, 0, 0}}
   eras[key] = e
   e.n = e.n + 1
-  if t.status ~= "done" then e.todo = e.todo + 1 end
   local k = tier(t)
   if k > 0 and t.count then e.data[k] = e.data[k] + t.count * (t.data_per_unit or 1) end
 end
 for _, era in ipairs(T.ERAS) do
   local e = eras[tostring(era.key)]
   if e then
-    print(string.format("      era %-2s %3d technologies (%2d unfinished): %5d basic, %5d intermediate, %5d cosmological strain data",
-      era.key, e.n, e.todo, e.data[1], e.data[2], e.data[3]))
+    print(string.format("      era %-2s %3d technologies: %5d basic, %5d intermediate, %5d cosmological strain data",
+      era.key, e.n, e.data[1], e.data[2], e.data[3]))
   end
 end
 

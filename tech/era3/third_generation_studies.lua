@@ -10,7 +10,6 @@ return {
   era = 3,
   strand = "Spine",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-milestone-first-detection", "utility-science-pack"},
   count = 1000,
   packs = 5,

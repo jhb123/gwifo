@@ -10,14 +10,10 @@ return {
   era = 3,
   strand = "Spine",
   priority = "optional",
-  status = "done",
   prerequisites = {"gw-third-generation-studies"},
   count = 1500,
   packs = 5,
   data = "cosmological",
   data_per_unit = 2,
   rewards = {{type = "laboratory-speed", modifier = 0.2}},
-  done = {
-    "Recognise a triangular layout of three interferometers, and count it as two detectors for the network bonus: three kilometre detectors whose main chambers are 10 to 600 tiles apart, in a triangle with no side more than a quarter longer than another (shared/network.lua).",
-  },
 }

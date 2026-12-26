@@ -10,7 +10,6 @@ return {
   era = "K",
   strand = "Spine",
   priority = "optional",
-  status = "done",
   prerequisites = {"gw-kagra-interferometer", "gw-frequency-dependent-squeezing"},
   count = 400,
   packs = 3,
@@ -18,8 +17,4 @@ return {
   detector = {sapphire_mass = 40},
   completes = {"gw-cryogenic-sapphire-test-masses"},
   rewards = {{type = "laboratory-productivity", modifier = 0.05}},
-  done = {
-    "Unlock heavier sapphire test masses: `sapphire_mass = 40`.",
-    "A kilometre detector is KAGRA-type when each station stands on tunnel with a cryostat and a Type-A tower against it, once K.6 is researched (scripts/detector/underground.lua).",
-  },
 }

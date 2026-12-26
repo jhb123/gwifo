@@ -10,7 +10,6 @@ return {
   era = 2,
   strand = "Spine",
   priority = "keep",
-  status = "done",
   milestone = true,
   prerequisites = {"gw-advanced-ligo", "gw-frequency-dependent-squeezing", "gw-balanced-homodyne-readout", "gw-low-loss-coatings", "gw-scattered-light-baffles"},
   trigger = {range = 325},

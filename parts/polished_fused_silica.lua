@@ -10,15 +10,10 @@ return {
   name = "gw-polished-fused-silica",
   kind = "item",  -- building, machine, tube, powered, tile, component or item (parts/README.md)
   stack_size = 50,
-  status = "working",
   -- Polishing to a fraction of a nanometre is slow, and one substrate in five comes off the lap
   -- scratched and is scrapped (yield).
   recipe = {ingredients = {{"gw-lapped-fused-silica", 1}, {"gw-polishing-compound", 12}}, time = 60,
             category = "gw-polishing", yield = 0.8},
   -- Its icon is modelled in art/parts/polished_fused_silica.py: just render-parts polished_fused_silica.
   graphics = "graphics/parts/polished-fused-silica/",
-  done = {
-    "Polished from a fused silica blank in the polishing machine.",
-    "Make it hard to make: a blank twice as costly, annealed in a furnace, lapped, then polished for a minute with three times the compound, and one in five scratched and scrapped.",
-  },
 }

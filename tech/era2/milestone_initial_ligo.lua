@@ -10,7 +10,6 @@ return {
   era = 2,
   strand = "Spine",
   priority = "keep",
-  status = "done",
   milestone = true,
   prerequisites = {"gw-initial-ligo"},
   trigger = {range = 15},

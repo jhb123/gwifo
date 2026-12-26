@@ -88,10 +88,6 @@ for i, t in ipairs(T.all) do
   end
   for _, e in ipairs(t.effects or {}) do effects[#effects + 1] = e end
   for _, r in ipairs(t.rewards) do effects[#effects + 1] = r end
-  -- Until everything a technology does is in the game, it says so (tech/README.md, status).
-  if t.status ~= "done" then
-    effects[#effects + 1] = {type = "nothing", effect_description = {"gw-effect.unfinished"}}
-  end
 
   local proto = {
     type = "technology",

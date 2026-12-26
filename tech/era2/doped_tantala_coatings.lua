@@ -10,14 +10,10 @@ return {
   era = 2,
   strand = "A",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-coating-thermal-noise"},
   count = 200,
   packs = 3,
   data = "intermediate",
   detector = {coating = 1},
   rewards = {{type = "mining-drill-productivity-bonus", modifier = 0.05}},
-  done = {
-    "Lower `coating`. The noise model's coating factor 1 is already Advanced LIGO's doped tantala, so the default needs to describe undoped tantala first, and then just calibrate must still give 173 Mpc.",
-  },
 }

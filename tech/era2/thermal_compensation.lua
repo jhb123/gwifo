@@ -10,7 +10,6 @@ return {
   era = 2,
   strand = "A",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-heavy-fused-silica", "gw-prestabilised-laser-2"},
   count = 250,
   packs = 3,

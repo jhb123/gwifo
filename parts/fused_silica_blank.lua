@@ -10,11 +10,7 @@ return {
   name = "gw-fused-silica-blank",
   kind = "item",  -- building, machine, tube, powered, tile, component or item (parts/README.md)
   stack_size = 50,
-  status = "working",
   recipe = {ingredients = {{"gw-quartz-sand", 20}, {"petroleum-gas", 100, "fluid"}}, time = 20, category = "chemistry"},
   -- Its icon is modelled in art/parts/fused_silica_blank.py: just render-parts fused_silica_blank.
   graphics = "graphics/parts/fused-silica-blank/",
-  done = {
-    "Fused from quartz sand and petroleum gas in a chemical plant.",
-  },
 }

@@ -10,7 +10,6 @@ return {
   era = 2,
   strand = "B",
   priority = "optional",
-  status = "done",
   prerequisites = {"gw-quadruple-suspensions", "gw-heavy-test-masses"},
   count = 500,
   packs = 4,

@@ -7,13 +7,9 @@ The data stage builds an item, a recipe, and, for a part placed in the world, an
 The control stage runs their hooks (`scripts/parts_runtime.lua`).
 The names and descriptions are in `locale/en/parts.cfg`.
 
-A part that does nothing yet is a placeholder.
-A placeholder can be crafted, built, and picked up, and does nothing else.
-Its description says so, and [TODO.md](../TODO.md) lists it with its `todo` list. Move each line to the `done` list as you finish it, set `status` to `"working"` once the list is empty, and run `just todo`.
-
 ## Seeing a part
 
-`/gw-gallery parts` lays out every part in a row beside you, each labelled, with a star after each placeholder.
+`/gw-gallery parts` lays out every part in a row beside you, each labelled.
 `/gw-gallery gw-squeezer` lays out one part alone.
 `/gw-gallery clear` removes them.
 
@@ -37,15 +33,12 @@ Its description says so, and [TODO.md](../TODO.md) lists it with its `todo` list
 | `kind` | One of the kinds above |
 | `size` | The width of a building or machine in tiles |
 | `tube_of` | For a tube, the beam tube it copies and joins |
-| `status` | `"placeholder"`, `"partial"` or `"working"` |
 | `recipe` | `{ingredients = {{"steel-plate", 10}}, time = 10}`, with `count` for more than one made, `extra` for by-products, such as `{{"stone", 5}}`, and `category` for a recipe made only in one kind of machine, such as `"gw-polishing"` or `"chemistry"`. A fluid ingredient is written `{"petroleum-gas", 50, "fluid"}` |
 | `power` | For a powered building, what it draws |
 | `graphics` | The folder that holds the part's own `icon.png` and sprites, such as `"graphics/parts/weber-bar/"`. Every part has one |
 | `buried` | For a powered part, that it stands below ground: the player walks over it, and the script draws its sprite on the ground (`scripts/detector/tunnel_tubes.lua`), as for the drainage pump |
 | `recipe.yield` | The chance, below 1, that a craft makes the part at all; the rest are scrapped, as a scratched substrate is |
 | `machine` | For a machine, its crafting category, power use, and crafting speed; for one with a fixed recipe, also that recipe, its seconds per craft, and its result |
-| `todo` | What is still to do, one line each, shown with ❌ in `TODO.md` |
-| `done` | Tasks that are finished, moved here from `todo`, shown with ✅ |
 | `on_built(entity)` | A hook that runs when the part is built |
 
 ## Art

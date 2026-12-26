@@ -10,14 +10,10 @@ return {
   era = 3,
   strand = "Spine",
   priority = "cut first",
-  status = "done",
   prerequisites = {"gw-third-generation-studies"},
   count = 1000,
   packs = 5,
   data = "cosmological",
   data_per_unit = 2,
   rewards = {{type = "laboratory-speed", modifier = 0.1}},
-  done = {
-    "A radar-based side branch: working radars spread across the map time pulsars, and find the background once they have timed enough (scripts/pulsar_timing.lua).",
-  },
 }

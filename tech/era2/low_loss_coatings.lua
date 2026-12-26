@@ -10,7 +10,6 @@ return {
   era = 2,
   strand = "A",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-doped-tantala-coatings", "gw-advanced-ligo"},
   count = 400,
   packs = 3,

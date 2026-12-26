@@ -10,7 +10,6 @@ return {
   era = 2,
   strand = "B",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-observatory-proposals", "chemical-science-pack"},
   count = 150,
   packs = 3,

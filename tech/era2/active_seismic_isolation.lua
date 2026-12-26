@@ -10,7 +10,6 @@ return {
   era = 2,
   strand = "B",
   priority = "keep",
-  status = "done",
   prerequisites = {"gw-seismic-isolation-2", "gw-initial-ligo"},
   count = 200,
   packs = 3,

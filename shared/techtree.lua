@@ -117,9 +117,6 @@ local function normalise(t, module)
   t.module = module
   t.prerequisites = t.prerequisites or {}
   t.rewards = t.rewards or {}
-  t.todo = t.todo or {}
-  t.done = t.done or {}
-  t.status = t.status or "todo"
   t.scripted = t.trigger ~= nil
   if not t.scripted and not t.research_trigger then
     t.packs = t.packs or era.packs

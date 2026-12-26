@@ -11,12 +11,7 @@ Fields and hooks: parts/README.md. Name and description: locale/en/parts.cfg.
 return {
   name = "gw-cryocooler",
   kind = "component",  -- building, machine, tube, powered, tile, component or item (parts/README.md)
-  status = "working",
   recipe = {ingredients = {{"steel-plate", 15}, {"pipe", 10}, {"advanced-circuit", 5}}, time = 10},
   -- Its icon is modelled in art/parts/cryocooler.py: just render-parts cryocooler.
   graphics = "graphics/parts/cryocooler/",
-  done = {
-    "Consume power and cool the test mass it stands beside. Without K.4, add a vibration line to that test mass.",
-    "Make it a component in a cryogenic vertex chamber or end station, whose plant draws its power.",
-  },
 }

@@ -10,7 +10,6 @@ return {
   era = 2,
   strand = "Spine",
   priority = "optional",
-  status = "done",
   milestone = true,
   prerequisites = {"gw-amorphous-silicon-coatings", "gw-newtonian-noise-subtraction-2"},
   trigger = {range = 1100},

@@ -10,7 +10,6 @@ return {
   era = 3,
   strand = "B",
   priority = "optional",
-  status = "done",
   prerequisites = {"gw-third-generation-studies"},
   count = 1500,
   packs = 5,
@@ -18,7 +17,4 @@ return {
   data_per_unit = 2,
   recipes = {"gw-tunnel", "gw-drainage-pump"},
   rewards = {{type = "mining-drill-productivity-bonus", modifier = 0.1}},
-  done = {
-    "Detectors built underground see lower `ground` and `nn`, and cost more stone and concrete to dig. Shares the tunnel tile with the KAGRA track (parts/tunnel.lua).",
-  },
 }

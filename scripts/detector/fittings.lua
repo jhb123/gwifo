@@ -70,7 +70,7 @@ F.STANDARD_QE = 0.9
 -- signal, and is not squeezed (Fricke et al. 2012). It is not `scatter`, the stray light that
 -- baffles catch and that re-enters the beam as noise of its own. Junk light half as strong as the local oscillator makes DC readout no better
 -- than heterodyne.
--- TODO(balance): a share chosen for the game; Fricke et al. 2012 give the power at the dark
+-- A share chosen for the game; Fricke et al. 2012 give the power at the dark
 -- port before and after Enhanced LIGO's output mode cleaner, from which it could be set.
 F.JUNK_LIGHT = 0.5
 -- The ground motion a superattenuator over every test-mass chamber leaves, as 2.12's

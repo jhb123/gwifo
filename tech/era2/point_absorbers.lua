@@ -10,14 +10,10 @@ return {
   era = 2,
   strand = "A",
   priority = "cut first",
-  status = "done",
   prerequisites = {"gw-thermal-compensation"},
   count = 200,
   packs = 3,
   data = "intermediate",
   recipes = {"gw-cleanroom"},
   rewards = {{type = "laboratory-productivity", modifier = 0.02}},
-  done = {
-    "Optics installed outside a cleanroom carry point absorbers, which raise their absorbed power and lower the laser power they can take: test masses put into a chamber with no cleanroom (parts/cleanroom.lua) against it hold the arms to 400 kW, and a cold one absorbs three times as much.",
-  },
 }

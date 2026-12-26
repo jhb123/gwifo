@@ -10,14 +10,10 @@ return {
   era = 2,
   strand = "B",
   priority = "optional",
-  status = "done",
   prerequisites = {"gw-kilometre-beam-tube"},
   count = 150,
   packs = 3,
   data = "basic",
   recipes = {"gw-gate-valve"},
   rewards = {{type = "character-running-speed", modifier = 0.1}},
-  done = {
-    "Make the gate valve (parts/gate_valve.lua) split an arm's vacuum into sections (scripts/vacuum.lua), so that a broken tube vents only its own section.",
-  },
 }

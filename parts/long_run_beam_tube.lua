@@ -10,12 +10,8 @@ return {
   name = "gw-long-run-beam-tube",
   kind = "tube",  -- building, machine, tube, component or item (parts/README.md)
   tube_of = "gw-beam-tube",
-  status = "working",
   -- The kilometre tube makes 2 from 2 steel plates and a pipe; this makes 4.
   recipe = {ingredients = {{"steel-plate", 1}, {"pipe", 1}}, time = 1, count = 4},
   -- Its tubes and icon are modelled in art/parts/long_run_beam_tube.py: just render-parts long_run_beam_tube.
   graphics = "graphics/parts/long-run-beam-tube/",
-  done = {
-    "A beam tube that joins the kilometre tube in an arm and costs a quarter of its steel.",
-  },
 }

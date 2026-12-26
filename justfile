@@ -223,18 +223,6 @@ calibrate-prototype: _lua
 check-tree: _lua
     @"{{lua}}" "{{root}}/tests/techtree_check.lua" "{{root}}"
 
-# Write TODO.md, every task left, and the progress line in README.md (needs lua and git)
-todo: _lua
-    @"{{lua}}" "{{root}}/tests/todo.lua" "{{root}}"
-
-# Fail if TODO.md or README.md's progress line is out of date (needs lua and git)
-todo-check: _lua
-    @"{{lua}}" "{{root}}/tests/todo.lua" "{{root}}" check
-
-# List the unfinished technologies and parts with their todo lists; give a status (todo, partial, placeholder) or an id to filter (needs lua)
-status filter="": _lua
-    @"{{lua}}" "{{root}}/tests/status.lua" "{{root}}" {{filter}}
-
 # Check the detector array's model: the bonus by number and distance, and the shared signals (needs lua)
 check-network: _lua
     @"{{lua}}" "{{root}}/tests/network_check.lua" "{{root}}"

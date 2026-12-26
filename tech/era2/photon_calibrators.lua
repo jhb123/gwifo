@@ -10,15 +10,11 @@ return {
   era = 2,
   strand = "Spine",
   priority = "cut first",
-  status = "done",
   prerequisites = {"gw-initial-ligo"},
   count = 150,
   packs = 3,
   data = "intermediate",
   rewards = {{type = "laboratory-productivity", modifier = 0.02}},
-  done = {
-    "Raise the strain data yield from each detection.",
-  },
 
   -- Runtime hooks (control stage).
   -- A calibrated detector knows its strain to a few per cent, so each detection is worth

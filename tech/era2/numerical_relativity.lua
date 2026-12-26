@@ -10,7 +10,6 @@ return {
   era = 2,
   strand = "Spine",
   priority = "optional",
-  status = "done",
   prerequisites = {"gw-matched-filtering"},
   count = 200,
   packs = 3,
