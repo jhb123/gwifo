@@ -62,6 +62,11 @@ remote.add_interface("gwifo", {
     return {made = f.made, failed = f.failed}
   end,
   mirror_factory_status = function() return MirrorFactory.status() end,
+  -- Whether something below ground has its picture drawn on the ground (scripts/detector/tunnel_tubes.lua).
+  has_ground_art = function(unit)
+    local r = storage.ground_art and storage.ground_art[unit]
+    return r ~= nil and r.valid
+  end,
   build_demo = function(surface_index, x, y, arm_tubes, opts)
     local vertex = Demos.build(game.surfaces[surface_index], {x = x, y = y}, game.forces.player, arm_tubes, opts)
     return vertex.unit_number

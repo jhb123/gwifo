@@ -46,7 +46,8 @@ local IS_TYPE = {}
 for _, t in ipairs(E.TYPES) do IS_TYPE[t] = true end
 -- Sources of other types, by name: the mod's own turbo pumping stations, which LIGO
 -- runs only to pump down because they shake the ground.
-E.NAMED = {["gw-pump-turbo"] = "turbo-pump", ["gw-prototype-turbo-pump"] = "bench-turbo"}
+E.NAMED = {["gw-pump-turbo"] = "turbo-pump", ["gw-pump-turbo-buried"] = "turbo-pump",
+           ["gw-prototype-turbo-pump"] = "bench-turbo"}
 -- Machines that make no noise of their own: a Weber bar is a quiet instrument
 -- (scripts/weber_bars.lua), not a press.
 E.QUIET = {["gw-weber-bar"] = true}

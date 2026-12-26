@@ -41,6 +41,7 @@ Its description says so, and [TODO.md](../TODO.md) lists it with its `todo` list
 | `recipe` | `{ingredients = {{"steel-plate", 10}}, time = 10}`, with `count` for more than one made, `extra` for by-products, such as `{{"stone", 5}}`, and `category` for a recipe made only in one kind of machine, such as `"gw-polishing"` or `"chemistry"`. A fluid ingredient is written `{"petroleum-gas", 50, "fluid"}` |
 | `power` | For a powered building, what it draws |
 | `graphics` | The folder that holds the part's own `icon.png` and sprites, such as `"graphics/parts/weber-bar/"`. Every part has one |
+| `buried` | For a powered part, that it stands below ground: the player walks over it, and the script draws its sprite on the ground (`scripts/detector/tunnel_tubes.lua`), as for the drainage pump |
 | `machine` | For a machine, its crafting category, power use, and crafting speed; for one with a fixed recipe, also that recipe, its seconds per craft, and its result |
 | `todo` | What is still to do, one line each, shown with ❌ in `TODO.md` |
 | `done` | Tasks that are finished, moved here from `todo`, shown with ✅ |

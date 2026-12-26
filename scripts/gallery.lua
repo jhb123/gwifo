@@ -223,10 +223,13 @@ function G.build(surface, origin, force)
   end
   for i = 0, 5 do buried(24, 54 + i) end
   buried(15, 58)
+  -- A buried turbo pump in line with the east-west run, and a drainage pump's grate.
+  place("gw-pump-turbo-buried", 20, 54, 2, 3, defines.direction.east)
+  place("gw-drainage-pump", 18, 58, 1, 1)
   for _, e in pairs(g.entities) do
     if e.valid and e.name == "gw-tunnel-tube" then TunnelTubes.refresh(e) end
   end
-  label("buried tubes on tunnel", 19, 59.8, 0.9)
+  label("buried tubes and pumps on tunnel", 19, 59.8, 0.9)
 
   -- Last row: the parts with art of their own, in the order of parts/index.lua.
   local x = 0
@@ -238,6 +241,8 @@ function G.build(surface, origin, force)
       x = x + size + 2
     end
   end
+  -- What stands below ground has its picture drawn on the ground (scripts/detector/tunnel_tubes.lua).
+  for _, e in pairs(g.entities) do TunnelTubes.decorate(e) end
   return g
 end
 

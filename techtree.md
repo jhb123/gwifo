@@ -1164,7 +1164,7 @@ flowchart LR
 
 - **Strand.** B. **Prerequisites.** `K.6`, `2.1`. **Priority.** Keep.
 - **History.** KAGRA's two 3 km arms run through tunnels dug into Mount Ikenoyama. The tunnels slope so that water seeping from the rock drains out of them.
-- **Game.** Lets beam tubes run through tunnel tiles. Every tile of arm must be dug first, which costs time and yields stone, and the arm needs drainage along its length. Tunnel shows as bare mountain rock, and a beam tube on it is buried: it shows only as a ridge of crushed stone along the arm, which the player walks over. The stations stand above ground on the rock.
+- **Game.** Lets beam tubes run through tunnel tiles. Every tile of arm must be dug first, which costs time and yields stone, and the arm needs drainage along its length. Tunnel shows as bare mountain rock, and a beam tube on it is buried: it shows only as a ridge of crushed stone along the arm, which the player walks over. A pump chamber on tunnel is buried too, and shows only as an access hatch in the ridge, ringed in the colour of its kind; a drainage pump shows only as a grate. The stations stand above ground on the rock.
 - **Sources.** Akutsu et al. 2021.
 
 ### K.8 The Type-A suspension

@@ -187,6 +187,32 @@ for _, name in ipairs(Vac.PUMP_ORDER) do
   pumps[#pumps + 1] = e
 end
 
+-- The buried twin of each pump chamber, for a pump on tunnel (scripts/detector/tunnel_tubes.lua):
+-- the same pump, which the player walks over, with no picture of its own. The script draws its
+-- access hatch on the ground instead (art/parts/tunnel_pumps.py), as the buried tubes are drawn.
+local empty = {filename = "__core__/graphics/empty.png", size = 1}
+for i = 1, #Vac.PUMP_ORDER do
+  local name = Vac.PUMP_ORDER[i]
+  local e = table.deepcopy(pumps[i])
+  e.name = Vac.BURIED[name]
+  e.localised_name = {"entity-name.gw-buried-pump", {"entity-name." .. name}}
+  e.localised_description = {"entity-description.gw-buried-pump"}
+  e.minable = {mining_time = 0.5, result = name}
+  e.placeable_by = {item = name, count = 1}
+  e.next_upgrade = PUMP_UPGRADE[name] and Vac.BURIED[PUMP_UPGRADE[name]]
+  e.collision_mask = {layers = {item = true, meltable = true, object = true, water_tile = true, is_lower_object = true}}
+  e.pictures = {north = empty, east = empty, south = empty, west = empty}
+  e.map_color = {0.45, 0.43, 0.38}
+  pumps[#pumps + 1] = e
+  local kind = name:match("^gw%-pump%-(.+)$")
+  for _, way in ipairs({"north-south", "east-west"}) do
+    local tall = way == "north-south"
+    pumps[#pumps + 1] = {type = "sprite", name = "gw-buried-pump-" .. kind .. "-" .. way,
+                         filename = "__gwifo__/graphics/entity/tunnel-tube/pump-" .. kind .. "-" .. way .. ".png",
+                         size = tall and {248, 128} or {128, 248}, scale = 0.5}
+  end
+end
+
 ------------------------------------------------------------------------------
 -- Chambers: 3x3 containers. Their contents (isolation stacks, optics) are what
 -- the script checks for.

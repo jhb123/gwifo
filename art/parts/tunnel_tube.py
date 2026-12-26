@@ -23,7 +23,6 @@ from PIL import Image
 
 TEXTURE = True
 
-root = sys.argv[1]
 T = 64              # a tile
 MARGIN = 28         # soft edge beyond the tile on each side of the strip
 
@@ -70,22 +69,28 @@ def strip(seed, along, across):
     return np.concatenate([np.clip(rgb, 0, 255), (255 * a)[:, :, None]], axis=2)
 
 
-def save(img, name):
+def save(root, img, name):
     out = os.path.join(root, "graphics", "entity", "tunnel-tube")
     os.makedirs(out, exist_ok=True)
     Image.fromarray(img.astype(np.uint8), "RGBA").save(os.path.join(out, name + ".png"), optimize=True)
 
 
-across = T + 2 * MARGIN
-ew = strip(1, T, across)
-save(ew, "east-west")
-# North to south: the same ridge turned, with the sun from the west, so lit on its west face.
-ns = strip(2, T, across)
-save(np.transpose(ns, (1, 0, 2))[:, ::-1], "north-south")
-# A buried tube alone: a round mound.
-yy, xx = np.mgrid[0:across, 0:across]
-d = np.sqrt((xx - across / 2) ** 2 + (yy - across / 2) ** 2) / (across / 2)
-lone = strip(3, across, across)
-lone[:, :, 3] = 255 * np.clip((1 - d) / (1 - T / across * 0.5), 0, 1) ** 2
-save(lone, "alone")
-print("Wrote the buried tube's strips")
+ACROSS = T + 2 * MARGIN
+
+
+def main(root):
+    save(root, strip(1, T, ACROSS), "east-west")
+    # North to south: the same ridge turned, with the sun from the west, so lit on its west face.
+    ns = strip(2, T, ACROSS)
+    save(root, np.transpose(ns, (1, 0, 2))[:, ::-1], "north-south")
+    # A buried tube alone: a round mound.
+    yy, xx = np.mgrid[0:ACROSS, 0:ACROSS]
+    d = np.sqrt((xx - ACROSS / 2) ** 2 + (yy - ACROSS / 2) ** 2) / (ACROSS / 2)
+    lone = strip(3, ACROSS, ACROSS)
+    lone[:, :, 3] = 255 * np.clip((1 - d) / (1 - T / ACROSS * 0.5), 0, 1) ** 2
+    save(root, lone, "alone")
+    print("Wrote the buried tube's strips")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])
