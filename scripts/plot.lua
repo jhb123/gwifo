@@ -34,9 +34,14 @@ function P.screen(player)
   return {player.display_resolution.width / s, player.display_resolution.height / s}
 end
 
-local LOG_FMIN = math.log(N.F_MIN, 10)
-local LOG_SPAN = math.log(N.F_MAX, 10) - LOG_FMIN
-local DECADES = 5           -- vertical span of the plot
+-- Fixed axes, the same for every detector, so that curves compare at a glance: 1 Hz to
+-- 10 kHz, and strain from 1e-26 to 1e-14 /sqrt(Hz), which holds the first prototype at its best
+-- (about 1e-16) and Cosmic Explorer's floor (about 1.5e-25) with room for the seismic wall.
+P.F_LO, P.F_HI = 1, 1e4
+P.Y_LO, P.Y_HI = -26, -14   -- decades of strain
+local LOG_FMIN = math.log(P.F_LO, 10)
+local LOG_SPAN = math.log(P.F_HI, 10) - LOG_FMIN
+local DECADES = P.Y_HI - P.Y_LO
 
 local function surface()
   local s = storage.plot_surface
@@ -105,11 +110,7 @@ function P.draw(unit, curve, hidden)
   local function add(obj) objects[#objects + 1] = obj end
   local scale = N.STRAIN_SCALE
 
-  -- Vertical range: the best point of the total curve sits one decade above the bottom.
-  local best = math.huge
-  for _, h in ipairs(curve.total) do best = math.min(best, h * scale) end
-  local ylo = math.floor(log10(best)) - 1
-  local yhi = ylo + DECADES
+  local ylo, yhi = P.Y_LO, P.Y_HI
 
   local function px(f) return o.x + W * (log10(f) - LOG_FMIN) / LOG_SPAN end
   local function py(v) return o.y + H * (yhi - log10(v)) / DECADES end
@@ -121,18 +122,23 @@ function P.draw(unit, curve, hidden)
 
   -- Grid and labels.
   local grid = {0.25, 0.25, 0.28}
-  for _, f in ipairs({10, 100, 1000}) do
+  for _, tick in ipairs({{10, "10"}, {100, "100"}, {1000, "1k"}}) do
     add(rendering.draw_line{surface = s, color = grid, width = 1,
-      from = {px(f), o.y}, to = {px(f), o.y + H}})
-    add(rendering.draw_text{surface = s, color = {0.7, 0.7, 0.7}, scale = 0.8, alignment = "center",
-      text = tostring(f), target = {px(f), o.y + H + 0.1}})
+      from = {px(tick[1]), o.y}, to = {px(tick[1]), o.y + H}})
   end
-  for d = ylo, yhi do
+  for _, tick in ipairs({{1, "1"}, {10, "10"}, {100, "100"}, {1000, "1k"}, {1e4, "10k"}}) do
+    add(rendering.draw_text{surface = s, color = {0.7, 0.7, 0.7}, scale = 0.8, alignment = "center",
+      text = tick[2], target = {px(tick[1]), o.y + H + 0.1}})
+  end
+  -- A line at each decade, and a label at every second one, which is all that fits.
+  for d = ylo + 1, yhi - 1 do
     local y = py(10 ^ d)
     add(rendering.draw_line{surface = s, color = grid, width = 1,
       from = {o.x, y}, to = {o.x + W, y}})
+  end
+  for d = ylo, yhi, 2 do
     add(rendering.draw_text{surface = s, color = {0.7, 0.7, 0.7}, scale = 0.8, alignment = "right",
-      text = "1e" .. d, target = {o.x - 0.1, y - 0.3}})
+      text = "1e" .. d, target = {o.x - 0.1, py(10 ^ d) - 0.3}})
   end
   add(rendering.draw_rectangle{surface = s, color = {0.5, 0.5, 0.55}, width = 1, filled = false,
     left_top = {o.x, o.y}, right_bottom = {o.x + W, o.y + H}})

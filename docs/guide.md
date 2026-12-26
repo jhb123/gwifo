@@ -167,7 +167,8 @@ If you break a tube, that arm vents to atmosphere and has to pump down again. Sw
 
 ## The noise curve
 
-The status panel plots strain noise against frequency from 5 Hz to 5 kHz, with one line for each noise source and a white line for the total.
+The status panel plots strain noise against frequency from 1 Hz to 10 kHz, with one line for each noise source and a white line for the total.
+Its axes are the same for every detector, from 1e-26 to 1e-14 per root hertz, so a prototype's curve and a third-generation detector's can be compared at a glance.
 The thermal and radiation-pressure lines appear once you research "Thermal noise theory" and "Quantum noise of an interferometer"; until then they count only in the total.
 The game draws the plot with its rendering API on a hidden surface and shows it in the panel through a camera element, because Factorio's GUI has no chart widget.
 The detector's problems, notices, and tuning dials sit in a column beside the plot.

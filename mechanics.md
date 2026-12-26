@@ -129,7 +129,7 @@ An interferometer measures the phase of light, which tracks a change in arm leng
 A gravitational wave stretches space by the strain `h = Delta L / L`, so for a given `Delta L` a longer arm `L` gives a smaller detectable strain.
 This is why arm length dominates sensitivity, and why each era's detectors are bigger than the last.
 
-The noise curve is the sum of terms from 5 Hz to 5 kHz, each tied to hardware the player can change.
+The noise curve is the sum of terms from 1 Hz to 10 kHz, each tied to hardware the player can change. The range counts only 5 Hz to 5 kHz, where the game is calibrated.
 
 | Term | Set by |
 | --- | --- |

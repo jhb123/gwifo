@@ -45,16 +45,19 @@ N.COLORS = {
   sql = {0.75, 0.75, 0.8},
 }
 
--- Frequency grid: 5 Hz to 5 kHz, 30 points per decade, fine enough that the
--- factory's spectral lines show as spikes. The range integral does not depend on it.
-N.F_MIN, N.F_MAX, N.PER_DECADE = 5, 5000, 30
+-- Frequency grid: 1 Hz to 10 kHz, the noise plot's axis, 30 points per decade, fine enough
+-- that the factory's spectral lines show as spikes. Its points are 5 Hz times a power of
+-- 10^(1/30), so that 5 Hz and 5 kHz lie on it. The range and the limiting term count only
+-- the band from BAND_MIN to BAND_MAX, the grid the game was calibrated on; below it the ground
+-- swamps every detector, and above it the inspiral has merged.
+N.PER_DECADE = 30
+N.BAND_MIN, N.BAND_MAX = 5, 5000
+N.F_MIN = N.BAND_MIN * 10 ^ (-21 / N.PER_DECADE)  -- 0.998 Hz
+N.F_MAX = N.BAND_MAX * 10 ^ (9 / N.PER_DECADE)    -- 9976 Hz
 N.FREQS = {}
-do
-  local decades = math.log(N.F_MAX / N.F_MIN, 10)
-  for i = 0, math.floor(decades * N.PER_DECADE + 0.5) do
-    N.FREQS[#N.FREQS + 1] = N.F_MIN * 10 ^ (i / N.PER_DECADE)
-  end
-end
+for i = -21, 90 + 9 do N.FREQS[#N.FREQS + 1] = N.BAND_MIN * 10 ^ (i / N.PER_DECADE) end
+-- The indices of the band's first and last points in N.FREQS.
+N.BAND_FIRST, N.BAND_LAST = 22, 22 + 90
 
 N.STRAIN_SCALE = 2.6e-18     -- game strain index to 1/sqrt(Hz)
 N.RANGE_SCALE = 0.002981     -- game range to Mpc: Advanced LIGO at 200 tiles gives 173 Mpc
@@ -356,8 +359,8 @@ end
 function N.range(curve)
   local step = math.log(10) / N.PER_DECADE
   local sum = 0
-  for i, f in ipairs(curve.freqs) do
-    local h = curve.total[i]
+  for i = N.BAND_FIRST, N.BAND_LAST do
+    local f, h = curve.freqs[i], curve.total[i]
     sum = sum + f ^ (-7 / 3) / (h * h) * f * step
   end
   return math.sqrt(sum) * N.RANGE_SCALE
@@ -365,8 +368,9 @@ end
 
 -- Which term is largest where the detector is most sensitive.
 function N.limiting_term(curve)
-  local best_i, best = 1, math.huge
-  for i, h in ipairs(curve.total) do
+  local best_i, best = N.BAND_FIRST, math.huge
+  for i = N.BAND_FIRST, N.BAND_LAST do
+    local h = curve.total[i]
     local w = h * curve.freqs[i] ^ (7 / 6) -- weight by the inspiral integrand
     if w < best then best, best_i = w, i end
   end
