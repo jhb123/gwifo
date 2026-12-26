@@ -15,6 +15,6 @@ return {
   packs = 4,
   data = "cosmological",
   data_per_unit = 2,
-  detector = {susp = 0.07},
+  detector = {susp = 0.001},
   rewards = {{type = "worker-robot-storage", modifier = 1}},
 }

@@ -14,6 +14,6 @@ return {
   count = 200,
   packs = 3,
   data = "intermediate",
-  detector = {susp = 0.2},
+  detector = {susp = 0.005},
   rewards = {{type = "worker-robot-speed", modifier = 0.1}},
 }

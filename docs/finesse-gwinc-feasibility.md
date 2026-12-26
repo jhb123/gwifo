@@ -69,7 +69,9 @@ These differences change what a player learns from the plot, so they justify the
 
 Since this comparison, the game's shot noise and radiation pressure follow Kimble et al. and Buonanno and Chen, with resonant sideband extraction widening the band to 430 Hz.
 Its Advanced LIGO quantum noise is now within 5 % of pygwinc's at 10 Hz, 100 Hz, and 1 kHz.
-The missing suspension thermal noise remains, so the game's Advanced LIGO is now limited by radiation pressure at 50 Hz.
+Its suspension thermal noise is now the structurally damped pendulum of Saulson 1990, within 4 % of pygwinc's fibre noise from 10 Hz to 100 Hz.
+The upper stages' vertical resonances, which make pygwinc's 10 Hz figure, are still missing, so the game's Advanced LIGO is limited by radiation pressure at 50 Hz.
+Third-generation detectors are a work in progress and have not been compared.
 
 ## Options
 

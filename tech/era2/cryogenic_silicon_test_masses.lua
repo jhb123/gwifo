@@ -15,7 +15,7 @@ return {
   packs = 5,
   data = "cosmological",
   data_per_unit = 2,
-  detector = {mass = 200, temperature = 123, susp = 0.04},
+  detector = {mass = 200, temperature = 123, susp = 0.00015},
   recipes = {"gw-silicon-test-mass", "gw-silicon-blank", "gw-polished-silicon", "gw-cryocooler", "gw-cryogenic-vertex-chamber", "gw-cryogenic-end-station"},
   rewards = {{type = "worker-robot-speed", modifier = 0.4}},
 }

@@ -685,14 +685,14 @@ flowchart LR
 
 - **Strand.** B. **Prerequisites.** `1.27`, `2.2`. **Priority.** Keep.
 - **History.** A steel wire rubbing on a fused silica mass adds loss. GEO600 hung its masses on fused silica fibres welded to fused silica ears bonded to the masses, so that the final stage is all glass.
-- **Game.** Lowers `susp`.
+- **Game.** Sets `susp = 0.005`, a pendulum loss angle of 1.5e-9 (game choice, between steel wire and Advanced LIGO's tapered fibres).
 - **Sources.** Plissi et al. 2000; Willke et al. 2002.
 
 ### 2.14 Quadruple suspensions
 
 - **Strand.** B. **Prerequisites.** `2.13`, `2.12`. **Priority.** Keep.
 - **History.** Advanced LIGO hangs each test mass at the bottom of four pendulum stages, with a monolithic fused silica final stage, beside a reaction chain that steers it without touching it.
-- **Game.** Sets `max_stages = 4`, `mass = 40`, and `susp = 0.1`.
+- **Game.** Sets `max_stages = 4`, `mass = 40`, and `susp = 0.0014`, a pendulum loss angle of 4.2e-10 that matches the fibre thermal noise of pygwinc's `aLIGO` budget within 4 % from 10 Hz to 100 Hz.
 - **Sources.** Aston et al. 2012; Cumming et al. 2012.
 
 ### 2.15 Newtonian noise
@@ -839,7 +839,7 @@ flowchart LR
 
 - **Strand.** B. **Prerequisites.** `2.14`, `2.34`. **Priority.** Optional.
 - **History.** The LSC white paper's A# design hangs 100 kg test masses on longer, stronger suspensions to keep their thermal noise down.
-- **Game.** Lowers `susp` to 0.07.
+- **Game.** Lowers `susp` to 0.001, a pendulum loss angle of 3e-10 (game choice).
 - **Sources.** LSC 2024.
 
 ### 2.36 Crystalline coatings
@@ -874,7 +874,7 @@ flowchart LR
 
 - **Strand.** A. **Prerequisites.** `2.34`, `2.39`. **Priority.** Optional.
 - **History.** Crystalline silicon has low mechanical loss, and its thermal expansion vanishes at 123 K, which removes thermoelastic noise. LIGO Voyager proposes 200 kg silicon test masses at 123 K, and the Einstein Telescope's low-frequency detector proposes silicon at 10 to 20 K. Silicon absorbs at 1064 nm, so it needs `2.39`.
-- **Game.** Sets `mass = 200` and `temperature = 123`. Needs cryocoolers that consume power and coolant. Silicon blanks are made in a chemical plant from quartz sand and coal, then polished and coated.
+- **Game.** Sets `mass = 200`, `temperature = 123`, and `susp = 0.00015`, which matches the fibre thermal noise of pygwinc's `Voyager` budget within 1 % from 20 Hz to 50 Hz. Needs cryocoolers that consume power and coolant. Silicon blanks are made in a chemical plant from quartz sand and coal, then polished and coated.
 - **Sources.** Adhikari et al. 2020; Punturo et al. 2010.
 
 ### 2.41 Amorphous silicon coatings
@@ -931,6 +931,11 @@ The game can fix one value in each interval, or draw one at the start of each ga
 Era 3 covers the new facilities planned for the 2030s and 2040s, which are the Einstein Telescope, Cosmic Explorer, and LISA.
 Each needs infrastructure that no era 2 site has, such as 10 km tunnels, 40 km arms, or spacecraft, and none is yet built.
 The era uses best estimates and avoids speculation, so every technology here comes from a design study, and the milestones use design ranges rather than predicted discoveries.
+
+**Era 3 is a work in progress.**
+Its detector parameters have not been checked against a third-generation noise budget.
+The game's Cosmic Explorer reaches 61 times Advanced LIGO's range, where pygwinc's `CE1` budget gives 23 times, because its 40 km arms keep Advanced LIGO's arm finesse, signal-recycling mirror, and test masses.
+The Einstein Telescope's triangle and xylophone are in the game, but their noise curves are not yet compared with the design study's.
 
 | ID | Technology | Years | Strand | Prerequisites | Priority |
 | --- | --- | --- | --- | --- | --- |
@@ -1435,6 +1440,7 @@ Some optional technologies merge into neighbours rather than disappearing.
 - **Initial LIGO range.** Confirm the S5 BNS range of 15 Mpc against Abbott et al. 2009 before it appears in game.
 - **KAGRA sources.** ICRR's news item of 15 January 2024 confirms the damage to KAGRA's vibration isolation from the Noto earthquake in `K.15`, but not the number of suspensions damaged or when the repairs ended: find a source for both. Check Kuroda et al. 1999, Akutsu et al. 2018, Hirose et al. 2014, Michimura et al. 2020, and Tomaru et al. 2004, which are cited from memory or from secondary listings.
 - **KAGRA range target.** `MK.2` asks a KAGRA-type detector for 10 Mpc, which KAGRA has not reached. Decide whether the track should reach tier 2 at all, and find KAGRA's design BNS range to set the ceiling.
+- **Era 3 calibration.** Compare the game's Cosmic Explorer and Einstein Telescope curves with pygwinc's `CE1` and `CE2` budgets and the Einstein Telescope design study, and give era 3 detectors parameters of their own.
 - **Strain data thresholds.** The 300 Mpc threshold of tier 3 passes `just check-tree`, because intermediate data alone takes 200-tile arms to 344 Mpc, but it needs playtesting.
 
 ## References

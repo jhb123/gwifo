@@ -60,7 +60,7 @@ for i = -21, 90 + 9 do N.FREQS[#N.FREQS + 1] = N.BAND_MIN * 10 ^ (i / N.PER_DECA
 N.BAND_FIRST, N.BAND_LAST = 22, 22 + 90
 
 N.STRAIN_SCALE = 2.6e-18     -- game strain index to 1/sqrt(Hz)
-N.RANGE_SCALE = 0.003044     -- game range to Mpc: Advanced LIGO at 200 tiles gives 173 Mpc
+N.RANGE_SCALE = 0.003055     -- game range to Mpc: Advanced LIGO at 200 tiles gives 173 Mpc
 -- Game displacement unit in metres. A strain index h over an arm of L tiles is a
 -- displacement h*L game units, and a strain h*STRAIN_SCALE over L*20 m, so one unit
 -- is STRAIN_SCALE*20 m. The site's ground motion, 6e8/f^2 units, is then 3.1e-8/f^2
@@ -141,7 +141,36 @@ N.COOLER_LINE = 3e-6
 N.HETERODYNE_PENALTY = math.sqrt(1.5)
 
 local HBAR = 1.054571817e-34   -- J s
+local K_B = 1.380649e-23        -- J/K
+local G_EARTH = 9.81            -- m/s^2
+
+--[[
+Suspension thermal noise. Each test mass hangs from a last stage of length PENDULUM_LENGTH,
+whose motion dies away through a loss angle phi that is the same at every frequency
+(structural damping). The fluctuation-dissipation theorem then gives each mass a
+displacement x^2 = 4 k T w0^2 phi / (m w ((w0^2 - w^2)^2 + w0^4 phi^2)), with w0^2 = g / l
+(Saulson, Phys. Rev. D 42, 2437, 1990, eq. 21), which falls as f^-2.5 above the pendulum's
+resonance. A wire's own loss is diluted by the pendulum, which stores most of its energy in
+gravity, not in the bending wire (Gonzalez and Saulson, J. Acoust. Soc. Am. 96, 207, 1994).
+For steel wire, phi = 2e-4 (pygwinc's C70Steel) diluted by sqrt(T E I) / (m g l) = 1.5e-3 for
+initial LIGO's 10.7 kg masses on two 0.31 mm wires 0.45 m long, gives 3e-7.
+p.susp scales it: 0.0014 for Advanced LIGO's tapered fused silica fibres puts the term within
+4 % of the horizontal fibre noise in pygwinc's aLIGO budget from 10 Hz to 100 Hz, and 0.00015
+for Voyager's silicon at 123 K within 1 % of its budget from 20 Hz to 50 Hz. The model leaves
+out the upper stages' vertical resonances near 10 Hz and the violin modes above 300 Hz.
+]]
+N.PENDULUM_LENGTH = 0.6         -- m: Advanced LIGO's final stage (pygwinc, 0.59 m)
+N.PENDULUM_LOSS_STEEL = 3e-7    -- loss angle of a test mass hung on a loop of steel wire
 local C_LIGHT = 299792458       -- m/s
+
+-- Displacement of one test mass from the thermal noise of its last stage, in m/sqrt(Hz).
+function N.suspension_thermal(f, p)
+  local w0sq = G_EARTH / N.PENDULUM_LENGTH
+  local w = 2 * math.pi * f
+  local phi = N.PENDULUM_LOSS_STEEL * p.susp
+  local x2 = 4 * K_B * p.temperature * w0sq * phi / (p.mass * w * ((w0sq - w * w) ^ 2 + w0sq * w0sq * phi * phi))
+  return math.sqrt(x2)
+end
 
 -- The standard quantum limit for strain, h_SQL = sqrt(8 hbar / (m Omega^2 L^2)), with m the
 -- mass of each test mass and L the arm length (Buonanno and Chen, eq. 2.12), as a strain
@@ -327,9 +356,9 @@ function N.terms_at(f, p, c, o, i)
   if c.cooler_vibration then t.seismic = t.seismic + N.COOLER_LINE * c.cooler_vibration * (10 / f) ^ 4 end
   -- Weiss 5.8 and T2300411 INS-1.6: Newtonian noise ~ 1/f^4, untouched by isolation.
   t.newtonian = 5.0 * p.nn / f ^ 4
-  -- Weiss 5.3: suspension thermal noise ~ f^-2.5, lower for heavier, colder masses.
-  t.suspension = 4e-3 * p.susp * math.sqrt(p.temperature / 300) * math.sqrt(10 / p.mass)
-    * (10 / f) ^ 2.5
+  -- Suspension thermal noise of the four test masses, each with its own last stage, in strain:
+  -- h = 2 x / L. Weiss 5.3; Saulson 1990.
+  t.suspension = N.suspension_thermal(f, p) * 2 / (c.length * N.LENGTH_UNIT_M) * per_strain
   -- T2300411 INS-3: coating Brownian noise ~ f^-0.5.
   t.coating = 1.5e-4 * p.coating * math.sqrt(p.temperature / 300) * (100 / f) ^ 0.5
   -- Residual gas in the beam tubes (LIGO-M890001 appendix B, eq. B.35) and gas

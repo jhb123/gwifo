@@ -93,15 +93,15 @@ A longer arm is more sensitive but slower to pump down, because the rubber seals
 
 | Arm | Time from air to lock | Range at first lock | Range with era 1's technology |
 | --- | --- | --- | --- |
-| 3 m | 1 minute | 0.012 kpc | 24 kpc |
-| 10 m | 1.7 minutes | 0.032 kpc | 66 kpc |
-| 40 m | 11 minutes | 0.12 kpc | 233 kpc |
-| 100 m | 6.5 hours | 0.30 kpc | 522 kpc |
+| 3 m | 1 minute | 0.012 kpc | 18 kpc |
+| 10 m | 1.7 minutes | 0.033 kpc | 50 kpc |
+| 40 m | 11 minutes | 0.12 kpc | 183 kpc |
+| 100 m | 6.5 hours | 0.31 kpc | 433 kpc |
 | 150 m | Never | None | None |
 
 A prototype shares its upgrades with the kilometre detector, as far as its parts can use them.
 Its mirrors are small, its tube is sealed with rubber and cannot be baked, and it has room for one table-top laser.
-Even with every technology in the tree and a perfect vacuum, its range would stay below 4 Mpc, so it never detects anything.
+Even with every technology in the tree and a perfect vacuum, its range would stay below 3 Mpc, so it never detects anything.
 
 ## Strain data
 
@@ -185,11 +185,11 @@ Clear the tick beside a line in the list to hide it.
 
 | Term | Colour | Shape | Source | What reduces it |
 | --- | --- | --- | --- | --- |
-| Quantum shot noise | Purple | Flat, rising above the cavity pole | Weiss 5.1 | Laser power, better mirrors, optical gain, signal recycling, photodetector efficiency, squeezing |
-| Radiation pressure | Lilac | `1/f^2` | Weiss 5.4 | Heavier test masses, frequency-dependent squeezing |
+| Quantum shot noise | Purple | Flat, rising above the signal's pole | Weiss 5.1; Kimble et al. 2001; Buonanno and Chen 2001 | Laser power, better mirrors, optical gain, signal recycling, photodetector efficiency, squeezing |
+| Radiation pressure | Lilac | `1/f^2` | Weiss 5.4; Kimble et al. 2001 | Heavier test masses, frequency-dependent squeezing |
 | Seismic | Brown | `1/f^2`, times `1/f^2` for each isolation stage | Weiss 5.5 | Isolation stages, active isolation |
 | Newtonian (gravity gradients) | Green | `1/f^4` | Weiss 5.8, white paper INS-1.6 | Newtonian noise subtraction only |
-| Suspension thermal | Blue | `f^-2.5` | Weiss 5.3 | Fused-silica and silicon suspensions, heavier and colder masses |
+| Suspension thermal | Blue | `f^-2.5` | Weiss 5.3; Saulson 1990 | Fused-silica and silicon suspensions, heavier and colder masses |
 | Coating thermal | Red | `f^-0.5` | White paper INS-3 | Better coatings, lower temperature |
 | Residual gas | Yellow | Flat, falling above a few kHz | LIGO-M890001 eq. B.35 | More and better pump chambers, bakeout, low-hydrogen steel |
 | Gas damping | Ochre | `1/f^2` | Cavalleri et al. 2009 | Lower pressure in the test-mass chambers |
@@ -209,11 +209,11 @@ The constants in `scripts/noise.lua` are calibrated against the white paper.
 | Reference detector | Model BNS range | White paper |
 | --- | --- | --- |
 | Kilometre tube before any upgrade, 27 tiles | 1.6 kpc | None |
-| Era 1 technology, 200 tiles | 25 Mpc | None; initial LIGO reached about 15 Mpc |
+| Era 1 technology, 200 tiles | 18 Mpc | None; initial LIGO reached about 15 Mpc |
 | Advanced LIGO, 200 tiles | 173 Mpc (set to match) | 173 Mpc, limited by coating noise in mid-band |
-| A+, 200 tiles | 298 Mpc | 325 Mpc |
-| LIGO Voyager, 200 tiles | 1002 Mpc | 1100 Mpc |
-| Cosmic Explorer, 2000 tiles | 10.6 Gpc | None |
+| A+, 200 tiles | 295 Mpc | 325 Mpc |
+| LIGO Voyager, 200 tiles | 998 Mpc | 1100 Mpc |
+| Cosmic Explorer, 2000 tiles | 10.6 Gpc | None; a work in progress, too sensitive by a factor of 2.7 against pygwinc |
 
 ## Tech tree
 

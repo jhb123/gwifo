@@ -14,6 +14,6 @@ return {
   count = 250,
   packs = 3,
   data = "intermediate",
-  detector = {max_stages = 4, mass = 40, susp = 0.1},
+  detector = {max_stages = 4, mass = 40, susp = 0.0014},
   rewards = {{type = "worker-robot-storage", modifier = 1}},
 }
