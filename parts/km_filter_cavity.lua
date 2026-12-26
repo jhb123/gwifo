@@ -9,10 +9,11 @@ return {
   name = "gw-km-filter-cavity",
   kind = "component",  -- building, machine, component or item (parts/README.md)
   status = "working",
-  recipe = {ingredients = {{"gw-filter-cavity", 1}, {"steel-plate", 100}, {"processing-unit", 10}}, time = 30},
+  recipe = {ingredients = {{"gw-filter-cavity", 1}, {"gw-polished-fused-silica", 2}, {"gw-sputtering-target", 4}, {"steel-plate", 100}, {"processing-unit", 10}}, time = 30},
   -- Its icon is modelled in art/parts/km_filter_cavity.py: just render-parts km_filter_cavity.
   graphics = "graphics/parts/km-filter-cavity/",
   done = {
     "Require one in the vertex chamber for squeezing above 10 dB, in place of a kilometre of beam tube.",
+    "Make its larger mirrors from polished fused silica and sputtering targets.",
   },
 }

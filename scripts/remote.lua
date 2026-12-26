@@ -8,6 +8,7 @@ local T = require("shared.techtree")
 local Plot = require("scripts.plot")
 local Env = require("scripts.environment")
 local Factory = require("scripts.demo_factory")
+local MirrorFactory = require("scripts.mirror_factory")
 local Gallery = require("scripts.gallery")
 local Vac = require("scripts.vacuum")
 local Strain = require("shared.strain_data")
@@ -54,6 +55,13 @@ remote.add_interface("gwifo", {
                                      arm_tubes)
     return vertex and vertex.unit_number
   end,
+  -- The mirror factory (scripts/mirror_factory.lua): what it could not place, or what blocks it.
+  build_mirror_factory = function(surface_index, x, y, force_name)
+    local f, blocker = MirrorFactory.build(game.surfaces[surface_index], game.forces[force_name or "player"], {x = x, y = y})
+    if not f then return {blocked = blocker and blocker.name} end
+    return {made = f.made, failed = f.failed}
+  end,
+  mirror_factory_status = function() return MirrorFactory.status() end,
   build_demo = function(surface_index, x, y, arm_tubes, opts)
     local vertex = Demos.build(game.surfaces[surface_index], {x = x, y = y}, game.forces.player, arm_tubes, opts)
     return vertex.unit_number

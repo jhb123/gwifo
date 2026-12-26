@@ -97,9 +97,11 @@ local function machine(part)
   e.localised_description = description(part, "entity")
   e.minable = {mining_time = 0.5, result = part.name}
   e.crafting_categories = {m.category}
+  -- A machine with a fixed recipe, such as the Weber bar, runs only that; one without, such as
+  -- the optical grinding mill, runs any recipe of its category, chosen by the player.
   e.fixed_recipe = m.recipe
   e.energy_usage = m.energy
-  e.crafting_speed = 1
+  e.crafting_speed = m.speed or 1
   e.module_slots = 0
   e.allowed_effects = nil
   -- The rendered machine stands still; its glowing parts light up while it works.
@@ -108,15 +110,15 @@ local function machine(part)
   if d.glow then
     e.graphics_set.working_visualisations = {{fadeout = true, animation = layer(d.glow, "glow")}}
   end
-  return {
-    e,
-    {type = "recipe-category", name = m.category},
-    {
+  local out = {e, {type = "recipe-category", name = m.category}}
+  if m.recipe then
+    out[#out + 1] = {
       type = "recipe", name = m.recipe, categories = {m.category}, enabled = false,
       energy_required = m.seconds, ingredients = {}, results = {{type = "item", name = m.result, amount = 1}},
       hide_from_player_crafting = true, allow_productivity = true,
-    },
-  }
+    }
+  end
+  return out
 end
 
 -- A beam tube that joins the detector's own (`tube_of`): the same pipe, with its own name,
@@ -200,13 +202,16 @@ for i, part in ipairs(Parts.list) do
     place_as_tile = part.kind == "tile"
       and {result = part.name, condition_size = 1, condition = {layers = {water_tile = true}}} or nil,
   }
+  -- An ingredient is {name, amount}, or {name, amount, "fluid"} for a fluid. A recipe with a
+  -- category, such as gw-polishing, is made only in a machine of that category.
   local ingredients = {}
   for _, ing in ipairs(part.recipe.ingredients) do
-    ingredients[#ingredients + 1] = {type = "item", name = ing[1], amount = ing[2]}
+    ingredients[#ingredients + 1] = {type = ing[3] or "item", name = ing[1], amount = ing[2]}
   end
   out[#out + 1] = {
     type = "recipe", name = part.name, enabled = false, energy_required = part.recipe.time,
     ingredients = ingredients, results = results_of(part), main_product = part.name,
+    categories = part.recipe.category and {part.recipe.category} or nil,
   }
   if part.kind == "tube" then
     out[#out + 1] = beam_tube(part)

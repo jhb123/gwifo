@@ -8,10 +8,11 @@ return {
   name = "gw-power-recycling-mirror",
   kind = "component",  -- building, machine, component or item (parts/README.md)
   status = "working",
-  recipe = {ingredients = {{"electronic-circuit", 2}, {"copper-plate", 5}}, time = 4},
+  recipe = {ingredients = {{"gw-polished-fused-silica", 1}, {"gw-sputtering-target", 1}}, time = 10, category = "gw-coating"},
   -- Its icon is modelled in art/parts/power_recycling_mirror.py: just render-parts power_recycling_mirror.
   graphics = "graphics/parts/power-recycling-mirror/",
   done = {
     "Require one in the vertex chamber for `recycling` to apply.",
+    "Make it from a polished fused silica substrate coated in the coating chamber.",
   },
 }

@@ -422,4 +422,7 @@ function P.build(surface, force, origin, opts)
   }
 end
 
+-- The site helpers, for the other demo factories (scripts/mirror_factory.lua).
+P.builder, P.route, P.belt, P.inserter, P.belt_at = builder, route, belt, inserter, belt_at
+
 return P

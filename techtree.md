@@ -285,7 +285,7 @@ flowchart LR
 
 - **Strand.** Spine. **Prerequisites.** `1.1`. **Priority.** Keep.
 - **History.** Rainer Weiss set an MIT class exercise on how to test Weber's claim, and wrote up the answer in the MIT Research Laboratory of Electronics Quarterly Progress Report of April 1972. The report describes a Michelson interferometer in vacuum with suspended test masses and works out its nine noise sources. Weiss built a 1.5 m prototype at MIT in the 1970s.
-- **Game.** Unlocks the hand-built prototype kit. Each noise source in the report becomes a term on the status panel's noise curve.
+- **Game.** Unlocks the hand-built prototype kit. Each noise source in the report becomes a term on the status panel's noise curve. Also unlocks the optics workshop. The grinding mill grinds stone into quartz sand and polishing compound, a furnace melts the sand into glass blanks, and the polishing machine polishes them into the substrates of the prototype's beam splitter, test masses and mode cleaner.
 - **Sources.** Weiss 1972.
 
 ### 1.3 The Hughes interferometer
@@ -460,14 +460,14 @@ flowchart LR
 
 - **Strand.** A. **Prerequisites.** `1.6`. **Priority.** Keep.
 - **History.** Weiss compared aluminium, with `Q` of 1e5, with quartz, at 1e6. Fused silica has low mechanical loss and low optical absorption, and became the test-mass material of initial LIGO, Virgo, GEO600, and Advanced LIGO.
-- **Game.** Unlocks the fused silica `gw-test-mass`, which lowers `susp` and the thermal noise of the mass.
+- **Game.** Unlocks the fused silica `gw-test-mass`, which lowers `susp` and the thermal noise of the mass. Fused silica blanks are made in a chemical plant from quartz sand and petroleum gas, so the technology needs oil processing, and are polished into the substrates of the later mirrors.
 - **Sources.** Weiss 1972; Saulson 1990.
 
 ### 1.28 Low-loss dielectric mirrors
 
 - **Strand.** A. **Prerequisites.** `1.27`. **Priority.** Keep.
 - **History.** Ion-beam-sputtered stacks of alternating high- and low-index layers made mirrors with losses of parts per million. Rempe, Thompson, Kimble, and Lalezari measured a total loss of 1.6 parts per million in 1992.
-- **Game.** Sets the mirror reflectivity `R`, which limits the useful `passes` of `1.12` and the `finesse` of `1.13`.
+- **Game.** Sets the mirror reflectivity `R`, which limits the useful `passes` of `1.12` and the `finesse` of `1.13`. Unlocks the coating chamber and sputtering targets, made in a chemical plant with sulfuric acid, so the technology needs sulfur processing. The coating chamber coats polished fused silica into the input test masses and recycling mirrors.
 - **Sources.** Rempe et al. 1992.
 
 ### 1.29 Quantum nondemolition measurement
@@ -875,7 +875,7 @@ flowchart LR
 
 - **Strand.** A. **Prerequisites.** `2.34`, `2.39`. **Priority.** Optional.
 - **History.** Crystalline silicon has low mechanical loss, and its thermal expansion vanishes at 123 K, which removes thermoelastic noise. LIGO Voyager proposes 200 kg silicon test masses at 123 K, and the Einstein Telescope's low-frequency detector proposes silicon at 10 to 20 K. Silicon absorbs at 1064 nm, so it needs `2.39`.
-- **Game.** Sets `mass = 200` and `temperature = 123`. Needs cryocoolers that consume power and coolant.
+- **Game.** Sets `mass = 200` and `temperature = 123`. Needs cryocoolers that consume power and coolant. Silicon blanks are made in a chemical plant from quartz sand and coal, then polished and coated.
 - **Sources.** Adhikari et al. 2020; Punturo et al. 2010.
 
 ### 2.41 Amorphous silicon coatings
@@ -1136,7 +1136,7 @@ flowchart LR
 
 - **Strand.** A. **Prerequisites.** `1.6`, `1.27`. **Priority.** Keep.
 - **History.** Thermal noise falls with temperature and with mechanical loss, so a cold test mass with low loss is quieter. Fused silica's loss rises when it is cooled, but sapphire's falls. In 1999 Uchiyama and colleagues measured a quality factor of 2.5e8 in a sapphire test mass hung on sapphire fibres at 4.2 K. Sapphire also conducts heat well at low temperature and absorbs little light at 1064 nm.
-- **Game.** Unlocks the sapphire `gw-test-mass`, whose thermal noise falls as `temperature` falls.
+- **Game.** Unlocks the sapphire `gw-test-mass`, whose thermal noise falls as `temperature` falls. Sapphire blanks are grown in a chemical plant from stone, coal and sulfuric acid, then polished, slowly, and coated.
 - **Sources.** Uchiyama et al. 1999.
 
 ### K.4 Low-vibration cryocoolers
