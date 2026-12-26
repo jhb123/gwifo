@@ -21,13 +21,7 @@ local M = {}
 
 local PANEL = "gw_status_panel"
 
-local function fmt_range(mpc)
-  if mpc >= 1000 then return string.format("%.2f Gpc", mpc / 1000) end
-  if mpc >= 1 then return string.format("%.0f Mpc", mpc) end
-  if mpc >= 1e-3 then return string.format("%.0f kpc", mpc * 1000) end
-  if mpc >= 1e-4 then return string.format("%.1f kpc", mpc * 1000) end
-  return string.format("%.2g pc", mpc * 1e6)
-end
+local fmt_range = Plot.fmt_range
 
 -- A contributor's label, "kind|name", as a localised name.
 local function source_name(label)
@@ -199,6 +193,9 @@ local function build_panel(player, outer, v)
       end
     end
     local o = ev.curve.optics
+    -- The light on the beam splitter, and what power recycling (1.16) makes of the laser's.
+    line(frame, {"gw.light-line", string.format("%.3g", o.bs_power),
+                 string.format("%.3g", ev.p.laser_watts * ev.config.laser_fraction), string.format("%.3g", ev.p.recycling)})
     line(frame, {"gw.optics-line", string.format("%.3g", o.arm_power), string.format("%.3g", o.gain),
                  ev.stages, ev.p.max_stages})
     if o.pi_unstable then line(frame, {"gw.pi-warning"}, nil, {1, 0.6, 0.3}) end
@@ -244,7 +241,7 @@ local function open_panel(player, entity)
   }
   local v = storage.vertices[entity.unit_number]
   if v then
-    if v.last and v.last.curve then Plot.draw(v.unit, v.last.curve, v.last.hidden) end
+    if v.last and v.last.curve then Plot.draw(v.unit, v.last.curve, v.last.hidden, v.before) end
     build_panel(player, frame, v)
   end
 end
@@ -260,7 +257,7 @@ function M.refresh()
       local v = storage.vertices[opened.unit_number]
       if v then
         if not drawn[v.unit] and v.last and v.last.curve then
-          Plot.draw(v.unit, v.last.curve, v.last.hidden)
+          Plot.draw(v.unit, v.last.curve, v.last.hidden, v.before)
           drawn[v.unit] = true
         end
         build_panel(player, frame, v)

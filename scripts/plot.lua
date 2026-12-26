@@ -97,9 +97,23 @@ end
 
 local function log10(x) return math.log(x, 10) end
 
+-- A range in the unit that suits it: pc, kpc, Mpc or Gpc.
+function P.fmt_range(mpc)
+  if mpc >= 1000 then return string.format("%.2f Gpc", mpc / 1000) end
+  if mpc >= 1 then return string.format("%.0f Mpc", mpc) end
+  if mpc >= 1e-3 then return string.format("%.0f kpc", mpc * 1000) end
+  if mpc >= 1e-4 then return string.format("%.1f kpc", mpc * 1000) end
+  return string.format("%.2g pc", mpc * 1e6)
+end
+
+-- How long the curve from before a part went in or came out stays on the plot: ten minutes.
+P.BEFORE_TICKS = 10 * 60 * 60
+
 -- Draw (or redraw) the plot for one vertex from a curve made by noise.curve. hidden: a set
--- of terms to leave out (they still count in the total), or nil.
-function P.draw(unit, curve, hidden)
+-- of terms to leave out (they still count in the total), or nil. before: the total curve and
+-- range from before the detector's parts last changed, {total, range, tick}, or nil, drawn
+-- dashed beneath the rest for P.BEFORE_TICKS, so that a part's effect can be seen.
+function P.draw(unit, curve, hidden, before)
   P.clear(unit)
   local s = surface()
   local o = slot_origin(unit)
@@ -167,6 +181,21 @@ function P.draw(unit, curve, hidden)
         end
       end
     end
+  end
+  if before and before.total and game.tick - before.tick < P.BEFORE_TICKS then
+    local grey = {0.6, 0.6, 0.65}
+    for i = 1, #before.total - 1, 2 do
+      local v1, v2 = before.total[i] * scale, before.total[i + 1] * scale
+      local y1, y2 = py(v1), py(v2)
+      if v1 > 0 and v2 > 0 and not ((y1 < top and y2 < top) or (y1 > bottom and y2 > bottom)) then
+        add(rendering.draw_line{surface = s, color = grey, width = 3,
+          from = {px(curve.freqs[i]), math.max(top, math.min(bottom, y1))},
+          to = {px(curve.freqs[i + 1]), math.max(top, math.min(bottom, y2))}})
+      end
+    end
+    add(rendering.draw_text{surface = s, color = grey, scale = 0.8, alignment = "right",
+      text = {"gw.plot-before", P.fmt_range(before.range or 0)},
+      target = {o.x + W - 0.15, o.y + 0.1}})
   end
   for _, k in ipairs(N.TERMS) do
     if not (hidden and hidden[k]) then polyline(curve.terms[k], N.COLORS[k], 2) end

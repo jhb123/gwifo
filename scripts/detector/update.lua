@@ -67,6 +67,12 @@ local function update()
       storage.vertices[id] = nil
     else
       local ev = evaluate(v)
+      -- A part went in or came out: keep the curve from before, for the plot to show beside
+      -- the new one, so that what each part does can be seen (scripts/plot.lua).
+      local old = v.last
+      if old and old.curve and ev.curve and old.hardware and ev.hardware ~= old.hardware then
+        v.before = {total = old.curve.total, range = old.range, tick = game.tick}
+      end
       v.last = ev
       settle_lock(v, ev)
     end

@@ -275,6 +275,11 @@ local function environment_test(t)
       return fail(string.format("losing the squeezer cost no range: %.4g -> %.4g Mpc", storage.squeezed_range, v.range))
     end
     log(string.format("GWTEST without its squeezer the range fell from %.4g to %.4g Mpc", storage.squeezed_range, v.range))
+    -- The plot keeps the curve from before the part came out (scripts/detector/update.lua).
+    if not (v.before_range and math.abs(v.before_range - storage.squeezed_range) < 0.05 * storage.squeezed_range) then
+      return fail(string.format("the plot kept no curve from before: %s, not %.4g Mpc", tostring(v.before_range),
+        storage.squeezed_range))
+    end
     -- Take the output mode cleaner out: DC readout goes on, but junk light adds shot noise.
     storage.cleaned_range = v.range
     local vertex = game.surfaces[1].find_entities_filtered{name = "gw-vertex-chamber",

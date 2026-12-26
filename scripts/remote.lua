@@ -80,7 +80,7 @@ remote.add_interface("gwifo", {
   draw_plot = function(unit)
     local v = storage.vertices[unit]
     if not (v and v.last and v.last.curve) then return nil end
-    Plot.draw(unit, v.last.curve, v.last.hidden)
+    Plot.draw(unit, v.last.curve, v.last.hidden, v.before)
     local surface_index, position = Plot.camera_target(unit)
     return {surface_index = surface_index, position = position, zoom = Plot.CAMERA_ZOOM,
             camera_width = Plot.CAMERA_WIDTH, camera_height = Plot.CAMERA_HEIGHT,
@@ -93,6 +93,8 @@ remote.add_interface("gwifo", {
       out[id] = ev and {
         locked = v.locked,
         class = class_of(v).key,
+        -- The range before its parts last changed, which the plot draws dashed.
+        before_range = v.before and v.before.range,
         problems = #ev.problems,
         hidden = ev.hidden,
         -- The keys of the parts it is missing (scripts/detector/fittings.lua).

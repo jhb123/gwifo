@@ -13,6 +13,30 @@ local G = require("scripts.detector.geometry")
 local Envelope = require("scripts.detector.envelope")
 local Fittings = require("scripts.detector.fittings")
 local LaserBay = require("scripts.detector.laser_bay")
+
+-- What is built into a detector, as a string that changes when a part goes in or comes out:
+-- the contents of its chambers and of its lasers' bays, and which lasers they are. The plot
+-- keeps the curve from before each change (scripts/detector/update.lua).
+local function contents_key(entity, out)
+  if not (entity and entity.valid) then return end
+  local inv = entity.get_inventory(defines.inventory.chest)
+  if not inv then return end
+  local items = {}
+  for _, it in pairs(inv.get_contents()) do items[#items + 1] = it.name .. "=" .. it.count end
+  table.sort(items)
+  out[#out + 1] = table.concat(items, ",")
+end
+local function hardware_key(vertex, arms, lasers)
+  local out = {}
+  contents_key(vertex, out)
+  for _, arm in ipairs(arms) do contents_key(arm.end_station, out) end
+  for _, l in ipairs(lasers) do
+    out[#out + 1] = l.laser.name
+    local bay = storage.laser_bays and storage.laser_bays[l.laser.unit_number]
+    contents_key(bay, out)
+  end
+  return table.concat(out, "|")
+end
 local Underground = require("scripts.detector.underground")
 local Cryo = require("scripts.detector.cryogenics")
 local S = require("scripts.detector.state")
@@ -154,6 +178,7 @@ local function evaluate(v)
 
   -- The parts that let the detector use its force's research.
   Fittings.apply(p, ev, {vertex = vertex, class = class, arms = arms, lasers = lasers, scan_arm = scan_arm})
+  ev.hardware = hardware_key(vertex, arms, lasers)
   Underground.apply(p, ev, site, {vertex = vertex, class = class, arms = arms})
   if class.key == "km" then
     local stations = {vertex}
