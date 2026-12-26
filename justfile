@@ -178,7 +178,7 @@ test-network: _factorio (_sandbox "network")
 
 # Run the demo-factory test with graphics and save screenshots to .build/factory/write/script-output/gwifo-factory
 screenshots-factory: test-factory
-    @"{{just_executable()}}" _graphics "{{build}}/factory" 7500 gwifo-factory
+    @"{{just_executable()}}" _graphics "{{build}}/factory" 7500 gwifo-factory "GWTEST factory back on"
 
 # Run the Weber bar test with graphics and save screenshots to .build/bars/write/script-output/gwifo-bars
 screenshots-bars: test-bars
