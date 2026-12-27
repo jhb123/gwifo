@@ -15,7 +15,7 @@ local W, H = 10, 6          -- plot area in tiles
 -- Margins round the plot area, in tiles: room for the title, tick labels, and axis titles.
 local LEFT, RIGHT, TOP, BOTTOM = 2.4, 0.5, 0.8, 1.6
 local SLOT_SPACING = 32     -- tiles between plot regions
-P.CAMERA_WIDTH, P.CAMERA_HEIGHT = 600, 386
+P.CAMERA_WIDTH, P.CAMERA_HEIGHT = 592, 386   -- the shape of the area with its margins
 P.CAMERA_ZOOM = math.min(P.CAMERA_WIDTH / ((LEFT + W + RIGHT) * 32),
                          P.CAMERA_HEIGHT / ((TOP + H + BOTTOM) * 32))
 
@@ -25,6 +25,13 @@ P.CAMERA_ZOOM = math.min(P.CAMERA_WIDTH / ((LEFT + W + RIGHT) * 32),
 -- the labels can still be read.
 function P.fit(full_w, full_h, height, width)
   return math.max(0.33, math.min(1, height / full_h, (width or full_w) / full_w))
+end
+
+-- Where the plot's axes lie in a camera of that size and zoom: the left, top, width and height
+-- of the box between them, in GUI pixels.
+function P.axes_in_camera(cam_w, cam_h, zoom)
+  local k = zoom * 32
+  return cam_w / 2 - k * (W + RIGHT - LEFT) / 2, cam_h / 2 - k * (H + BOTTOM - TOP) / 2, k * W, k * H
 end
 
 -- The camera's size and zoom for a player, as large as CAMERA_WIDTH by CAMERA_HEIGHT and no
@@ -44,9 +51,9 @@ function P.screen(player)
 end
 
 -- Fixed axes, the same for every detector, so that curves compare at a glance: 1 Hz to
--- 10 kHz, and strain from 1e-26 to 1e-14 /sqrt(Hz), which holds the first prototype at its best
+-- 5 kHz, and strain from 1e-26 to 1e-14 /sqrt(Hz), which holds the first prototype at its best
 -- (about 1e-16) and Cosmic Explorer's floor (about 1.5e-25) with room for the seismic wall.
-P.F_LO, P.F_HI = 1, 1e4
+P.F_LO, P.F_HI = 1, 5e3
 P.Y_LO, P.Y_HI = -26, -14   -- decades of strain
 local LOG_FMIN = math.log(P.F_LO, 10)
 local LOG_SPAN = math.log(P.F_HI, 10) - LOG_FMIN
@@ -115,14 +122,69 @@ function P.fmt_range(mpc)
   return string.format("%.2g pc", mpc * 1e6)
 end
 
+-- The index of the last frequency on the axis.
+function P.last_point(freqs)
+  local n = #freqs
+  while n > 1 and freqs[n] > P.F_HI * (1 + 1e-6) do n = n - 1 end
+  return n
+end
+
+--[[
+Which lines pass through each cell of a grid laid over the axes, for the names that hovering on
+the plot shows (scripts/gui/status_panel.lua). Returns a list, row by row from the top left, of
+the names of the lines in each cell joined by commas, or "": the keys of noise.lua's terms,
+"sql", "total" and, for the dashed curve, "before". A line counts for a cell it passes within
+HOVER_REACH of a cell's height of, so that a thin line is easy to hit. right, bottom: how much
+of the axes' width and height the grid covers, which whole pixels leave a little short of 1.
+]]
+P.HOVER_REACH = 0.4
+function P.lines_by_cell(curve, hidden, before, columns, rows, right, bottom)
+  local cells = {}
+  for i = 1, columns * rows do cells[i] = "" end
+  local last = P.last_point(curve.freqs)
+  local function column(f) return (log10(f) - LOG_FMIN) / LOG_SPAN / right * columns end
+  local function row(h) return (P.Y_HI - log10(h * N.STRAIN_SCALE)) / DECADES / bottom * rows end
+  local function mark(name, values)
+    local lo, hi = {}, {}
+    for i = 1, last - 1 do
+      if values[i] > 0 and values[i + 1] > 0 then
+        local x1, x2 = column(curve.freqs[i]), column(curve.freqs[i + 1])
+        local y1, y2 = row(values[i]), row(values[i + 1])
+        for c = math.max(0, math.floor(x1)), math.min(columns - 1, math.floor(x2)) do
+          -- The piece of the segment inside this column.
+          local a = y1 + (y2 - y1) * math.max(0, (c - x1) / (x2 - x1))
+          local b = y1 + (y2 - y1) * math.min(1, (c + 1 - x1) / (x2 - x1))
+          lo[c] = math.min(lo[c] or a, a, b)
+          hi[c] = math.max(hi[c] or a, a, b)
+        end
+      end
+    end
+    for c, top in pairs(lo) do
+      for r = math.max(0, math.floor(top - P.HOVER_REACH)), math.min(rows - 1, math.floor(hi[c] + P.HOVER_REACH)) do
+        local i = r * columns + c + 1
+        cells[i] = cells[i] == "" and name or cells[i] .. "," .. name
+      end
+    end
+  end
+  mark("total", curve.total)
+  for _, k in ipairs(N.TERMS) do
+    if not (hidden and hidden[k]) then mark(k, curve.terms[k]) end
+  end
+  if curve.sql and not (hidden and hidden.sql) then mark("sql", curve.sql) end
+  if before and before.total and game.tick - before.tick < P.BEFORE_TICKS then mark("before", before.total) end
+  return cells
+end
+
 -- How long the curve from before a part went in or came out stays on the plot: ten minutes.
 P.BEFORE_TICKS = 10 * 60 * 60
 
 -- Draw (or redraw) the plot for one vertex from a curve made by noise.curve. hidden: a set
 -- of terms to leave out (they still count in the total), or nil. before: the total curve and
 -- range from before the detector's parts last changed, {total, range, tick}, or nil, drawn
--- dashed beneath the rest for P.BEFORE_TICKS, so that a part's effect can be seen.
-function P.draw(unit, curve, hidden, before)
+-- dashed beneath the rest for P.BEFORE_TICKS, so that a part's effect can be seen. title: the
+-- plot's title, or nil for the live noise budget's. unit is a vertex's unit number, or any
+-- other key of a plot of its own.
+function P.draw(unit, curve, hidden, before, title)
   P.clear(unit)
   local s = surface()
   local o = slot_origin(unit)
@@ -135,7 +197,10 @@ function P.draw(unit, curve, hidden, before)
 
   local ylo, yhi = P.Y_LO, P.Y_HI
 
-  local function px(f) return o.x + W * (log10(f) - LOG_FMIN) / LOG_SPAN end
+  -- The curve's grid runs a little past both ends of the axis: the first point is drawn at the
+  -- edge, and those above the last are left out.
+  local function px(f) return o.x + W * math.max(0, math.min(1, (log10(f) - LOG_FMIN) / LOG_SPAN)) end
+  local last = P.last_point(curve.freqs)
   local function py(v) return o.y + H * (yhi - log10(v)) / DECADES end
 
   add(rendering.draw_rectangle{
@@ -149,7 +214,7 @@ function P.draw(unit, curve, hidden, before)
     add(rendering.draw_line{surface = s, color = grid, width = 1,
       from = {px(tick[1]), o.y}, to = {px(tick[1]), o.y + H}})
   end
-  for _, tick in ipairs({{1, "1"}, {10, "10"}, {100, "100"}, {1000, "1k"}, {1e4, "10k"}}) do
+  for _, tick in ipairs({{1, "1"}, {10, "10"}, {100, "100"}, {1000, "1k"}, {5000, "5k"}}) do
     add(rendering.draw_text{surface = s, color = {0.7, 0.7, 0.7}, scale = 0.8, alignment = "center",
       text = tick[2], target = {px(tick[1]), o.y + H + 0.1}})
   end
@@ -167,7 +232,7 @@ function P.draw(unit, curve, hidden, before)
     left_top = {o.x, o.y}, right_bottom = {o.x + W, o.y + H}})
   local label = {0.85, 0.85, 0.85}
   add(rendering.draw_text{surface = s, color = label, scale = 0.9, alignment = "center",
-    text = "Noise budget", target = {o.x + W / 2, o.y - 0.7}})
+    text = title or {"gw.plot-live"}, target = {o.x + W / 2, o.y - 0.7}})
   add(rendering.draw_text{surface = s, color = label, scale = 0.85, alignment = "center",
     text = "Frequency [Hz]", target = {o.x + W / 2, o.y + H + 0.75}})
   add(rendering.draw_text{surface = s, color = label, scale = 0.85, alignment = "center",
@@ -177,7 +242,7 @@ function P.draw(unit, curve, hidden, before)
   -- One polyline per term, clipped to the plot area. Total last, on top.
   local top, bottom = o.y, o.y + H
   local function polyline(values, color, width)
-    for i = 1, #values - 1 do
+    for i = 1, last - 1 do
       local v1, v2 = values[i] * scale, values[i + 1] * scale
       if v1 > 0 and v2 > 0 then
         local y1, y2 = py(v1), py(v2)
@@ -193,7 +258,7 @@ function P.draw(unit, curve, hidden, before)
   end
   if before and before.total and game.tick - before.tick < P.BEFORE_TICKS then
     local grey = {0.6, 0.6, 0.65}
-    for i = 1, #before.total - 1, 2 do
+    for i = 1, last - 1, 2 do
       local v1, v2 = before.total[i] * scale, before.total[i + 1] * scale
       local y1, y2 = py(v1), py(v2)
       if v1 > 0 and v2 > 0 and not ((y1 < top and y2 < top) or (y1 > bottom and y2 > bottom)) then
@@ -212,7 +277,7 @@ function P.draw(unit, curve, hidden, before)
   -- The standard quantum limit (1.29), dashed: a detector reaches it, and with a filter
   -- cavity (2.27) or a chosen readout angle (2.32) passes below it.
   if curve.sql and not (hidden and hidden.sql) then
-    local n = #curve.sql
+    local n = last
     local v1, v2 = curve.sql[1] * scale, curve.sql[n] * scale
     local y1, y2 = py(v1), py(v2)
     local x1, x2 = px(curve.freqs[1]), px(curve.freqs[n])

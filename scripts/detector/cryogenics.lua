@@ -118,12 +118,16 @@ end
 
 -- Whether a cryogenic station's cryocoolers run: it holds at least one, its plant has the
 -- power for them, and it has their water. The plant draws power only for the coolers inside.
+-- If they do not run, the second result says why: "chamber", "none", "power" or "water".
 local function cooled(station, dt)
   local n = math.min(C.MAX_COOLERS, S.count_item(station, C.CRYOCOOLER))
   local plant = C.plant(station)
   if plant then plant.power_usage = n * C.COOLER_KW * 1000 / 60 end
-  if n == 0 or not plant then return false end
-  return S.power_fraction(plant) > 0.5 and watered(station, dt, n)
+  if not plant then return false, "chamber" end
+  if n == 0 then return false, "none" end
+  if S.power_fraction(plant) <= 0.5 then return false, "power" end
+  if not watered(station, dt, n) then return false, "water" end
+  return true
 end
 
 -- The absorption of a station's cold test mass, as a share of KAGRA's: the best mass it
@@ -153,7 +157,8 @@ end
 Settle the temperature of a detector's test masses, and what follows from it. Runs once the
 detector's configuration is known, before its noise curve. ctx: vertex, arms, config, kagra.
 Sets p.temperature, the sapphire mass cap and, with K.13, the laser power; adds notices and
-problems; and leaves the state in ev.cryo for the status panel.
+problems; and leaves the state in ev.cryo for the status panel, and in ev.lacking the stations
+that a notice about a cryostat or a cryocooler asks to fit one, by unit number.
 ]]
 function C.apply(v, p, ev, ctx, missing)
   local vertex = ctx.vertex
@@ -172,8 +177,8 @@ function C.apply(v, p, ev, ctx, missing)
   if sapphire then p.mass = math.min(p.mass, p.sapphire_mass) end
 
   -- Cryocoolers shake the masses they cool, until K.4.
-  local running = {}
-  for _, st in ipairs(stations) do running[st.unit_number] = cooled(st, S.DT) end
+  local running, stopped = {}, {}
+  for _, st in ipairs(stations) do running[st.unit_number], stopped[st.unit_number] = cooled(st, S.DT) end
   if not p.cooler_damping then
     for _, on in pairs(running) do
       if on then ctx.config.cooler_vibration = 1 break end
@@ -195,11 +200,14 @@ function C.apply(v, p, ev, ctx, missing)
   local o = N.optics(p, ctx.config)
   local cap_factor, report = 1, {stations = {}}
   local plans = {}
+  local lacking, uncooled, unshielded = {cryocooler = {}, cryostat = {}}, {}, {}
+  ev.lacking = lacking
   for i, st in ipairs(stations) do
     local floor = target
     if target < C.CRYOSTAT_BELOW and S.count_item(st, C.CRYOSTAT) == 0 then
       floor = math.max(floor, C.RADIATIVE_FLOOR)
-      report.no_cryostat = true
+      unshielded[#unshielded + 1] = S.chamber_name(vertex, ctx.arms, st)
+      lacking.cryostat[st.unit_number] = true
     end
     -- The vertex holds both input masses.
     local masses = i == 1 and 2 or 1
@@ -212,10 +220,14 @@ function C.apply(v, p, ev, ctx, missing)
       cap_factor = math.min(cap_factor, capacity(p, floor) / absorbed)
     end
     plans[i] = {st = st, floor = floor, absorbed = absorbed, heat_t = heat_t}
-    if not running[st.unit_number] then report.no_cooler = true end
+    if not running[st.unit_number] then
+      local why = stopped[st.unit_number]
+      uncooled[#uncooled + 1] = {"gw.cooler-" .. why, S.chamber_name(vertex, ctx.arms, st)}
+      if why == "none" then lacking.cryocooler[st.unit_number] = true end
+    end
   end
-  if report.no_cryostat then missing("cryostat", C.CRYOSTAT_BELOW, C.RADIATIVE_FLOOR) end
-  if report.no_cooler then missing("cryocooler") end
+  if #unshielded > 0 then missing("cryostat", C.CRYOSTAT_BELOW, C.RADIATIVE_FLOOR, S.name_list(unshielded)) end
+  if #uncooled > 0 then missing("cryocooler", S.name_list(uncooled)) end
   if cap_factor < 1 then
     p.laser_watts = p.laser_watts * cap_factor
     report.capped = cap_factor

@@ -17,6 +17,25 @@ S.DT = S.UPDATE_TICKS / 60
 S.DIRS = {{x = 0, y = -1}, {x = 1, y = 0}, {x = 0, y = 1}, {x = -1, y = 0}}
 S.DIR_NAMES = {"north", "east", "south", "west"}
 
+-- What a detector's problems call one of its chambers: "vertex chamber" or "east end station".
+function S.chamber_name(vertex, arms, chamber)
+  if chamber == vertex then return {"gw.chamber-vertex"} end
+  for _, arm in ipairs(arms) do
+    if arm.end_station == chamber then return {"gw.chamber-end", S.DIR_NAMES[arm.dir]} end
+  end
+  return {"gw.chamber-other"}
+end
+
+-- Several localised names as one list. A detector has three chambers at most.
+function S.name_list(names)
+  local out = {""}
+  for i, name in ipairs(names) do
+    if i > 1 then out[#out + 1] = ", " end
+    out[#out + 1] = name
+  end
+  return out
+end
+
 -- Detector classes. `reach` is from a chamber's centre to the centre of the first tile
 -- outside it: 3 for a 5x5 chamber.
 S.VERTEX_NAMES, S.TUBE_NAMES = {}, {}
@@ -109,6 +128,13 @@ function S.params_for(force, class, kinds)
   local keys = {class.key}
   for _, k in ipairs(kinds or {}) do keys[#keys + 1] = k end
   return T.limit_params(T.detector_params(S.is_researched_by(force), keys), class.limits)
+end
+
+-- A detector has lost lock: keep its noise budget at that moment and why, for the status panel's
+-- "last lock loss" graph. ev: the evaluation to show; reasons: localised strings.
+function S.record_lock_loss(v, ev, reasons)
+  if not (ev and ev.curve) then return end
+  v.loss = {tick = game.tick, curve = ev.curve, hidden = ev.hidden, range = ev.range, reasons = reasons}
 end
 
 -- Map tags for messages.

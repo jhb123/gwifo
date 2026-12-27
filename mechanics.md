@@ -129,7 +129,7 @@ An interferometer measures the phase of light, which tracks a change in arm leng
 A gravitational wave stretches space by the strain `h = Delta L / L`, so for a given `Delta L` a longer arm `L` gives a smaller detectable strain.
 This is why arm length dominates sensitivity, and why each era's detectors are bigger than the last.
 
-The noise curve is the sum of terms from 1 Hz to 10 kHz, each tied to hardware the player can change. The range counts only 5 Hz to 5 kHz, where the game is calibrated.
+The noise curve is the sum of terms from 1 Hz to 10 kHz, of which the plot shows up to 5 kHz, each tied to hardware the player can change. The range counts only 5 Hz to 5 kHz, where the game is calibrated.
 
 | Term | Set by |
 | --- | --- |
@@ -153,7 +153,7 @@ Several technologies add a decision to the curve rather than a better number.
 
 The figure of merit is the binary neutron star (BNS) range, the distance at which the detector hears a merger of two neutron stars, averaged over the sky.
 
-**Status.** `scripts/noise.lua` computes 12 terms, including the factory's own noise, and plots them on the status panel. The script computes the BNS range from the curve, and a 200-tile detector with Advanced LIGO parameters gives 173 Mpc. The quantum terms are physical, as described above. Suspension thermal noise is the structurally damped pendulum of Saulson (Phys. Rev. D 42, 2437, 1990), with a loss angle that each technology's `susp` scales, and it matches the fibre noise of pygwinc's `aLIGO` budget within 4 % from 10 Hz to 100 Hz. The other terms are shapes with fitted constants rather than equations driven by part properties. Third-generation detectors are a work in progress, because their parameters have not been checked against a noise budget, and the game's Cosmic Explorer is 61 times as sensitive as Advanced LIGO where pygwinc gives 23 times. The heterodyne penalty, the signal-recycling dial of the Mizuno limit, the squeezing angle, the readout angle of balanced homodyne readout, and the standard quantum limit on the plot are all in the game, the dials under the status panel.
+**Status.** `scripts/noise.lua` computes 12 terms, including the factory's own noise, and plots them on the status panel. The script computes the BNS range from the curve, and a 200-tile detector with Advanced LIGO parameters gives 173 Mpc. The quantum terms are physical, as described above. Suspension thermal noise is the structurally damped pendulum of Saulson (Phys. Rev. D 42, 2437, 1990), with a loss angle that each technology's `susp` scales, and it matches the fibre noise of pygwinc's `aLIGO` budget within 4 % from 10 Hz to 100 Hz. The other terms are shapes with fitted constants rather than equations driven by part properties. Third-generation detectors are a work in progress, because their parameters have not been checked against a noise budget, and the game's Cosmic Explorer is 61 times as sensitive as Advanced LIGO where pygwinc gives 23 times. The heterodyne penalty, the signal-recycling dial of the Mizuno limit, the squeezing angle, the readout angle of balanced homodyne readout, and the standard quantum limit on the plot are all in the game, the dials in the vertex chamber's configuration pane.
 
 **Open questions.**
 - Should the player just be given a sensibly made interferometer rather than the ability to
@@ -244,7 +244,7 @@ Each detector has its own metrics.
 - **BNS range.** The most important number in the field, with an explainer on why. A neutron star's equation of state joins nuclear physics, quantum physics, electrodynamics, thermodynamics, astrophysics, and cosmology, and binary mergers are the only laboratory that reaches it.
 - **Network.** The multi-detector bonus and how it is computed.
 
-**Status.** The status panel shows the noise curve, the range, and the network bonus with each partner's part in it. The network window (`scripts/gui/network_panel.lua`, ALT+N) lists every detector with its state, range, and bonus, and maps the partnerships between them. A player can rename a detector there or at the top of its status panel.
+**Status.** The vertex chamber's window (`scripts/gui/facility.lua`) has a configuration pane, with a slot for each part laid out as the real optics are, and a status pane, with the lock, the noise curve now or when lock was last lost, what each kind of machine in the factory costs in range (`scripts/detector/breakdown.lua`), the range, and the network bonus with each partner's part in it. An end chamber and a laser have only the configuration. The network window (`scripts/gui/network_panel.lua`, ALT+N) lists every detector with its state, range, and bonus, maps the partnerships between them, and has the observatory's statistics on a second tab. A player can rename a detector there or in its vertex chamber.
 
 **Open questions.**
 - Whether the metrics page belongs to each detector or to the network.

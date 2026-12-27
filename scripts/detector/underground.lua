@@ -91,6 +91,7 @@ The detector's site. Returns
   pumps, need   powered drainage pumps on its tunnel, and how many it needs
   kagra         whether it is KAGRA-type
   towers_hurt   a station of a KAGRA-type detector that holds a damaged Type-A tower
+  hurt_names    what every such station is called
 ]]
 function U.survey(vertex, class, arms)
   local site = {tiles = 0, stations = true, all = true, pumps = 0, need = 0, kagra = false}
@@ -135,7 +136,11 @@ function U.survey(vertex, class, arms)
         site.kagra = false
         break
       end
-      if S.count_item(st, U.DAMAGED_TOWER) > 0 then site.towers_hurt = st end
+      if S.count_item(st, U.DAMAGED_TOWER) > 0 then
+        site.towers_hurt = st
+        site.hurt_names = site.hurt_names or {}
+        table.insert(site.hurt_names, S.chamber_name(vertex, arms, st))
+      end
     end
   end
   return site
@@ -162,7 +167,8 @@ function U.apply(p, ev, site, ctx)
   end
   if site.kagra then
     if not researched(force, U.IKAGRA_TECH) then table.insert(problems, {"gw.problem-ikagra"}) end
-    if site.towers_hurt then table.insert(problems, {"gw.problem-tower-damaged", S.gps(site.towers_hurt)}) end
+    if site.towers_hurt then table.insert(problems, {"gw.problem-tower-damaged", S.gps(site.towers_hurt),
+      S.name_list(site.hurt_names)}) end
   end
 end
 
@@ -209,6 +215,7 @@ function U.earthquake(force)
   local list = kagra_by_force()[force.index] or {}
   local recovery = researched(force, U.EARTHQUAKE_TECH)
   for _, v in ipairs(list) do
+    if v.locked then S.record_lock_loss(v, v.last, {{"gw.earthquake", S.gps(v.entity)}}) end
     v.locked = false
     v.relock_until = game.tick + math.floor(U.EARTHQUAKE_RELOCK_S * (recovery and 0.5 or 1) * 60)
     local stations = {v.entity}

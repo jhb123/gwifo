@@ -14,7 +14,7 @@ interferometer after Weiss (1972), Fig. 1:
                           each technology's hooks (tech/)
   scripts/parts_runtime.lua the parts that technologies unlock (parts/)
   scripts/weber_bars.lua  the Weber bars of the prologue: noise, partners and the trickle
-  scripts/gui/            the status panel and the vacuum panel
+  scripts/gui/            the windows: chambers, vacuum, and the detector network
   scripts/sequence.lua    /gw-next: every event of the mod in order
   scripts/commands.lua    console commands
   scripts/remote.lua      the remote interface the tests use
@@ -27,7 +27,6 @@ biter nests shake the ground under the test masses (scripts/environment.lua).
 local Env = require("scripts.environment")
 local Factory = require("scripts.demo_factory")
 local Vac = require("scripts.vacuum")
-local Gallery = require("scripts.gallery")
 local S = require("scripts.detector.state")
 local update = require("scripts.detector.update")
 local TechRuntime = require("scripts.tech_runtime")
@@ -37,8 +36,8 @@ local Cryo = require("scripts.detector.cryogenics")
 local Tuning = require("scripts.gui.tuning")
 local TubeRules = require("scripts.tube_rules")
 local StatusPanel = require("scripts.gui.status_panel")
+local FacilityWindow = require("scripts.gui.facility")
 local VacuumPanel = require("scripts.gui.vacuum_panel")
-local Observatory = require("scripts.gui.observatory")
 local NetworkPanel = require("scripts.gui.network_panel")
 local LaserBay = require("scripts.detector.laser_bay")
 local TunnelTubes = require("scripts.detector.tunnel_tubes")
@@ -196,6 +195,14 @@ end)
 
 script.on_configuration_changed(function()
   S.init_storage()
+  -- Windows left open in the save may be laid out as an older version laid them out.
+  for _, player in pairs(game.players) do
+    FacilityWindow.close(player)
+    NetworkPanel.close(player)
+    for _, old in ipairs({player.gui.relative.gw_status_panel or false, player.gui.screen.gw_observatory or false}) do
+      if old then old.destroy() end
+    end
+  end
   TechRuntime.sync_all_reveals()
   -- Vertices saved by 0.1.0 before the noise curve lack these fields.
   for id, v in pairs(storage.vertices) do
@@ -231,12 +238,10 @@ end)
 
 script.on_event(defines.events.on_gui_opened, function(event)
   local e = event.entity
-  Cryo.on_gui_opened(event)
-  if S.is_vertex(e) then
-    -- A /gw-gallery chamber is no detector, so it gets no status panel.
-    if Gallery.is_gallery(e) then return end
-    S.register_vertex(e)
-    StatusPanel.open(game.get_player(event.player_index), e)
+  -- A chamber's own window takes the place of the container's. A /gw-gallery chamber is no
+  -- detector, and keeps the container's.
+  if FacilityWindow.is_target(e) then
+    FacilityWindow.open(game.get_player(event.player_index), e)
   elseif VacuumPanel.is_target(e) then
     -- A beam tube is a pipe, whose own GUI shows nothing useful: show the vacuum instead.
     VacuumPanel.open(game.get_player(event.player_index), e)
@@ -250,8 +255,8 @@ script.on_event("gw-open-vacuum-panel", function(event)
   if not player or player.cursor_stack and player.cursor_stack.valid_for_read or player.cursor_ghost then return end
   local e = player.selected
   if VacuumPanel.is_target(e) and player.can_reach_entity(e) then VacuumPanel.open(player, e) end
-  -- A laser opens its bay, which holds the squeezer (scripts/detector/laser_bay.lua).
-  if LaserBay.is_laser(e) and player.can_reach_entity(e) then LaserBay.open(player, e) end
+  -- A laser opens the window with its parts (scripts/detector/laser_bay.lua).
+  if LaserBay.is_laser(e) and player.can_reach_entity(e) then FacilityWindow.open(player, e) end
 end)
 
 script.on_event(defines.events.on_gui_click, function(event)
@@ -259,28 +264,30 @@ script.on_event(defines.events.on_gui_click, function(event)
     VacuumPanel.close(game.get_player(event.player_index))
     return
   end
-  if NetworkPanel.on_click(event) then return end
-  Observatory.on_click(event)
+  if FacilityWindow.on_click(event) then return end
+  NetworkPanel.on_click(event)
 end)
+
+-- SHIFT and CTRL clicks in the inventory pane of a chamber's window.
+script.on_event(defines.events.on_gui_inventory_action, FacilityWindow.on_inventory_action)
 
 script.on_event(defines.events.on_gui_checked_state_changed, function(event)
-  Observatory.on_checked(event)
+  NetworkPanel.on_checked(event)
 end)
+script.on_event(defines.events.on_gui_selected_tab_changed, NetworkPanel.on_tab_changed)
 
--- The observatory's statistics window, from the shortcut bar or its key (prototypes/inputs.lua).
+-- The detector network window, from the shortcut bar or its keys (prototypes/inputs.lua).
 script.on_event(defines.events.on_lua_shortcut, function(event)
-  if event.prototype_name == Observatory.SHORTCUT then Observatory.toggle(game.get_player(event.player_index)) end
   if event.prototype_name == NetworkPanel.SHORTCUT then NetworkPanel.toggle(game.get_player(event.player_index)) end
 end)
--- The detector network window (scripts/gui/network_panel.lua), from the shortcut bar or its key.
 script.on_event("gw-toggle-network", function(event)
   NetworkPanel.toggle(game.get_player(event.player_index))
 end)
 script.on_event("gw-toggle-observatory", function(event)
-  Observatory.toggle(game.get_player(event.player_index))
+  NetworkPanel.toggle(game.get_player(event.player_index), "statistics")
 end)
 
--- The detector's name, in its status panel (scripts/gui/status_panel.lua).
+-- The detector's name, in its window or in the network window.
 script.on_event(defines.events.on_gui_text_changed, function(event)
   StatusPanel.on_text_changed(event)
 end)
@@ -293,18 +300,13 @@ script.on_event(defines.events.on_gui_value_changed, function(event)
 end)
 
 script.on_event(defines.events.on_gui_closed, function(event)
-  if event.element and event.element.valid and event.element.name == VacuumPanel.PANEL then
-    VacuumPanel.close(game.get_player(event.player_index))
-    return
+  local e, player = event.element, game.get_player(event.player_index)
+  if not (e and e.valid) then return end
+  if e.name == VacuumPanel.PANEL then
+    VacuumPanel.close(player)
+  elseif e.name == FacilityWindow.WINDOW then
+    FacilityWindow.close(player)
+  elseif e.name == NetworkPanel.WINDOW then
+    NetworkPanel.close(player)
   end
-  if event.element and event.element.valid and event.element.name == Observatory.WINDOW then
-    Observatory.close(game.get_player(event.player_index))
-    return
-  end
-  if event.element and event.element.valid and event.element.name == NetworkPanel.WINDOW then
-    NetworkPanel.close(game.get_player(event.player_index))
-    return
-  end
-  Cryo.on_gui_closed(event)
-  if S.is_vertex(event.entity) then StatusPanel.close(game.get_player(event.player_index)) end
 end)

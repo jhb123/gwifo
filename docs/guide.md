@@ -14,7 +14,7 @@ On macOS that folder is `~/Library/Application Support/factorio/mods`.
 3. Type `/gw-demo` in the console.
    It builds a complete, powered interferometer beside you on open ground.
 4. Open the vertex chamber, the large chamber on a hazard-striped deck at the corner of the L shape.
-   The panel beside its inventory shows the noise curve, the vacuum along both arms, and the lock, and then detections start. The demo is built with its vacuum established, as if its arms had been pumped down and conditioned for a year, so it locks at once.
+   Its window shows the parts inside, whether the detector holds lock, and its noise budget, and then detections start. The demo is built with its vacuum established, as if its arms had been pumped down and conditioned for a year, so it locks at once.
 
 ### The prologue scenario
 
@@ -139,7 +139,7 @@ The network size is 1 plus the credit of the nine best partners, and each doubli
 | 5 | 50% | 110% | 116% |
 | 10 or more | 85% | 163% | 166% |
 
-The status panel shows the detector's network bonus.
+The vertex chamber's status shows the detector's network bonus.
 A detector that loses lock stops counting at once.
 The bonus does not apply to the one-off data from the Crab pulsar.
 These numbers are game choices.
@@ -151,43 +151,64 @@ These numbers are game choices.
 The interferometer is a Michelson interferometer in vacuum, with its mirrors on seismic suspensions, as in Fig. 1 of Weiss's paper.
 The script checks the layout once a second.
 
-- **Vertex chamber.** Holds the beam splitter. Put a beam splitter, a photodetector, and up to 4 seismic isolation stacks inside. Later upgrades go in here too: the input and output mode cleaners, the high quantum efficiency InGaAs photodetector, and the filter cavities. The status panel names any that research has made useful and the chamber lacks.
+- **Vertex chamber.** Holds the beam splitter. Put a beam splitter, a photodetector, and up to 4 seismic isolation stacks inside. Later upgrades go in here too: the input and output mode cleaners, the high quantum efficiency InGaAs photodetector, and the filter cavities. The chamber's window turns a slot yellow when research has made a part useful there.
 - **Arms.** Two straight lines of at least 8 beam tubes. Each line starts at the middle of one side of the vertex chamber, and the two arms must be perpendicular. Beam tubes cannot be built into corners or T-junctions. They run about 3 m up on supports, so you can walk under them, but not drive under them or through a pump chamber. Each tile stands for 20 m of arm.
 - **End stations.** One at the far end of each arm, centred on the tube. Put a test mass and seismic isolation stacks inside.
 
   ![The end station at the far end of the east arm, with the beam reaching it](images/end-station.jpg)
 
 - **Pump chambers.** Build them into the arm, in line with the tubes: each is 2 tiles along the beam and 3 across, and must be turned so the tube runs through its middle. Each pumps the tube on both sides, and the pressure rises with distance from it. Start with turbo pumping stations, the only pump that starts from air, then research ion pumps, cryopumps, titanium sublimation pumps and getter pumps, and upgrade the chambers in place. Click a pump chamber or a beam tube to see the vacuum there: the pressure of each gas against the arm's mean, the pump's speed, saturation and power, the nearest pumps either side, and where it sits on the pressure profile. See [docs/vacuum.md](vacuum.md).
-- **Laser.** Touching the vertex chamber in the middle of the side opposite an arm, powered, so that it shines through the beam splitter and straight down that arm. Click it to open its bay, which holds the Pockels cell, the frequency reference cavity and the laser servo that frequency stabilisation needs, and the squeezed-light source once you research squeezed-light injection.
+- **Laser.** Touching the vertex chamber in the middle of the side opposite an arm, powered, so that it shines through the beam splitter and straight down that arm. Click it for its window, which has a slot each for the Pockels cell, the frequency reference cavity and the laser servo that frequency stabilisation needs, and the squeezed-light source once you research squeezed-light injection.
 - **Data recorder.** Within 3 tiles of the vertex chamber. Strain data arrives here.
 
 The interferometer locks when every part is present, each arm's mean pressure along its tube is below 1e-6 Torr, and so is each test-mass chamber's.
 Lamps on top of the beam tubes, one every 10 tubes and one at each end, show the state: steady green while the detector is locked, and flashing red while it is not.
 If you break a tube, that arm vents to atmosphere and has to pump down again. Swapping one pump chamber for another does not vent it.
 
+## The chamber windows
+
+A vertex chamber opens a window with your inventory, a configuration pane and a status pane.
+The windows of an end chamber and a laser have only the inventory and the configuration.
+
+The configuration pane has a slot for each part the building takes, laid out as the real ones stand along the beam: the laser and the recycling mirror before the beam splitter, an input test mass towards each arm, and the photodetector at the dark port.
+Hover on a slot to see what goes in it, and why.
+A slot's colour says how much it matters:
+
+- Red is empty, and the detector cannot lock without it.
+- Green is required, and filled.
+- Yellow would help, given your research.
+- Grey is optional.
+
+Click a slot to take its part out, or to fit the one in your hand or your inventory. SHIFT and a click moves a part straight between the chamber and your inventory.
+The name at the top of the pane, and the tuning dials under it, can be changed there too.
+
+The status pane shows the lock and when it was last lost, the noise budget and the figures that sum the detector up. Hover on a figure, or on a problem, for the whole explanation.
+
 ## The noise curve
 
-The status panel plots strain noise against frequency from 1 Hz to 10 kHz, with one line for each noise source and a white line for the total.
+The status pane plots strain noise against frequency from 1 Hz to 5 kHz, with one line for each noise source and a white line for the total.
+Hover on a line to see its name, or press "Legend" for a box beside the window that lists them all, which you can move.
+The button beside it changes the plot between the noise now and the noise when the detector last lost lock, and names the one it changes to.
 Its axes are the same for every detector, from 1e-26 to 1e-14 per root hertz, so a prototype's curve and a third-generation detector's can be compared at a glance.
-When a part goes into the detector or comes out, the old total stays on the plot for ten minutes as a dashed grey line, with its range, so that what the part did can be seen. The panel beside it gives the light on the beam splitter, and how much power recycling multiplies the laser's power.
+When a part goes into the detector or comes out, the old total stays on the plot for ten minutes as a dashed grey line, with its range, so that what the part did can be seen.
 The thermal and radiation-pressure lines appear once you research "Thermal noise theory" and "Quantum noise of an interferometer"; until then they count only in the total.
-The game draws the plot with its rendering API on a hidden surface and shows it in the panel through a camera element, because Factorio's GUI has no chart widget.
-The detector's problems, notices, and tuning dials sit in a column beside the plot.
+The game draws the plot with its rendering API on a hidden surface and shows it in the window through a camera element, because Factorio's GUI has no chart widget.
 
 ## Observatory statistics
 
-The observatory window, which the chirp button on the shortcut bar and ALT+G open, graphs your observatory over time, as the production statistics do for items.
-Its tabs show the strain data written, the detections made by each source, and each detector's range.
+The statistics tab of the network window, which ALT+G opens, graphs your observatory over time, as the production statistics do for items.
+It shows the strain data written, the detections made by each source, and each detector's range.
 Its buttons pick a span from 1 minute to 250 hours.
 Clear the tick beside a line in the list to hide it.
 
 ## Detector network
 
-The network window, which the network button on the shortcut bar and ALT+N open, lists every detector you have built, with whether it holds lock, its range, its network bonus, and how many partners it has.
+The network window, which the network button on the shortcut bar and ALT+N open, has a tab for the detectors and one for the statistics.
+The first lists every detector you have built, with whether it holds lock, its range, its network bonus, and how many partners it has.
 A map beside the list shows your detectors on the current surface, with a line between each pair of partners that is thicker for a larger credit.
 
 Each detector takes the name of a real facility when it is built.
-To rename it, type a new name in the network window or at the top of its status panel, and clear the name to go back to the one it was given.
+To rename it, type a new name in the network window or at the top of its vertex chamber's configuration, and clear the name to go back to the one it was given.
 
 ![Noise curve of a 4.4 km detector with every technology researched](images/noise-plot.png)
 
@@ -285,7 +306,8 @@ The noise reaches the strain through the isolation stack, through gravity, and t
 Blasts and launches near a test mass break lock, as earthquakes do at LIGO, and biter nests, which are louder in a polluted, crowded chorus, are a reason to clear the area round a detector.
 
 Environment uses Factorio's own scale of 1 tile = 1 m; only the strain uses 20 m a tile.
-The status panel lists the five loudest contributors with their share of the noise and a map tag, and `/gw-env` shows how many sources the detectors are tracking.
+"Environment" above the noise curve lists what shakes the detector: each kind of machine, train or blast, its share of the ground noise, where the loudest one stands, and the range you would gain if that kind fell silent. The costliest comes first, and "Map" shows you the loudest one.
+Hover on the ground motion for a summary, and `/gw-env` shows how many sources the detectors are tracking.
 `just calibrate-env` prints how far each source must be from an end station to cost under 1% or 10% of the range: for Advanced LIGO, about 90 tiles for one assembling machine, 290 for a steam turbine, and 900 for a fast train.
 [docs/environment.md](environment.md) sets out the physics, its sources, and which numbers are game choices.
 
@@ -312,7 +334,6 @@ Biter nests near the detector add noise of their own, so the demo's range depend
 
 ## Known limitations
 
-- No one has opened the status panel in the game yet. The screenshots show that the plot surface renders, but not the panel's camera element.
 - The kilometre detector's laser and data recorder still use placeholder art.
 - The sprites use the base game's projection, an orthographic camera 45 degrees down, matched by eye to the storage tank and pipe sprites rather than to a published camera setup. A north-south tube tile is therefore modelled sqrt(2) times as long as an east-west one.
 - The factory-noise amplitudes are anchored to vibration standards, but the machine-to-ground coupling, the nests, and the lock-loss threshold are game choices that need playtesting.

@@ -7,7 +7,7 @@
 --   strain data a technology never costs a tier of strain data that the technologies
 --               cheaper than it cannot reach; a first prototype needs only what Weber bars
 --               make; everything that costs basic data comes without a detection
---   locale      every technology, part and trigger has its text
+--   locale      every technology, part, trigger, problem and notice has its text
 --   pacing      one prototype pays for era 1 in mechanics.md's time
 --
 -- Prints what each era costs. Run with `just check-tree`.
@@ -296,8 +296,14 @@ do
     need("item-description." .. part.name)
     if Parts.is_placed(part) then need("entity-name." .. part.name) end
   end
+  -- Each problem and notice shows in the status pane by a short form, with the whole on hover
+  -- (scripts/gui/status_panel.lua).
+  for key in pairs(text) do
+    local name = key:match("^gw%.(problem%-.+)$") or key:match("^gw%.(notice%-.+)$")
+    if name then need("gw.short-" .. name) end
+  end
   table.sort(problems)
-  check(#problems == 0, "every technology, part and trigger has its text", problems)
+  check(#problems == 0, "every technology, part, trigger, problem and notice has its text", problems)
 end
 
 ------------------------------------------------------------------------------

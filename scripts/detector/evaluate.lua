@@ -119,7 +119,7 @@ local function evaluate(v)
       if arm.end_station.unit_number == where then station = arm.end_station end
     end
     table.insert(ev.problems, {"gw.problem-chamber-vacuum" .. class.text, string.format("%.1e", ev.vacuum.chamber_worst),
-      station and gps_of(station) or ""})
+      station and gps_of(station) or "", S.chamber_name(vertex, arms, station)})
   end
 
   -- Laser: it must touch the chamber opposite an arm, because it shines through the beam
@@ -149,7 +149,13 @@ local function evaluate(v)
   end
 
   -- Chamber contents. Effective isolation is set by the worst-isolated chamber.
-  local stages = math.min(class.free_stages + count_item(vertex, "gw-seismic-isolation-stack"), p.max_stages)
+  local stages, bare = p.max_stages, {}
+  local function isolate(chamber)
+    local n = class.free_stages + count_item(chamber, "gw-seismic-isolation-stack")
+    if n < 1 then bare[#bare + 1] = S.chamber_name(vertex, arms, chamber) end
+    stages = math.min(stages, n)
+  end
+  isolate(vertex)
   if count_item(vertex, "gw-beam-splitter") < 1 then
     table.insert(ev.problems, {"gw.problem-beam-splitter"})
   end
@@ -166,14 +172,14 @@ local function evaluate(v)
   end
   for _, arm in pairs(arms) do
     local es = arm.end_station
-    stages = math.min(stages, class.free_stages + count_item(es, "gw-seismic-isolation-stack"))
+    isolate(es)
     if Fittings.count_any(es, Fittings.TEST_MASSES) < 1 then
       table.insert(ev.problems, {"gw.problem-test-mass", DIR_NAMES[arm.dir]})
     end
   end
   ev.stages = stages
-  if stages < 1 then
-    table.insert(ev.problems, {"gw.problem-isolation"})
+  if #bare > 0 then
+    table.insert(ev.problems, {"gw.problem-isolation", S.name_list(bare)})
   end
 
   -- The parts that let the detector use its force's research.

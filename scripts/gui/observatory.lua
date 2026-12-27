@@ -1,33 +1,30 @@
 --[[
-The observatory's statistics window, laid out like the game's production statistics: a
-graph over time of the strain data written, the detections by source, or each detector's
-range, with buttons for the time scale and a list of the series beside it, each with a
-checkbox to show or hide it. The shortcut bar's button and ALT + G open it
-(prototypes/inputs.lua). The data is in scripts/stats.lua.
+The statistics tab of the detector network window (scripts/gui/network_panel.lua), laid out like
+the game's production statistics: a graph over time of the strain data written, the detections by
+source, or each detector's range, with buttons for the time scale and a list of the series beside
+it, each with a checkbox to show or hide it. The data is in scripts/stats.lua.
 
 The game's GUI has no chart widget, so the graph is drawn with the rendering API on the
 plots' hidden surface (scripts/plot.lua), in a region of its own for each player, and shown
-through a camera element. It is redrawn every second while the window is open.
+through a camera element. It is redrawn every second while the tab is open.
 ]]
 
 local Stats = require("scripts.stats")
 local Plot = require("scripts.plot")
 local Strain = require("shared.strain_data")
+local W = require("scripts.gui.widgets")
 
 local M = {}
 
-local WINDOW = "gw_observatory"
-M.WINDOW = WINDOW
-M.SHORTCUT = "gw-observatory"
 local PREFIX = "gw_obs_"
 
 -- The graph's area and margins, in tiles on the hidden surface.
 local GW, GH = 12, 6
-local LEFT, RIGHT, TOP, BOTTOM = 1.9, 0.6, 0.5, 1.2
-local CAMERA_WIDTH, CAMERA_HEIGHT = 640, 360
+local LEFT, RIGHT, TOP, BOTTOM = 1.9, 0.6, 0.9, 1.2
+local CAMERA_WIDTH, CAMERA_HEIGHT = 640, 357   -- the shape of the area with its margins
 local ZOOM = math.min(CAMERA_WIDTH / ((LEFT + GW + RIGHT) * 32), CAMERA_HEIGHT / ((TOP + GH + BOTTOM) * 32))
 local LIST_WIDTH = 300
-local CHROME = 170   -- the title bar, the buttons and the padding, in GUI pixels
+local CHROME = 230   -- the title bar, the tabs, the buttons and the padding, in GUI pixels
 
 M.TABS = {"strain", "detections", "range"}
 
@@ -201,131 +198,101 @@ local function camera_target(player)
   return {x = o.x + (GW + RIGHT - LEFT) / 2, y = o.y + (GH + BOTTOM - TOP) / 2}
 end
 
--- Rebuild the window's body: the buttons, the graph and the list.
-local function build_body(player, frame)
+-- Build the tab into `parent`. refresh fills it in.
+function M.build(player, parent)
   local u = ui(player)
-  local body = frame[PREFIX .. "body"]
-  body.clear()
-
-  local tabs = body.add{type = "flow", direction = "horizontal"}
+  local kinds = parent.add{type = "flow", name = PREFIX .. "kinds", direction = "horizontal"}
   for _, kind in ipairs(M.TABS) do
-    local b = tabs.add{type = "button", name = PREFIX .. "tab_" .. kind, caption = {"gw.obs-tab-" .. kind}}
-    b.toggled = u.tab == kind
+    kinds.add{type = "button", name = PREFIX .. "tab_" .. kind, caption = {"gw.obs-tab-" .. kind}}
   end
-  local scales = body.add{type = "flow", direction = "horizontal"}
+  local scales = parent.add{type = "flow", name = PREFIX .. "scales", direction = "horizontal"}
   for i, sc in ipairs(Stats.SCALES) do
-    local b = scales.add{type = "button", name = PREFIX .. "scale_" .. i, caption = sc.name,
-                         style = "mini_button"}
-    b.style.width = 48
-    b.toggled = u.scale == i
+    W.small_button(scales.add{type = "button", name = PREFIX .. "scale_" .. i, caption = sc.name}, 48)
   end
-
-  local rows = draw_graph(player.index, player.force.index, u)
-  local row = body.add{type = "flow", direction = "horizontal"}
+  local row = parent.add{type = "flow", name = PREFIX .. "row", direction = "horizontal"}
   row.style.horizontal_spacing = 12
-  local height = Plot.screen(player)[2] - CHROME
-  local k = Plot.fit(CAMERA_WIDTH, CAMERA_HEIGHT, height, Plot.screen(player)[1] - LIST_WIDTH - 12 - 60)
-  local s = Plot.surface()
-  local cam = row.add{type = "camera", surface_index = s.index, position = camera_target(player), zoom = ZOOM * k}
+  local screen = Plot.screen(player)
+  local k = Plot.fit(CAMERA_WIDTH, CAMERA_HEIGHT, screen[2] - CHROME, screen[1] - LIST_WIDTH - 12 - 100)
+  local cam = row.add{type = "camera", surface_index = Plot.surface().index, position = camera_target(player), zoom = ZOOM * k}
   cam.style.width = math.floor(CAMERA_WIDTH * k)
   cam.style.height = math.floor(CAMERA_HEIGHT * k)
-
-  local list = row.add{type = "scroll-pane", direction = "vertical", horizontal_scroll_policy = "never"}
+  local list = row.add{type = "scroll-pane", name = PREFIX .. "list", direction = "vertical", horizontal_scroll_policy = "never"}
   list.style.width = LIST_WIDTH
   list.style.maximal_height = math.floor(CAMERA_HEIGHT * k)
-  if #rows == 0 then
-    local l = list.add{type = "label", caption = {"gw.obs-empty-" .. u.tab}}
-    l.style.single_line = false
-    l.style.maximal_width = LIST_WIDTH - 20
-    return
+  u.signature = nil
+end
+
+-- Redraw the graph, and bring the buttons and the list up to date in place. The list is built
+-- again only when its series change, so that a checkbox is not replaced under the mouse.
+function M.refresh(player, parent)
+  local u = ui(player)
+  for _, kind in ipairs(M.TABS) do parent[PREFIX .. "kinds"][PREFIX .. "tab_" .. kind].toggled = u.tab == kind end
+  for i in ipairs(Stats.SCALES) do parent[PREFIX .. "scales"][PREFIX .. "scale_" .. i].toggled = u.scale == i end
+  local rows = draw_graph(player.index, player.force.index, u)
+  local list = parent[PREFIX .. "row"][PREFIX .. "list"]
+  local flow, hidden = Stats.KINDS[u.tab] == "flow", u.hidden[u.tab] or {}
+  local names = {u.tab, u.scale}
+  for _, r in ipairs(rows) do names[#names + 1] = tostring(r.name) end
+  local signature = table.concat(names, ",")
+  if u.signature ~= signature then
+    u.signature = signature
+    list.clear()
+    if #rows == 0 then
+      local l = list.add{type = "label", caption = {"gw.obs-empty-" .. u.tab}}
+      l.style.single_line = false
+      l.style.maximal_width = LIST_WIDTH - 20
+      return
+    end
+    local head = list.add{type = "label", caption = {flow and "gw.obs-head-flow" or "gw.obs-head-gauge",
+                                                     Stats.SCALES[u.scale].name}}
+    head.style.font = "default-bold"
+    local t = list.add{type = "table", name = PREFIX .. "table", column_count = 3}
+    for _, r in ipairs(rows) do
+      t.add{type = "checkbox", name = PREFIX .. "series_" .. tostring(r.name), state = not hidden[r.name],
+            tags = {kind = u.tab, series = r.name}}
+      local l = t.add{type = "label", name = PREFIX .. "label_" .. tostring(r.name)}
+      l.style.font_color = r.colour
+      l.style.width = LIST_WIDTH - 110
+      local v = t.add{type = "label", name = PREFIX .. "value_" .. tostring(r.name)}
+      v.style.width = 60
+      v.style.horizontal_align = "right"
+    end
   end
-  local flow = Stats.KINDS[u.tab] == "flow"
-  local head = list.add{type = "label", caption = {flow and "gw.obs-head-flow" or "gw.obs-head-gauge",
-                                                   Stats.SCALES[u.scale].name}}
-  head.style.font = "default-bold"
-  local t = list.add{type = "table", column_count = 3}
-  local hidden = u.hidden[u.tab] or {}
+  local t = list[PREFIX .. "table"]
   for _, r in ipairs(rows) do
-    t.add{type = "checkbox", name = PREFIX .. "series_" .. tostring(r.name), state = not hidden[r.name],
-          tags = {kind = u.tab, series = r.name}}
-    local l = t.add{type = "label", caption = r.label}
-    l.style.font_color = r.colour
-    l.style.width = LIST_WIDTH - 110
-    local v = t.add{type = "label", caption = flow and string.format("%d", r.value) or string.format("%.3g", r.value)}
-    v.style.width = 60
-    v.style.horizontal_align = "right"
+    t[PREFIX .. "label_" .. tostring(r.name)].caption = r.label
+    t[PREFIX .. "value_" .. tostring(r.name)].caption = string.format(flow and "%d" or "%.3g", r.value)
   end
 end
 
-function M.open(player)
-  local screen = player.gui.screen
-  if screen[WINDOW] then screen[WINDOW].destroy() end
-  local frame = screen.add{type = "frame", name = WINDOW, direction = "vertical"}
-  local bar = frame.add{type = "flow", direction = "horizontal"}
-  bar.drag_target = frame
-  bar.add{type = "label", caption = {"gw.obs-title"}, style = "frame_title", ignored_by_interaction = true}
-  local drag = bar.add{type = "empty-widget", style = "draggable_space_header", ignored_by_interaction = true}
-  drag.style.horizontally_stretchable = true
-  drag.style.height = 24
-  bar.add{type = "sprite-button", name = PREFIX .. "close", style = "frame_action_button", sprite = "utility/close"}
-  local inner = frame.add{type = "frame", name = PREFIX .. "body", direction = "vertical",
-                          style = "inside_shallow_frame_with_padding"}
-  inner.style.vertical_spacing = 8
-  build_body(player, frame)
-  frame.force_auto_center()
-  player.opened = frame
-  player.set_shortcut_toggled(M.SHORTCUT, true)
+-- The window has closed.
+function M.close(player) clear_graph(player.index) end
+
+-- Show a kind of series ("strain", "detections" or "range"), or a time scale by its number.
+function M.show(player, kind, scale)
+  local u = ui(player)
+  u.tab, u.scale = kind or u.tab, scale or u.scale
 end
 
-function M.close(player)
-  local frame = player.gui.screen[WINDOW]
-  if frame then frame.destroy() end
-  clear_graph(player.index)
-  player.set_shortcut_toggled(M.SHORTCUT, false)
-end
-
-function M.toggle(player)
-  if player.gui.screen[WINDOW] then M.close(player) else M.open(player) end
-end
-
--- Redraw the window of every player who has it open.
-function M.refresh()
-  for _, player in pairs(game.connected_players) do
-    local frame = player.gui.screen[WINDOW]
-    if frame then build_body(player, frame) end
-  end
-end
-
--- A click in the window: the close button, a tab, or a time scale. Returns true if it was one.
+-- A click on one of the tab's buttons. Returns true if it was one.
 function M.on_click(event)
   local e = event.element
   if not (e and e.valid and e.name:sub(1, #PREFIX) == PREFIX) then return false end
-  local player = game.get_player(event.player_index)
   local name = e.name:sub(#PREFIX + 1)
-  if name == "close" then
-    M.close(player)
-    return true
-  end
-  local u = ui(player)
-  local tab = name:match("^tab_(.+)$")
-  local scale = tonumber(name:match("^scale_(%d+)$"))
-  if tab then u.tab = tab elseif scale then u.scale = scale else return false end
-  local frame = player.gui.screen[WINDOW]
-  if frame then build_body(player, frame) end
+  local kind, scale = name:match("^tab_(.+)$"), tonumber(name:match("^scale_(%d+)$"))
+  if not (kind or scale) then return false end
+  M.show(game.get_player(event.player_index), kind, scale)
   return true
 end
 
--- A series' checkbox: show or hide it.
+-- A series' checkbox: show or hide it. Returns true if it was one.
 function M.on_checked(event)
   local e = event.element
   if not (e and e.valid and e.name:sub(1, #PREFIX + 7) == PREFIX .. "series_") then return false end
-  local player = game.get_player(event.player_index)
-  local u = ui(player)
+  local u = ui(game.get_player(event.player_index))
   local kind, series = e.tags.kind, e.tags.series
   u.hidden[kind] = u.hidden[kind] or {}
   u.hidden[kind][series] = not e.state or nil
-  local frame = player.gui.screen[WINDOW]
-  if frame then build_body(player, frame) end
   return true
 end
 

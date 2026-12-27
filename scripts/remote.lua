@@ -21,6 +21,8 @@ local Observatory = require("scripts.gui.observatory")
 local NetworkPanel = require("scripts.gui.network_panel")
 local Fittings = require("scripts.detector.fittings")
 local LaserBay = require("scripts.detector.laser_bay")
+local Breakdown = require("scripts.detector.breakdown")
+local FacilityWindow = require("scripts.gui.facility")
 local TechRuntime = require("scripts.tech_runtime")
 local Sequence = require("scripts.sequence")
 local PartsRuntime = require("scripts.parts_runtime")
@@ -100,6 +102,7 @@ remote.add_interface("gwifo", {
         problems = #ev.problems,
         hidden = ev.hidden,
         -- The keys of the parts it is missing (scripts/detector/fittings.lua).
+        problems_full = ev.problems, notices_full = ev.notices,
         notices = (function()
           local keys = {}
           for _, n in ipairs(ev.notices or {}) do keys[#keys + 1] = n[1] end
@@ -173,6 +176,18 @@ remote.add_interface("gwifo", {
     StatusPanel.rename(v, text)
     return v.name
   end,
+  -- Handle a GUI event as the game would send it, for tests, which cannot raise one: event holds
+  -- the element, the player's index, and what else its kind has.
+  gui_event = function(kind, event)
+    if kind == "click" then return FacilityWindow.on_click(event) or NetworkPanel.on_click(event)
+    elseif kind == "inventory" then return FacilityWindow.on_inventory_action(event)
+    elseif kind == "checked" then return NetworkPanel.on_checked(event)
+    elseif kind == "tab" then return NetworkPanel.on_tab_changed(event) end
+  end,
+  -- Open the window of a laser, which a click opens in play, for tests.
+  open_laser = function(player_index, laser) FacilityWindow.open(game.get_player(player_index), laser) end,
+  -- Open or close the detector network window, at a tab if one is named, for tests.
+  toggle_network = function(player_index, tab) NetworkPanel.toggle(game.get_player(player_index), tab) end,
   -- Draw the network window's map of a force's detectors on a surface, for tests: returns how
   -- many partnerships it drew.
   network_map = function(force_index, surface_index)
@@ -229,6 +244,11 @@ remote.add_interface("gwifo", {
   pem = function(unit)
     local v = storage.vertices[unit]
     return v and v.last and StatusPanel.pem_rows(v, v.last)
+  end,
+  -- What the factory costs a vertex's detector (scripts/detector/breakdown.lua), for tests.
+  breakdown = function(unit)
+    local v = storage.vertices[unit]
+    return v and Breakdown.get(v)
   end,
   -- The status panel's network rows for a vertex, for tests.
   network = function(unit)
