@@ -38,10 +38,13 @@ function S.kind(range)
   return range >= S.DETECTION_RANGE and S.INTERMEDIATE or S.BASIC
 end
 
+-- Signals per second loud enough for a detector of this range, however many it is let detect.
+function S.signal_rate(range) return S.RATE_REF * (range / S.DETECTION_RANGE) ^ 3 end
+
 -- Detections per second.
 function S.detection_rate(range)
   if range < S.DETECTION_RANGE then return 0 end
-  return math.min(S.RATE_CAP, S.RATE_REF * (range / S.DETECTION_RANGE) ^ 3)
+  return math.min(S.RATE_CAP, S.signal_rate(range))
 end
 
 -- Units of basic data per second. A prototype's range spans some five decades between its

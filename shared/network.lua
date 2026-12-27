@@ -130,18 +130,24 @@ function W.find_triangles(list)
   return list
 end
 
--- How loudly a detector with a given range hears that signal, or nil if it does not.
--- Loudness goes as range over distance, and the rate as the volume, the cube. Detectors
--- at the cap on the rate (shared/strain_data.lua) all hear a signal equally loudly.
+-- How loudly a detector with a given range hears that signal, or nil if it does not: its
+-- signal-to-noise ratio, and the ratio that counts towards strain data.
+-- Loudness goes as range over distance, and the rate as the volume, the cube.
 -- threshold: the SNR a detection needs, THRESHOLD_SNR unless matched filtering (2.3) has
 -- lowered it. A lower threshold reaches as much further as THRESHOLD_SNR / threshold, so
 -- more of the signals count, but only for a detector that detects at all.
+-- The rate of detections has a cap (shared/strain_data.lua), so a detector past it hears only
+-- the nearest signals, all of them well above its threshold. The ratio that counts is what a
+-- detector just at the cap would hear, so that a longer range raises the tier of strain data and
+-- not its amount (game choice).
 function W.snr(signal, range, threshold)
   threshold = threshold or W.THRESHOLD_SNR
   if Strain.detection_rate(range) <= 0 then return nil end
-  local rate = Strain.detection_rate(range * W.THRESHOLD_SNR / threshold)
+  local reach = range * W.THRESHOLD_SNR / threshold
+  local rate = Strain.detection_rate(reach)
   if signal > rate then return nil end
-  return threshold * (rate / math.max(signal, 1e-12)) ^ (1 / 3)
+  signal = math.max(signal, 1e-12)
+  return threshold * (Strain.signal_rate(reach) / signal) ^ (1 / 3), threshold * (rate / signal) ^ (1 / 3)
 end
 
 -- Several detectors together: their squares add.

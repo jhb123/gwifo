@@ -164,7 +164,7 @@ function R.update(force, ctx)
 end
 
 -- A detection by a force's detectors (scripts/detector/observe.lua). detection: source, snr
--- (the network's), heard_by, detector (the loudest, or nil), and record(amount), which
+-- (the network's), counted_snr (what counts towards strain data), heard_by, detector (the loudest, or nil), and record(amount), which
 -- writes extra strain data at that detector.
 function R.on_detection(force, detection)
   local s = R.stats(force)

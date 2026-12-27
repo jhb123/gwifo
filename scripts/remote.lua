@@ -23,6 +23,7 @@ local Fittings = require("scripts.detector.fittings")
 local LaserBay = require("scripts.detector.laser_bay")
 local Breakdown = require("scripts.detector.breakdown")
 local Survey = require("scripts.survey")
+local Catalogue = require("scripts.catalogue")
 local FacilityWindow = require("scripts.gui.facility")
 local TechRuntime = require("scripts.tech_runtime")
 local Sequence = require("scripts.sequence")
@@ -246,6 +247,8 @@ remote.add_interface("gwifo", {
     local v = storage.vertices[unit]
     return v and v.last and StatusPanel.pem_rows(v, v.last)
   end,
+  -- A force's catalogue of events (scripts/catalogue.lua), for tests.
+  catalogue = function(force_name) return Catalogue.of(game.forces[force_name]) end,
   -- The seismic survey (scripts/survey.lua): turn a player's on or off, what it draws, and the
   -- share of its range a class of detector keeps at some positions, for tests.
   toggle_survey = function(player_index) Survey.toggle(game.get_player(player_index)) end,

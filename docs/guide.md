@@ -205,12 +205,16 @@ Clear the tick beside a line in the list to hide it.
 
 ## Detector network
 
-The network window, which the network button on the shortcut bar and ALT+N open, has a tab for the detectors and one for the statistics.
+The network window, which the network button on the shortcut bar and ALT+N open, has tabs for the detectors, the statistics and the catalogue of events.
 The first lists every detector you have built, with whether it holds lock, its range, its network bonus, and how many partners it has.
 A map beside the list shows your detectors on the current surface, with a line between each pair of partners that is thicker for a larger credit.
 
 Each detector takes the name of a real facility when it is built.
-To rename it, type a new name in the network window or at the top of its vertex chamber's configuration, and clear the name to go back to the one it was given.
+The catalogue lists the last 500 signals you have detected, the newest first: the source, the signal-to-noise ratio, the masses of the two objects, and which detectors heard it.
+Events are named as real ones are, by date and time, so GW014_0341 came on day 14 of your game at 03:41.
+"Highlights" shows the ones it keeps for good: your first, the loudest of each kind, and those with an object in a mass gap.
+
+To rename a detector, type a new name in the network window or at the top of its vertex chamber's configuration, and clear the name to go back to the one it was given.
 
 ![Noise curve of a 4.4 km detector with every technology researched](images/noise-plot.png)
 
@@ -293,7 +297,7 @@ A milestone is a scripted technology that completes itself when your interferome
 Four more milestones wait for conditions that are not in the game yet: the mass gap, LISA, and two for KAGRA.
 `just check-tree` checks that each tier of strain data can be reached with the technologies that cost the tier below.
 
-A detection gives 1 unit of strain data, plus 1 more for every 16 of signal-to-noise ratio (SNR).
+A detection gives 1 unit of strain data, plus 1 more for every 16 of signal-to-noise ratio (SNR), counted as a detector of 25 Mpc would hear it. A longer range hears each signal louder, but gets no more data for it: it earns a better kind of data instead.
 The Crab pulsar search gives 50 units of intermediate data.
 
 ## The factory's noise

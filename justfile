@@ -190,9 +190,10 @@ test-gui: _factorio (_sandbox "gui")
 screenshots-factory: test-factory
     @"{{just_executable()}}" _graphics "{{build}}/factory" 7500 gwifo-factory "GWTEST factory back on"
 
+# The ticks cover the test: its FIRST, its EVERY for each step, and some over.
 # Open every window with graphics and save a screenshot of each to .build/gui/write/script-output/gwifo-gui
 screenshots-gui: test-gui
-    @SteamAppId=427520 "{{just_executable()}}" _graphics "{{build}}/gui" 1600 gwifo-gui
+    @SteamAppId=427520 "{{just_executable()}}" _graphics "{{build}}/gui" 3400 gwifo-gui
 
 # Run the Weber bar test with graphics and save screenshots to .build/bars/write/script-output/gwifo-bars
 screenshots-bars: test-bars

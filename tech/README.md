@@ -75,7 +75,7 @@ They run in the control stage only.
 | --- | --- |
 | `on_researched(force)` | After the technology is researched, by a lab, a script, or `/gw-next` |
 | `on_update(force, ctx)` | Once a second while the technology is researched. `ctx.best_range` is the best range of the force's locked detectors in Mpc, `ctx.best_lock` the longest a prototype has held lock in seconds, and `ctx.stats` the force's detection statistics |
-| `on_detection(force, detection)` | After each detection while the technology is researched. `detection` holds `source`, `snr`, `heard_by`, `detector` (the loudest, or nil for one made by `/gw-event`), and `record(amount)`, which writes extra strain data at that detector |
+| `on_detection(force, detection)` | After each detection while the technology is researched. `detection` holds `source`, `snr`, `counted_snr` (the SNR that counts towards strain data, shared/network.lua), `heard_by`, `detector` (the loudest, or nil for one made by `/gw-event`), and `record(amount)`, which writes extra strain data at that detector |
 | `condition(force, ctx)` | For a milestone with a `custom` trigger. Returns true when the milestone is met |
 
 Numerical relativity (`era2/numerical_relativity.lua`) is a working example of `on_detection`.

@@ -35,6 +35,7 @@ local STRAIN_COLOURS = {
 local SOURCE_ORDER = {bbh = 1, bns = 2, nsbh = 3, burst = 4}
 local SOURCE_COLOURS = {bbh = {0.95, 0.55, 0.2}, bns = {0.35, 0.75, 1.0}, nsbh = {0.75, 0.5, 1.0},
                         burst = {0.95, 0.9, 0.35}}
+M.SOURCE_COLOURS = SOURCE_COLOURS
 local PALETTE = {
   {0.95, 0.55, 0.2}, {0.35, 0.75, 1.0}, {0.45, 0.95, 0.45}, {0.95, 0.4, 0.6}, {0.95, 0.9, 0.35},
   {0.7, 0.5, 1.0}, {0.4, 0.95, 0.9}, {1.0, 0.7, 0.7},

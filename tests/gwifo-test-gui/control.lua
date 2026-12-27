@@ -321,6 +321,42 @@ local STEPS = {
     need(#alerts > 0, "a blast raised no alert")
     for _, a in ipairs(alerts) do need(a == "gw.alert-blast", "the alert after a blast gives " .. a) end
   end},
+  {"catalogue", function()
+    remote.call("gwifo", "toggle_network", 1, "catalogue")
+    local frame, cat = player().gui.screen.gw_network, remote.call("gwifo", "catalogue", "player")
+    need(cat and cat.total > 14, "there are too few detections to fill a page")
+    local n, shared, apart = 0, false, false
+    for _, event in pairs(cat.recent) do
+      n = n + 1
+      local sum = 0
+      for _, h in ipairs(event.heard) do sum = sum + h.snr ^ 2 end
+      need(math.abs(math.sqrt(sum) - event.snr) < 1e-6, event.name .. " has an SNR that is not its detectors' together")
+      need((event.source == "burst") == (event.masses == nil), event.name .. " has the wrong masses for a " .. event.source)
+      shared = shared or #event.heard > 1
+      apart = apart or #event.heard > 1 and event.heard[1].snr > 1.05 * event.heard[#event.heard].snr
+    end
+    need(n == cat.total and cat.first.n == 1, "the catalogue lost an event")
+    need(shared, "no event was heard by two detectors")
+    need(apart, "detectors of different range hear every event equally loudly")
+    need(find(frame, "name_1").caption == cat.recent[cat.total].name, "the newest event is not first")
+    -- An older page stays where it is as events come in.
+    click(find(frame, "gw_cat_older"))
+    storage.reading = find(frame, "name_1").caption
+    need(storage.reading ~= cat.recent[cat.total].name, "the page did not turn")
+  end},
+  {"catalogue-kept-place", function()
+    local frame = player().gui.screen.gw_network
+    need(remote.call("gwifo", "catalogue", "player").recent and find(frame, "name_1").caption == storage.reading,
+         "the page moved as events came in")
+    click(find(frame, "gw_cat_highlights"))
+    local notes = 0
+    for i = 1, 14 do if find(frame, "name_" .. i).caption ~= "" and #find(frame, "note_" .. i).caption > 1 then notes = notes + 1 end end
+    need(notes >= 2, "only " .. notes .. " highlights say why they are kept")
+  end},
+  {"catalogue-closed", function()
+    remote.call("gwifo", "toggle_network", 1, "catalogue")
+    need(not player().gui.screen.gw_network, "the network window did not close from the catalogue")
+  end},
   {"map", function()
     need(not window(), "the window outlived its chamber")
     open(storage.km)

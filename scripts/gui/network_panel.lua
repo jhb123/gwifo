@@ -1,7 +1,8 @@
 --[[
 The detector network window, which the shortcut bar's button and ALT + N open
-(prototypes/inputs.lua). It has two tabs: the detectors, and the statistics of
-scripts/gui/observatory.lua, which ALT + H opens at once.
+(prototypes/inputs.lua). It has three tabs: the detectors, the statistics of
+scripts/gui/observatory.lua, which ALT + H opens at once, and the catalogue of events of
+scripts/gui/catalogue.lua.
 
 The first tab lists every detector the player's force has built, each with its name, which the player
 can change, whether it holds lock, its range and its network bonus (mechanics.md, "The
@@ -16,6 +17,7 @@ typing a name keeps the field. It is built again only when a detector is added o
 local Plot = require("scripts.plot")
 local S = require("scripts.detector.state")
 local Observatory = require("scripts.gui.observatory")
+local CatalogueTab = require("scripts.gui.catalogue")
 local W = require("scripts.gui.widgets")
 
 local M = {}
@@ -229,7 +231,7 @@ local function build_detectors(player, body)
 end
 
 -- The window's tabs, in order.
-M.TABS = {"detectors", "statistics"}
+M.TABS = {"detectors", "statistics", "catalogue"}
 local TABS_NAME = PREFIX .. "tabs"
 
 local function ui(player)
@@ -249,7 +251,13 @@ local function refresh_tab(player)
   if not tabs then return end
   local name = M.TABS[tabs.selected_tab_index or 1]
   local content = tabs[PREFIX .. name]
-  if name == "statistics" then Observatory.refresh(player, content) else refresh_list(player, content) end
+  if name == "statistics" then
+    Observatory.refresh(player, content)
+  elseif name == "catalogue" then
+    CatalogueTab.refresh(player, content)
+  else
+    refresh_list(player, content)
+  end
 end
 
 -- Open the window at a tab, or at the one it last showed.
@@ -270,6 +278,7 @@ function M.open(player, tab)
   end
   build_detectors(player, tabs[PREFIX .. "detectors"])
   Observatory.build(player, tabs[PREFIX .. "statistics"])
+  CatalogueTab.build(player, tabs[PREFIX .. "catalogue"])
   refresh_tab(player)
   frame.auto_center = true
   player.opened = frame
@@ -307,7 +316,7 @@ function M.on_tab_changed(event)
   refresh_tab(player)
 end
 
--- A click in the window: the close button, or one of the statistics' buttons. Returns true if
+-- A click in the window: the close button, or a button of the statistics or the catalogue. Returns true if
 -- it was one.
 function M.on_click(event)
   local e = event.element
@@ -317,7 +326,7 @@ function M.on_click(event)
     M.close(player)
     return true
   end
-  if not Observatory.on_click(event) then return false end
+  if not (CatalogueTab.on_click(event) or Observatory.on_click(event)) then return false end
   refresh_tab(player)
   return true
 end

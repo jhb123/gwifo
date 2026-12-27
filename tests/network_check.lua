@@ -72,6 +72,10 @@ check(rates, "each detector detects at the rate its own range gives")
 check(inside, "a detector hears everything that a less sensitive one does")
 local s = W.signal(0.02, 1)
 check(math.abs(W.snr(s, 15) / W.snr(s, 10) - 1.5) < 1e-9, "loudness goes as the range")
+check(math.abs(W.snr(s, 1000) / W.snr(s, 173) - 1000 / 173) < 1e-9, "and still does past the cap on the rate")
+check(math.abs(W.snr(s, 173, 6) - W.snr(s, 173)) < 1e-9, "a lower threshold does not change how loud a signal is")
+check(select(2, W.snr(s, 1000)) == select(2, W.snr(s, 173)), "but both count the same towards strain data")
+check(math.abs(select(2, W.snr(s, 15)) - W.snr(s, 15)) < 1e-9, "as does all of the loudness below the cap")
 check(math.abs(W.combined_snr({8, 6}) - 10) < 1e-9, "signal-to-noise ratios add as squares")
 
 -- The triangle (3.3): three detectors 200 tiles apart on one site count as two.
