@@ -15,6 +15,7 @@ interferometer after Weiss (1972), Fig. 1:
   scripts/parts_runtime.lua the parts that technologies unlock (parts/)
   scripts/weber_bars.lua  the Weber bars of the prologue: noise, partners and the trickle
   scripts/gui/            the windows: chambers, vacuum, and the detector network
+  scripts/lock_alerts.lua the alert when a detector loses lock
   scripts/survey.lua      the seismic survey, which colours the ground by how quiet it is
   scripts/sequence.lua    /gw-next: every event of the mod in order
   scripts/commands.lua    console commands

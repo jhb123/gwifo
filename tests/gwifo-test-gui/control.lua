@@ -2,7 +2,7 @@
 -- which gives it a player, and `just screenshots-gui` runs it with graphics and saves a picture
 -- of each step to script-output/gwifo-gui/. It opens every window, moves parts between the
 -- player and a chamber's slots, breaks the lock to see the graph of the last lock loss, and
--- turns the pages of the network window. It turns on the seismic survey, and holds a chamber to see it. Logs "GWTEST PASS" or "GWTEST FAIL: <reason>".
+-- turns the pages of the network window. It turns on the seismic survey, and holds a chamber to see it, and breaks the lock from afar to see the alerts. Logs "GWTEST PASS" or "GWTEST FAIL: <reason>".
 
 local FIRST, EVERY = 240, 70   -- the tick of the first step, and the ticks from one to the next
 
@@ -48,6 +48,19 @@ local function open(entity)
   if p.character then p.teleport(entity.surface.find_non_colliding_position("character", entity.position, 12, 0.5)) end
   need(p.can_reach_entity(entity), "the player cannot reach " .. entity.name)
   p.opened = entity
+end
+
+-- The lock alerts the player has, as the text of each reason.
+local function lock_alerts()
+  local out = {}
+  for _, by_type in pairs(player().get_alerts{type = defines.alert_type.custom}) do
+    for _, list in pairs(by_type) do
+      for _, a in pairs(list) do
+        if a.message and a.message[1] == "gw.alert-lock-lost" then out[#out + 1] = a.message[3][1] end
+      end
+    end
+  end
+  return out
 end
 
 local function one(name, near)
@@ -102,6 +115,7 @@ local STEPS = {
     need(player().cursor_stack.name == "gw-beam-splitter", "a photodetector slot took a beam splitter")
   end},
   {"lock-loss", function()
+    need(#lock_alerts() == 0, "a player at the detector's window was alerted to its lock loss")
     local mode = find(window(), "gw_plot_mode")
     need(mode.enabled, "losing lock was not recorded")
     need(find(window(), "gw_last_loss").caption[1] == "gw.last-loss", "the status does not say when lock was lost")
@@ -281,6 +295,31 @@ local STEPS = {
   {"survey-gone", function()
     need(not remote.call("gwifo", "survey", 1), "the survey stayed when the chamber left the hand")
     player().teleport({30, 30}, game.surfaces[1])
+  end},
+  {"alert", function()
+    need(#lock_alerts() == 0, "there is an alert before the lock loss: " .. serpent.line(lock_alerts()))
+    storage.km.remove_item{name = "gw-beam-splitter", count = 1}
+  end},
+  {"alert-raised", function() end},
+  {"alert-kept", function() end},
+  {"alert-stands", function()
+    -- It is given again each second, and must still be one alert.
+    local alerts = lock_alerts()
+    need(#alerts == 1, #alerts .. " alerts stand for one lock loss")
+    need(alerts[1] == "gw.short-problem-beam-splitter", "the alert gives " .. alerts[1])
+    storage.km.insert{name = "gw-beam-splitter", count = 1}
+  end},
+  {"alert-relocked", function() end},
+  {"alert-gone", function()
+    need(#lock_alerts() == 0, "the alert outlasted the lock loss: " .. serpent.line(lock_alerts()))
+    -- A blast beside the detector, whose reason is no problem of the status pane.
+    remote.call("gwifo", "blast", 1, storage.km.position.x + 30, storage.km.position.y - 25, 7)
+  end},
+  {"alert-blast", function() end},
+  {"alert-blast-raised", function()
+    local alerts = lock_alerts()
+    need(#alerts > 0, "a blast raised no alert")
+    for _, a in ipairs(alerts) do need(a == "gw.alert-blast", "the alert after a blast gives " .. a) end
   end},
   {"map", function()
     need(not window(), "the window outlived its chamber")

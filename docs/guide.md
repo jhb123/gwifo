@@ -184,6 +184,8 @@ The name at the top of the pane, and the tuning dials under it, can be changed t
 
 The status pane shows the lock and when it was last lost, the noise budget and the figures that sum the detector up. Hover on a figure, or on a problem, for the whole explanation.
 
+When a detector loses lock, the game raises an alert with the reason, as it does for a building under attack; click it to go there. The alert stands until the detector locks again, or for five minutes, and a player who has that detector's window open does not get it.
+
 ## The noise curve
 
 The status pane plots strain noise against frequency from 1 Hz to 5 kHz, with one line for each noise source and a white line for the total.

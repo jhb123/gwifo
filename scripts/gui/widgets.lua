@@ -37,6 +37,14 @@ function W.lines(list)
   return out
 end
 
+-- The short form of a problem or a notice, "gw.problem-laser", is "gw.short-problem-laser",
+-- with the same parameters. `just check-tree` checks that each has one.
+function W.short(message)
+  local out = {(message[1]:gsub("^gw%.", "gw.short-"))}
+  for i = 2, #message do out[i] = message[i] end
+  return out
+end
+
 function W.coloured(colour, caption)
   return {"", string.format("[color=%.2f,%.2f,%.2f]", colour[1], colour[2], colour[3]), caption, "[/color]"}
 end

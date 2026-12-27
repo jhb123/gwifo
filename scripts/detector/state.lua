@@ -133,6 +133,7 @@ end
 -- A detector has lost lock: keep its noise budget at that moment and why, for the status panel's
 -- "last lock loss" graph. ev: the evaluation to show; reasons: localised strings.
 function S.record_lock_loss(v, ev, reasons)
+  v.alert = {tick = game.tick, reason = reasons[1]}   -- scripts/lock_alerts.lua
   if not (ev and ev.curve) then return end
   v.loss = {tick = game.tick, curve = ev.curve, hidden = ev.hidden, range = ev.range, reasons = reasons}
 end

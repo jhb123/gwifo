@@ -19,6 +19,7 @@ local PulsarTiming = require("scripts.pulsar_timing")
 local FacilityWindow = require("scripts.gui.facility")
 local VacuumPanel = require("scripts.gui.vacuum_panel")
 local Stats = require("scripts.stats")
+local LockAlerts = require("scripts.lock_alerts")
 local NetworkPanel = require("scripts.gui.network_panel")
 
 local DT = S.DT
@@ -120,6 +121,9 @@ local function update()
     if v.entity.valid and v.last then Lamps.update(v, v.last) end
   end
   Underground.maybe_earthquake(DT)
+  for _, v in pairs(storage.vertices) do
+    if v.entity.valid then LockAlerts.update(v) end
+  end
   PulsarTiming.update(game.tick)
   Env.expire_transients()
   for _, force in pairs(game.forces) do

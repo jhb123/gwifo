@@ -122,15 +122,6 @@ end
 -- What the pane says
 ------------------------------------------------------------------------------
 
--- The short form of a problem or a notice, "gw.problem-laser", is "gw.short-problem-laser",
--- with the same parameters. `just check-tree` checks that each has one.
-local function short(message)
-  local out = {(message[1]:gsub("^gw%.", "gw.short-"))}
-  for i = 2, #message do out[i] = message[i] end
-  return out
-end
-M.short = short
-
 local function lock_caption(v, ev)
   if #ev.problems == 0 and v.locked then return {"gw.status-locked"}, GOOD end
   local left = math.ceil((v.relock_until - game.tick) / 60)
@@ -144,7 +135,7 @@ local function problem_rows(ev)
   local function add(list, colour)
     for _, message in ipairs(list or {}) do
       if message[1] ~= "gw.problem-relocking" then
-        rows[#rows + 1] = {key = message[1], cells = {W.with_info(short(message))}, tip = message, colour = colour}
+        rows[#rows + 1] = {key = message[1], cells = {W.with_info(W.short(message))}, tip = message, colour = colour}
       end
     end
   end
