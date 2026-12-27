@@ -186,6 +186,10 @@ The status pane shows the lock and when it was last lost, the noise budget and t
 
 When a detector loses lock, the game raises an alert with the reason, as it does for a building under attack; click it to go there. The alert stands until the detector locks again, or for five minutes, and a player who has that detector's window open does not get it.
 
+"Noise", "Environment" and "Vacuum" choose what the pane shows under the lock.
+The vacuum view gives the pressure in each arm and in the worst chamber, the gas there is most of, and what will become of it with the pumps you have: when it will be low enough to lock, or that it will still be too high in an hour and what to do about it. "Map" shows you the worst place, or a pump that is not pumping.
+A vacuum problem in the list of problems says how long is left too.
+
 ## The noise curve
 
 The status pane plots strain noise against frequency from 1 Hz to 5 kHz, with one line for each noise source and a white line for the total.

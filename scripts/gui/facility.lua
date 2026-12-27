@@ -651,7 +651,7 @@ local function switch_mode(player)
   M.changed(player)
 end
 
--- Turn to the noise budget or to what the factory adds to it.
+-- Turn to the noise budget, to what the factory adds to it, or to the vacuum.
 local function set_view(player, view)
   local u, frame = ui(player), window(player)
   if not frame then return end
@@ -668,6 +668,14 @@ local function show_source(player, label)
   if not v then return end
   M.close(player)
   EnvironmentView.show(player, v, label)
+end
+
+-- Look at a place in the vacuum envelope on the map.
+local function show_place(player, at)
+  local entity = ui(player).entity
+  if not (entity and entity.valid) then return end
+  M.close(player)
+  EnvironmentView.look(player, entity.surface, at)
 end
 
 local function show_legend(player, open)
@@ -691,6 +699,10 @@ function M.on_click(event)
     set_view(player, "noise")
   elseif name == Status.ENVIRONMENT then
     set_view(player, "environment")
+  elseif name == Status.VACUUM then
+    set_view(player, "vacuum")
+  elseif e.tags.gw_look then
+    show_place(player, e.tags.gw_look)
   elseif e.tags.gw_show then
     show_source(player, e.tags.gw_show)
   elseif name == Status.LEGEND then

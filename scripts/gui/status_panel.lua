@@ -1,7 +1,7 @@
 --[[
 The status pane of a vertex chamber's window (scripts/gui/facility.lua): whether the detector
 holds lock and what stops it, its noise budget, live or as it was when
-lock was last lost, or in its place what the factory costs it, and its key figures. Each caption is short, and hovering on it explains it.
+lock was last lost, or in its place what the factory costs it or how its vacuum is, and its key figures. Each caption is short, and hovering on it explains it.
 
 The plot is a camera on the hidden plot surface (scripts/plot.lua). A grid of invisible cells
 lies over it, and each cell's tooltip names the lines that pass through it.
@@ -10,12 +10,13 @@ lies over it, and each cell's tooltip names the lines that pass through it.
 local N = require("scripts.noise")
 local Plot = require("scripts.plot")
 local Env = require("scripts.environment")
-local Vac = require("scripts.vacuum")
 local Strain = require("shared.strain_data")
 local Network = require("shared.network")
 local S = require("scripts.detector.state")
 local W = require("scripts.gui.widgets")
 local EnvironmentView = require("scripts.gui.environment_view")
+local VacuumView = require("scripts.gui.vacuum_view")
+local Outlook = require("scripts.detector.vacuum_outlook")
 local gps = S.gps
 local CRAB_THRESHOLD = N.CRAB_THRESHOLD
 
@@ -81,16 +82,6 @@ end
 
 local function fmt_p(x) return string.format("%.1e", x) end
 
--- What a pump chamber is doing: "pumping", "waiting" (for the arm to be roughed
--- below its starting pressure), "regenerating", or "no-power".
-local function pump_status(pm)
-  local def = Vac.PUMPS[pm.ps.name]
-  if pm.ps.regen and pm.ps.regen > 0 then return "regenerating" end
-  if not pm.powered and not def.passive then return "no-power" end
-  if def.rough or pm.ps.running then return "pumping" end
-  return "waiting"
-end
-
 -- The longest name a player may give a detector.
 M.NAME_LENGTH = 40
 
@@ -129,13 +120,15 @@ local function lock_caption(v, ev)
   return {"gw.status-unlocked"}, BAD
 end
 
--- What stops the detector locking, then what holds it back.
-local function problem_rows(ev)
+-- What stops the detector locking, with the time a vacuum problem has left, then what holds it back.
+local function problem_rows(v, ev)
   local rows = {}
   local function add(list, colour)
     for _, message in ipairs(list or {}) do
       if message[1] ~= "gw.problem-relocking" then
-        rows[#rows + 1] = {key = message[1], cells = {W.with_info(W.short(message))}, tip = message, colour = colour}
+        local short, left = W.short(message), VacuumView.of_problem(v, message)
+        if left then short = {"gw.vacv-left", short, left} end
+        rows[#rows + 1] = {key = message[1], cells = {W.with_info(short)}, tip = message, colour = colour}
       end
     end
   end
@@ -206,10 +199,10 @@ M.figure_rows = figure_rows
 ------------------------------------------------------------------------------
 
 M.MODE, M.LEGEND = "gw_plot_mode", "gw_plot_legend"
--- The buttons of the two views: the noise budget, and what the factory adds to it.
-M.NOISE, M.ENVIRONMENT = "gw_view_noise", "gw_view_environment"
+-- The buttons of the views: the noise budget, what the factory adds to it, and the vacuum.
+M.NOISE, M.ENVIRONMENT, M.VACUUM = "gw_view_noise", "gw_view_environment", "gw_view_vacuum"
 
-function M.legend_shown(u) return u.legend and u.view ~= "environment" end
+function M.legend_shown(u) return u.legend and u.view == "noise" end
 -- The side of a cell of the hover grid, in GUI pixels.
 local CELL = 13
 -- What the pane's other lines take of the screen's height, in GUI pixels, with the window's
@@ -285,6 +278,7 @@ function M.build(player, pane, u, width)
   bar.style.top_margin = 4
   bar.add{type = "button", name = M.NOISE, caption = {"gw.view-noise"}, tooltip = {"gw.view-noise-tip"}}
   bar.add{type = "button", name = M.ENVIRONMENT, caption = {"gw.view-environment"}, tooltip = {"gw.view-environment-tip"}}
+  bar.add{type = "button", name = M.VACUUM, caption = {"gw.view-vacuum"}, tooltip = {"gw.view-vacuum-tip"}}
   local gap = bar.add{type = "empty-widget"}
   gap.style.horizontally_stretchable = true
   -- One button for the graph's two modes, which names the one it changes to.
@@ -292,6 +286,7 @@ function M.build(player, pane, u, width)
   bar.add{type = "button", name = M.LEGEND, caption = {"gw.graph-legend"}, tooltip = {"gw.graph-legend-tip"}}
   W.small_button(bar[M.NOISE], 60)
   W.small_button(bar[M.ENVIRONMENT], 60)
+  W.small_button(bar[M.VACUUM], 60)
   W.small_button(bar[M.MODE], 106)
   W.small_button(bar[M.LEGEND], 60)
 
@@ -308,6 +303,7 @@ function M.build(player, pane, u, width)
   for _ = 1, columns * rows do grid.add{type = "empty-widget"}.style.size = CELL end
   u.cells = nil
   EnvironmentView.build(pane, cam_w, cam_h)
+  VacuumView.build(pane, cam_w, cam_h)
 
   local waiting = pane.add{type = "label", name = "gw_no_curve", caption = W.with_info({"gw.no-curve"}), tooltip = {"gw.no-curve-tip"}}
   waiting.style.font_color = MUTED
@@ -327,18 +323,19 @@ function M.sync(pane, v, u)
     head.gw_lock.caption = {"gw.status-waiting"}
     head.gw_last_loss.visible = false
     bar.visible = false
-    pane.gw_plot.visible, pane.gw_environment.visible = false, false
+    pane.gw_plot.visible, pane.gw_environment.visible, pane.gw_vacuum.visible = false, false, false
     return
   end
   local caption, colour = lock_caption(v, ev)
   head.gw_lock.caption = caption
   head.gw_lock.style.font_color = colour
   if u.mode == "loss" and not v.loss then u.mode = "live" end
-  local environment = u.view == "environment"
+  local environment, vacuum = u.view == "environment", u.view == "vacuum"
+  local noise = not environment and not vacuum
   bar.visible = true
-  bar[M.NOISE].toggled, bar[M.ENVIRONMENT].toggled = not environment, environment
+  bar[M.NOISE].toggled, bar[M.ENVIRONMENT].toggled, bar[M.VACUUM].toggled = noise, environment, vacuum
   local mode, loss = bar[M.MODE], u.mode == "loss"
-  mode.visible, bar[M.LEGEND].visible = not environment, not environment
+  mode.visible, bar[M.LEGEND].visible = noise, noise
   mode.caption = {loss and "gw.graph-live" or "gw.graph-loss"}
   mode.enabled = v.loss ~= nil
   mode.tooltip = {loss and "gw.graph-live-tip" or (v.loss and "gw.graph-loss-tip" or "gw.graph-no-loss-tip")}
@@ -350,17 +347,19 @@ function M.sync(pane, v, u)
   last.tooltip = v.loss and W.lines(v.loss.reasons) or {"gw.graph-no-loss-tip"}
 
   local key, curve, hidden, before = shown(v, u)
-  pane.gw_plot.visible = curve ~= nil and not environment
+  pane.gw_plot.visible = curve ~= nil and noise
   pane.gw_environment.visible = curve ~= nil and environment
+  pane.gw_vacuum.visible = vacuum
+  if vacuum then VacuumView.sync(pane.gw_vacuum, v) end
   if environment and curve then EnvironmentView.sync(pane.gw_environment, v) end
-  pane.gw_no_curve.visible = curve == nil
-  if curve and not environment then
+  pane.gw_no_curve.visible = curve == nil and not vacuum
+  if curve and noise then
     local _, position = Plot.camera_target(key)
     pane.gw_plot.position = position
     sync_hover(pane.gw_plot, u, curve, hidden, before)
   end
   W.sync_rows(pane.gw_figures, figure_rows(v, ev), 190)
-  local problems = problem_rows(ev)
+  local problems = problem_rows(v, ev)
   pane.gw_problems.visible = #problems > 0
   W.sync_rows(pane.gw_problems.gw_list, problems, pane.gw_problems.style.maximal_width - 24)
 end
@@ -414,6 +413,6 @@ end
 
 M.pem_rows = pem_rows
 M.network_rows = network_rows
-M.pump_status = pump_status
+M.pump_status = Outlook.pump_status
 M.fmt_p = fmt_p
 return M

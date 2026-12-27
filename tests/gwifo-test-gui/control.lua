@@ -357,6 +357,35 @@ local STEPS = {
     remote.call("gwifo", "toggle_network", 1, "catalogue")
     need(not player().gui.screen.gw_network, "the network window did not close from the catalogue")
   end},
+  {"vacuum-view", function()
+    open(storage.km)
+    click(find(window(), "gw_view_vacuum"))
+    need(find(window(), "gw_vacuum").visible and not find(window(), "gw_plot").visible, "the vacuum did not take the graph's place")
+    -- Half the tubes of a new arm: the detector's own is vented by swapping a tube of it.
+    local tube = one("gw-beam-tube", storage.km.position)
+    storage.tube = {position = tube.position, direction = tube.direction}
+    tube.destroy{raise_destroy = true}
+  end},
+  {"vacuum-open", function()
+    game.surfaces[1].create_entity{name = "gw-beam-tube", position = storage.tube.position, direction = storage.tube.direction,
+                                   force = "player", raise_built = true}
+  end},
+  {"vacuum-vented", function()
+    local found = false
+    for i = 1, 3 do
+      local caption = find(window(), "outlook_" .. i).caption
+      found = found or caption[1] == "gw.vacv-ready" or caption[2] and caption[2][1] == "gw.vacv-never"
+    end
+    need(found, "no arm has a forecast after a vent")
+    local problems, left = find(window(), "gw_problems"), false
+    walk(problems, function(e) if e.type == "label" and serpent.line(e.caption):find("gw.vacv-left", 1, true) then left = true end end)
+    need(left, "the vacuum problem does not say how long is left")
+  end},
+  {"vacuum-map", function()
+    click(find(window(), "map_1"))
+    need(not window() and player().controller_type == defines.controllers.remote, "the arm's worst place did not open on the map")
+    player().set_controller{type = defines.controllers.character, character = game.surfaces[1].find_entities_filtered{type = "character"}[1]}
+  end},
   {"map", function()
     need(not window(), "the window outlived its chamber")
     open(storage.km)

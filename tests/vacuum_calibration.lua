@@ -131,3 +131,47 @@ do
   run(c, 200, {q_h2 = V.Q_H2_LOW, bakeout = true})
   print("NEG-coated module with roughing only, baked, 200 h: " .. fmt(V.column(c, 1, TILES)))
 end
+
+-- 8. The forecast (scripts/vacuum_forecast.lua) against the model run an hour at a time, as the game
+-- runs it: from air, with each kind of pump, and with too few.
+do
+  local F = require("scripts.vacuum_forecast")
+  local LIMIT = V.LOCK_COLUMN
+  local wrong = false
+  -- swing: how far the pressure may be out, more for getters, which fill and regenerate in turn.
+  local function compare(label, make, o, swing)
+    local job = F.new(make(), "km", o, {{key = "arm", limit = LIMIT, i0 = 1, i1 = TILES}})
+    F.run(job, math.huge)
+    local item, ready, c = job.items[1], nil, make()
+    run(c, job.hours, o, function(t, cells)
+      if not ready and V.sum(V.column(cells, 1, TILES)) < LIMIT then ready = t end
+    end)
+    local last = V.sum(V.column(c, 1, TILES))
+    local ok
+    if ready and item.ready then ok = math.abs(item.ready - ready) <= math.max(2, 0.1 * ready)
+    else ok = not ready and not item.ready and math.max(item.last / last, last / item.last) < (swing or 1.1) end
+    wrong = wrong or not ok
+    print(string.format("  %-34s forecast %s, in truth %s; %.2g Torr after %.0f h, in truth %.2g; %d steps  %s", label,
+      item.ready and string.format("%.0f h", item.ready) or "never", ready and string.format("%d h", ready) or "never",
+      item.last, job.hours, last, job.steps, ok and "ok" or "WRONG"))
+  end
+  print()
+  print("Forecasts, column below 1e-6 Torr:")
+  for _, name in ipairs(V.PUMP_ORDER) do
+    compare(name, function() return module_chain{pumps = ion_positions(), pump = name} end, {q_h2 = V.Q_H2_LOW},
+            V.PUMPS[name].cap and 4 or nil)
+  end
+  compare("two turbo stations, unbaked", function() return module_chain{} end, {q_h2 = V.Q_H2_LOW})
+  compare("two turbo stations, standard steel", function() return module_chain{} end, {q_h2 = V.Q_H2_STANDARD})
+  compare("ion pumps alone, which cannot start", function() return module_chain{no_turbo = true, pumps = ion_positions()} end,
+          {q_h2 = V.Q_H2_LOW})
+  compare("getter-coated tube, baked", function()
+    local c = module_chain{}
+    for _, cell in ipairs(c) do cell.coated = true end
+    return c
+  end, {q_h2 = V.Q_H2_LOW, bakeout = true})
+  if wrong then
+    print("FAIL: a forecast strays from the model")
+    os.exit(1)
+  end
+end

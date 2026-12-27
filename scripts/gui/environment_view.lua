@@ -93,15 +93,20 @@ function M.sync(view, v)
   end
 end
 
--- Show a player the loudest source of a kind on the map, with a ring round it.
+-- Show a player a place on the map, with a ring round it.
+function M.look(player, surface, at)
+  rendering.draw_circle{surface = surface, target = at, radius = 4, width = 6, color = {1, 0.75, 0.3},
+                        players = {player}, time_to_live = RING_TICKS}
+  player.set_controller{type = defines.controllers.remote, position = at, surface = surface}
+end
+
+-- Show a player the loudest source of a kind on the map.
 function M.show(player, v, label)
   for _, row in ipairs(v.breakdown and v.breakdown.rows or {}) do
     if row.label == label and row.x then
-      local surface, at = v.entity.surface, {x = row.x, y = row.y}
+      local at = {x = row.x, y = row.y}
       if row.target and row.target.valid then at = row.target.position end
-      rendering.draw_circle{surface = surface, target = at, radius = 4, width = 6, color = {1, 0.75, 0.3},
-                            players = {player}, time_to_live = RING_TICKS}
-      player.set_controller{type = defines.controllers.remote, position = at, surface = surface}
+      M.look(player, v.entity.surface, at)
       return true
     end
   end

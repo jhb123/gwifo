@@ -25,6 +25,7 @@ Date: 2026-12-24
     - The noise curve runs from 1 Hz to 5 kHz, names its lines on hover or in a legend you can move, and can show the noise when lock was last lost.
     - An Environment view in the vertex chamber's status lists what shakes the detector, where the loudest of each kind is, and the range it costs, with a button to see it on the map.
     - A seismic survey, from the shortcut bar, ALT + V or a vertex chamber in hand, colours the ground and the map by how much range a detector would keep there.
+    - A Vacuum view in the vertex chamber's status gives the pressure in each arm and chamber, and forecasts when it will be low enough to lock, or that the pumps are too few.
     - A catalogue tab in the detector network window lists the last 500 detections, with their masses, signal-to-noise ratio and which detectors heard them, and keeps the first, the loudest and those in a mass gap for good. It starts empty in existing saves.
     - A signal's signal-to-noise ratio follows each detector's own range, past the cap on detections too. The amount of strain data is unchanged, but GW250114, which needs an SNR of 80, comes sooner.
     - The game raises an alert when a detector loses lock, which says why. Click it to go to the detector.

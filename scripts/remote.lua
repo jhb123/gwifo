@@ -24,6 +24,7 @@ local LaserBay = require("scripts.detector.laser_bay")
 local Breakdown = require("scripts.detector.breakdown")
 local Survey = require("scripts.survey")
 local Catalogue = require("scripts.catalogue")
+local VacuumOutlook = require("scripts.detector.vacuum_outlook")
 local FacilityWindow = require("scripts.gui.facility")
 local TechRuntime = require("scripts.tech_runtime")
 local Sequence = require("scripts.sequence")
@@ -246,6 +247,17 @@ remote.add_interface("gwifo", {
   pem = function(unit)
     local v = storage.vertices[unit]
     return v and v.last and StatusPanel.pem_rows(v, v.last)
+  end,
+  -- A vertex's vacuum as its window sums it up (scripts/detector/vacuum_outlook.lua), for tests.
+  -- afresh: work the forecast out now, whole.
+  vacuum_outlook = function(unit, afresh)
+    local v = storage.vertices[unit]
+    if not v then return nil end
+    if afresh then
+      v.forecast = nil
+      VacuumOutlook.advance(v, math.huge)
+    end
+    return VacuumOutlook.summary(v)
   end,
   -- A force's catalogue of events (scripts/catalogue.lua), for tests.
   catalogue = function(force_name) return Catalogue.of(game.forces[force_name]) end,
