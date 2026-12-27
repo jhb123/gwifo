@@ -24,7 +24,8 @@ Date: 2026-12-24
     - The vertex chamber has a window of its own, with a configuration pane and a status pane. The configuration has a slot for each part, laid out as the real optics are, whose colour shows whether it is required and whose tooltip says what it is for. End chambers and lasers have the same configuration pane.
     - The noise curve runs from 1 Hz to 5 kHz, names its lines on hover or in a legend you can move, and can show the noise when lock was last lost.
     - An Environment view in the vertex chamber's status lists what shakes the detector, where the loudest of each kind is, and the range it costs, with a button to see it on the map.
-    - The observatory statistics are a tab of the detector network window, which ALT + G opens. Their shortcut button is gone.
+    - A seismic survey, from the shortcut bar, ALT + V or a vertex chamber in hand, colours the ground and the map by how much range a detector would keep there.
+    - The observatory statistics are a tab of the detector network window, which ALT + H opens. Their shortcut button is gone.
     - The prototype's main chamber holds 12 stacks, up from 8.
     - Advanced LIGO is a technology, not a milestone; the first milestone of era 2 is initial LIGO, at 15 Mpc.
     - The pulsar search is now the Crab pulsar milestone, which initial LIGO's search completes. It sets an upper limit instead of claiming a detection.

@@ -196,7 +196,7 @@ The game draws the plot with its rendering API on a hidden surface and shows it 
 
 ## Observatory statistics
 
-The statistics tab of the network window, which ALT+G opens, graphs your observatory over time, as the production statistics do for items.
+The statistics tab of the network window, which ALT+H opens, graphs your observatory over time, as the production statistics do for items.
 It shows the strain data written, the detections made by each source, and each detector's range.
 Its buttons pick a span from 1 minute to 250 hours.
 Clear the tick beside a line in the list to hide it.
@@ -307,6 +307,9 @@ Blasts and launches near a test mass break lock, as earthquakes do at LIGO, and 
 
 Environment uses Factorio's own scale of 1 tile = 1 m; only the strain uses 20 m a tile.
 "Environment" above the noise curve lists what shakes the detector: each kind of machine, train or blast, its share of the ground noise, where the loudest one stands, and the range you would gain if that kind fell silent. The costliest comes first, and "Map" shows you the loudest one.
+The seismic survey, on the shortcut bar and ALT+V, helps you choose where to build. It colours the ground around you, in the world and on the map, by how much of its range a detector would keep with a chamber there, from teal for quiet to dark red for loud, and writes the figure on each square.
+Holding a vertex chamber turns it on for that class of detector until you put the chamber away.
+It assumes all of your research and arms as long as your longest, and it hears trains only as they pass, so leave it on for a few minutes beside a railway. The end stations hear the ground where they stand too, so look for three quiet places.
 Hover on the ground motion for a summary, and `/gw-env` shows how many sources the detectors are tracking.
 `just calibrate-env` prints how far each source must be from an end station to cost under 1% or 10% of the range: for Advanced LIGO, about 90 tiles for one assembling machine, 290 for a steam turbine, and 900 for a fast train.
 [docs/environment.md](environment.md) sets out the physics, its sources, and which numbers are game choices.

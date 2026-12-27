@@ -1,7 +1,7 @@
 --[[
 The detector network window, which the shortcut bar's button and ALT + N open
 (prototypes/inputs.lua). It has two tabs: the detectors, and the statistics of
-scripts/gui/observatory.lua, which ALT + G opens at once.
+scripts/gui/observatory.lua, which ALT + H opens at once.
 
 The first tab lists every detector the player's force has built, each with its name, which the player
 can change, whether it holds lock, its range and its network bonus (mechanics.md, "The

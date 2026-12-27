@@ -22,6 +22,7 @@ local NetworkPanel = require("scripts.gui.network_panel")
 local Fittings = require("scripts.detector.fittings")
 local LaserBay = require("scripts.detector.laser_bay")
 local Breakdown = require("scripts.detector.breakdown")
+local Survey = require("scripts.survey")
 local FacilityWindow = require("scripts.gui.facility")
 local TechRuntime = require("scripts.tech_runtime")
 local Sequence = require("scripts.sequence")
@@ -244,6 +245,19 @@ remote.add_interface("gwifo", {
   pem = function(unit)
     local v = storage.vertices[unit]
     return v and v.last and StatusPanel.pem_rows(v, v.last)
+  end,
+  -- The seismic survey (scripts/survey.lua): turn a player's on or off, what it draws, and the
+  -- share of its range a class of detector keeps at some positions, for tests.
+  toggle_survey = function(player_index) Survey.toggle(game.get_player(player_index)) end,
+  survey = function(player_index)
+    local u = storage.surveys and storage.surveys[player_index]
+    if not u then return nil end
+    local out = {class = u.class, manual = u.manual, held = u.held, cells = {}}
+    for id, cell in pairs(u.cells) do out.cells[id] = cell.text.text end
+    return out
+  end,
+  survey_at = function(surface_index, force_name, class, positions, listen)
+    return Survey.at(surface_index, game.forces[force_name], class, positions, listen)
   end,
   -- What the factory costs a vertex's detector (scripts/detector/breakdown.lua), for tests.
   breakdown = function(unit)

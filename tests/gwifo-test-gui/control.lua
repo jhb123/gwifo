@@ -2,7 +2,7 @@
 -- which gives it a player, and `just screenshots-gui` runs it with graphics and saves a picture
 -- of each step to script-output/gwifo-gui/. It opens every window, moves parts between the
 -- player and a chamber's slots, breaks the lock to see the graph of the last lock loss, and
--- turns the pages of the network window. Logs "GWTEST PASS" or "GWTEST FAIL: <reason>".
+-- turns the pages of the network window. It turns on the seismic survey, and holds a chamber to see it. Logs "GWTEST PASS" or "GWTEST FAIL: <reason>".
 
 local FIRST, EVERY = 240, 70   -- the tick of the first step, and the ticks from one to the next
 
@@ -235,6 +235,53 @@ local STEPS = {
     open(storage.prototype)
     storage.prototype.destroy()
   end},
+  {"survey", function()
+    storage.drawn = #rendering.get_all_objects("gwifo")
+    remote.call("gwifo", "toggle_survey", 1)
+    need(remote.call("gwifo", "survey", 1).class == "km", "the survey is not for a kilometre detector")
+    need(player().gui.screen.gw_survey, "the survey has no legend")
+  end},
+  {"survey-drawn", function()
+    local n = 0
+    for _, text in pairs(remote.call("gwifo", "survey", 1).cells) do
+      n = n + 1
+      need(text:match("^%d+%%$"), "a cell of the survey says " .. text)
+    end
+    need(n > 100, "the survey drew only " .. n .. " cells")
+    remote.call("gwifo", "toggle_survey", 1)
+    need(not remote.call("gwifo", "survey", 1), "the survey did not close")
+    local left = #rendering.get_all_objects("gwifo") - storage.drawn
+    need(math.abs(left) < 50, "the survey left " .. left .. " drawings behind")
+  end},
+  {"survey-held", function()
+    -- On a surface with no detector, where only the survey listens to the machines.
+    local surface = game.create_surface("survey-test", {width = 400, height = 400, default_enable_all_autoplace_controls = false})
+    surface.request_to_generate_chunks({0, 0}, 4)
+    surface.force_generate_chunk_requests()
+    local tiles = {}
+    for x = -60, 60 do for y = -60, 60 do tiles[#tiles + 1] = {name = "grass-1", position = {x, y}} end end
+    surface.set_tiles(tiles)
+    for x = 0, 9 do
+      local f = surface.create_entity{name = "stone-furnace", position = {20 + 3 * x, 8}, force = "player", raise_built = true}
+      f.insert{name = "coal", count = 5}
+      f.insert{name = "iron-ore", count = 50}
+    end
+    player().teleport({0, 0}, surface)
+    player().cursor_stack.set_stack{name = "gw-prototype-vertex-chamber", count = 1}
+  end},
+  {"survey-held-drawn", function()
+    local s = remote.call("gwifo", "survey", 1)
+    need(s and s.held == "prototype" and not s.manual, "a chamber in hand did not turn on its survey")
+    local near, far = tonumber(s.cells["1,0"]:match("%d+")), tonumber(s.cells["-5,0"]:match("%d+"))
+    need(near < 90 and far > near, "the survey reads " .. near .. "% beside the furnaces and " .. far .. "% away from them")
+  end},
+  {"survey-put-down", function()
+    player().cursor_stack.clear()
+  end},
+  {"survey-gone", function()
+    need(not remote.call("gwifo", "survey", 1), "the survey stayed when the chamber left the hand")
+    player().teleport({30, 30}, game.surfaces[1])
+  end},
   {"map", function()
     need(not window(), "the window outlived its chamber")
     open(storage.km)
@@ -244,6 +291,14 @@ local STEPS = {
     click(button)
     need(player().controller_type == defines.controllers.remote, "the map did not open at the source")
     need(not window(), "the window stayed open over the map")
+  end},
+  {"survey-map", function()
+    player().set_controller{type = defines.controllers.remote, position = {808, 808}, surface = game.surfaces[1]}
+    remote.call("gwifo", "toggle_survey", 1)
+  end},
+  {"survey-map-drawn", function()
+    need(remote.call("gwifo", "survey", 1).cells["50,50"], "the survey is not where the player looks on the map")
+    remote.call("gwifo", "toggle_survey", 1)
   end},
   {"end", function() need(not window(), "the window came back") end},
 }

@@ -10,7 +10,7 @@ every second:
   - Sources are registered from build and removal events, and their distances to
     each station are computed once, when the source or the detector is built, and
     kept as a distance bucket and a projection on the arm.
-  - A few hundred sources a tick are sampled in turn for whether they are working,
+  - A few hundred sources a tick, of those a detector or a survey hears, are sampled in turn for whether they are working,
     and at what speed, productivity, and power draw.
   - Sources with the same spectrum share a group, and each detector keeps, per group
     and distance bucket, the summed weight of its sources. Sampling changes a weight
@@ -324,12 +324,12 @@ function E.on_tick()
   for _ = 1, E.SAMPLES_PER_TICK do
     if unit ~= nil and sources[unit] == nil then unit = nil end
     unit = next(sources, unit)
-    if unit == nil then break end
+    if unit == nil then s.rounds = E.rounds() + 1 break end
     local rec = sources[unit]
     if not rec.e.valid then
       gone = gone or {}
       gone[#gone + 1] = unit
-    elseif next(rec.links) ~= nil then
+    elseif s.listening or next(rec.links) ~= nil then
       local act, key, state = sample(rec)
       if act ~= rec.act or key ~= rec.key then
         apply(rec, -1)
@@ -738,6 +738,62 @@ function E.breakdown(vunit, window)
     end,
     list = list,
   }
+end
+
+------------------------------------------------------------------------------
+-- For the seismic survey (scripts/survey.lua)
+------------------------------------------------------------------------------
+
+-- While a survey is on, machines are sampled even if no detector hears them.
+function E.set_listening(on) storage.env.listening = on or nil end
+
+-- How many times the sampling has been round every source.
+function E.rounds() return storage.env.rounds or 0 end
+
+-- The running machines within reach of x, y, summed over squares of `bin` tiles: an array of
+-- {x, y, w, key}, with the power weight w and the key of a spectrum for E.survey_psd.
+function E.survey_sources(surface_index, x, y, reach, bin)
+  local out, squares = {}, {}
+  for _, rec in pairs(storage.env.sources) do
+    local key = rec.key
+    if key and rec.act > 0 and rec.surface == surface_index
+        and math.abs(rec.x - x) <= reach and math.abs(rec.y - y) <= reach then
+      local of_key = squares[key]
+      if not of_key then of_key = {}; squares[key] = of_key end
+      local square = math.floor(rec.x / bin) * 1e6 + math.floor(rec.y / bin)
+      local s = of_key[square]
+      if not s then
+        s = {x = 0, y = 0, w = 0, key = key}
+        of_key[square] = s
+        out[#out + 1] = s
+      end
+      -- x and y hold the weighted sums until the end.
+      s.x, s.y, s.w = s.x + rec.act * rec.x, s.y + rec.act * rec.y, s.w + rec.act
+    end
+  end
+  for _, s in ipairs(out) do s.x, s.y = s.x / s.w, s.y / s.w end
+  return out
+end
+
+-- The spectrum of a key from E.survey_sources, or of a carriage's state.
+function E.survey_psd(key, carriage)
+  if carriage then return S.render(S.carriage(carriage)) end
+  return group_spectrum(key).psd
+end
+
+-- Call f(key, state, x, y) for each moving carriage, its state rounded so that few differ.
+function E.each_moving_carriage(surface, f)
+  for _, train in pairs(game.train_manager.get_trains{surface = surface, is_moving = true}) do
+    local max = math.max(train.max_forward_speed or 0, train.max_backward_speed or 0, 1e-6)
+    for _, c in pairs(train.carriages) do
+      local state = carriage_state(c, train.speed, max)
+      state.v, state.mass = math.max(5, bucket(state.v, 5)), math.max(25, bucket(state.mass, 25))
+      state.throttle = state.throttle and bucket(state.throttle, 0.25)
+      local pos = c.position
+      f(string.format("carriage|%g|%g|%g|%g|%s", state.v, state.mass, state.length, state.joint, tostring(state.throttle)),
+        state, pos.x, pos.y)
+    end
+  end
 end
 
 -- Ground displacement (m/sqrt(Hz)) at one frequency at a detector's first station, in

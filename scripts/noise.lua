@@ -332,7 +332,7 @@ function N.gas_damping(f, p, c)
 end
 
 -- T2300411 INS-2.2: the strength of scattered light, which grows with power.
-local function scatter_amplitude(p, o)
+function N.scatter_amplitude(p, o)
   local amp = 2e-4 * p.scatter * math.sqrt(o.arm_power / 1e5)
   -- A delay line's spots sit side by side on its mirrors, and light scattered from one spot
   -- into the path of another recombines with the beam: the more passes, the more of it
@@ -423,7 +423,7 @@ function N.terms_at(f, p, c, o, i)
     end
   end
   t.env_seismic, t.env_newtonian, t.scatter =
-    N.factory_terms(f, p, isolation, scatter_amplitude(p, o), g, grav, env and env.v_rms or 0)
+    N.factory_terms(f, p, isolation, N.scatter_amplitude(p, o), g, grav, env and env.v_rms or 0)
   return t
 end
 
@@ -471,7 +471,7 @@ end
 -- configuration that gave `curve`: a function of c.env, or of nil for a silent factory. Only the
 -- factory's terms are worked out again for each, so many can be tried.
 function N.range_by_env(curve, p, c)
-  local amp, rest, isolation = scatter_amplitude(p, curve.optics), {}, {}
+  local amp, rest, isolation = N.scatter_amplitude(p, curve.optics), {}, {}
   for i = N.BAND_FIRST, N.BAND_LAST do
     local sum = 0
     for _, k in ipairs(N.TERMS) do

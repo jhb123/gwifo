@@ -74,7 +74,19 @@ script.on_event(defines.events.on_tick, function(e)
     report("t=" .. t, v)
   end
 
+  -- The seismic survey, beside the detector: before it has heard the train, and after listening to
+  -- it for ten seconds.
+  if t > T_ON - 660 and t <= T_ON - 60 and t % 60 == 0 then
+    local at = {{x = 100, y = 100}}
+    storage.survey = storage.survey or remote.call("gwifo", "survey_at", 1, "player", "km", at)[1]
+    storage.survey_trains = remote.call("gwifo", "survey_at", 1, "player", "km", at, true)[1]
+  end
+
   if t == T_ON then
+    log(string.format("GWTEST the survey gives %.1f%% of the range, or %.1f%% with the train", 100 * storage.survey, 100 * storage.survey_trains))
+    if not (storage.survey < 1 and storage.survey_trains < storage.survey) then
+      return fail("the survey does not hear the factory or its train")
+    end
     local s, v, id = status()
     report("factory on", v)
     local fs = remote.call("gwifo", "factory_status")

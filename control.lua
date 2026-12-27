@@ -15,6 +15,7 @@ interferometer after Weiss (1972), Fig. 1:
   scripts/parts_runtime.lua the parts that technologies unlock (parts/)
   scripts/weber_bars.lua  the Weber bars of the prologue: noise, partners and the trickle
   scripts/gui/            the windows: chambers, vacuum, and the detector network
+  scripts/survey.lua      the seismic survey, which colours the ground by how quiet it is
   scripts/sequence.lua    /gw-next: every event of the mod in order
   scripts/commands.lua    console commands
   scripts/remote.lua      the remote interface the tests use
@@ -42,6 +43,7 @@ local NetworkPanel = require("scripts.gui.network_panel")
 local LaserBay = require("scripts.detector.laser_bay")
 local TunnelTubes = require("scripts.detector.tunnel_tubes")
 local Bars = require("scripts.weber_bars")
+local Survey = require("scripts.survey")
 
 require("scripts.commands")
 require("scripts.remote")
@@ -160,6 +162,7 @@ end)
 script.on_event(defines.events.on_script_trigger_effect, Env.on_trigger)
 script.on_event(defines.events.on_tick, function(event)
   Env.on_tick(event)
+  Survey.on_tick()
   Factory.on_tick()
 end)
 
@@ -195,6 +198,7 @@ end)
 
 script.on_configuration_changed(function()
   S.init_storage()
+  Survey.stop_all()
   -- Windows left open in the save may be laid out as an older version laid them out.
   for _, player in pairs(game.players) do
     FacilityWindow.close(player)
@@ -264,7 +268,7 @@ script.on_event(defines.events.on_gui_click, function(event)
     VacuumPanel.close(game.get_player(event.player_index))
     return
   end
-  if FacilityWindow.on_click(event) then return end
+  if Survey.on_click(event) or FacilityWindow.on_click(event) then return end
   NetworkPanel.on_click(event)
 end)
 
@@ -278,7 +282,14 @@ script.on_event(defines.events.on_gui_selected_tab_changed, NetworkPanel.on_tab_
 
 -- The detector network window, from the shortcut bar or its keys (prototypes/inputs.lua).
 script.on_event(defines.events.on_lua_shortcut, function(event)
-  if event.prototype_name == NetworkPanel.SHORTCUT then NetworkPanel.toggle(game.get_player(event.player_index)) end
+  local player = game.get_player(event.player_index)
+  if event.prototype_name == NetworkPanel.SHORTCUT then NetworkPanel.toggle(player) end
+  if event.prototype_name == Survey.SHORTCUT then Survey.toggle(player) end
+end)
+-- The seismic survey, from the shortcut bar, its keys, or a vertex chamber in hand.
+script.on_event("gw-toggle-survey", function(event) Survey.toggle(game.get_player(event.player_index)) end)
+script.on_event(defines.events.on_player_cursor_stack_changed, function(event)
+  Survey.on_cursor(game.get_player(event.player_index))
 end)
 script.on_event("gw-toggle-network", function(event)
   NetworkPanel.toggle(game.get_player(event.player_index))

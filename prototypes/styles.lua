@@ -12,4 +12,7 @@ data:extend({
   bar("gw-gui-wire", {0.55, 0.55, 0.55}),
 })
 
+-- The survey's colours, for its legend (scripts/survey.lua).
+for i, band in ipairs(require("shared.survey_bands")) do data:extend({bar("gw-gui-survey-" .. i, band.colour)}) end
+
 data.raw["gui-style"].default.gw_stretched_image = {type = "image_style", stretch_image_to_widget_size = true}

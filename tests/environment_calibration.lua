@@ -153,3 +153,53 @@ for tier = 1, 3 do
   for _, f in ipairs(probe_f) do row = row .. string.format(" %10.2e", math.sqrt(S.density(comps, f))) end
   print(row .. string.format("   (%d components)", #comps))
 end
+
+-- The survey's shortcut (scripts/siting.lua) against the whole noise curve: a chamber at some
+-- distances from ten of each source.
+local Siting = require("scripts.siting")
+local worst, worst_at = 0, ""
+for _, det in ipairs(detectors) do
+  local p, c = params_through(det[2]), config(det)
+  local range_with = N.range_by_env(N.curve(p, c), p, c)
+  local ref = Siting.reference(p, c)
+  for _, src in ipairs(sources) do
+    local spec = spectrum(src[2], src[3])
+    for _, r in ipairs({10, 30, 100, 300}) do
+      local acc = G.new_acc(1)
+      G.accumulate(acc, spec, G.bucket(r), 10, 10, 1, "x", N.CRAB_FREQ)
+      local exact = range_with(G.to_env(acc, nil, N.CRAB_FREQ)) / range_with(nil)
+      local quick = Siting.share_kept(ref, Siting.blocks({{x = r, y = 0, w = 10, key = "x"}}), 0, 0,
+                                      function(_, b) return Siting.profile(spec.psd, b) end)
+      if math.abs(quick - exact) > worst then
+        worst = math.abs(quick - exact)
+        worst_at = string.format("%s, %s at %d tiles: %.3f, not %.3f", det[1], src[1], r, quick, exact)
+      end
+    end
+  end
+end
+-- A field of 400 machines, its near edge at some distances: summed in blocks, and one by one.
+do
+  local det = detectors[2]
+  local p, c = params_through(det[2]), config(det)
+  local ref = Siting.reference(p, c)
+  local spec = spectrum("steam-engine", {sprite = SPRITE["steam-engine"]})
+  local function profile(_, b) return Siting.profile(spec.psd, b) end
+  for _, r in ipairs({10, 60, 120, 140, 200, 400}) do
+    local field, single = {}, {}
+    for x = 0, 19 do for y = 0, 19 do
+      local s = {x = r + 8 * x, y = 8 * y, w = 1, key = "x"}
+      field[#field + 1] = s
+      single[#single + 1] = {x = s.x, y = s.y, w = 1, key = "x", parts = {s}}
+    end end
+    local quick, exact = Siting.share_kept(ref, Siting.blocks(field), 0, 0, profile), Siting.share_kept(ref, single, 0, 0, profile)
+    if math.abs(quick - exact) > worst then
+      worst, worst_at = math.abs(quick - exact), string.format("a field at %d tiles: %.3f, not %.3f", r, quick, exact)
+    end
+  end
+end
+print("")
+print(string.format("Survey: at most %.1f%% of the range out (%s)", 100 * worst, worst_at))
+if worst > 0.03 then
+  print("FAIL: the survey strays from the noise curve")
+  os.exit(1)
+end
