@@ -248,6 +248,8 @@ remote.add_interface("gwifo", {
     local v = storage.vertices[unit]
     return v and v.last and StatusPanel.pem_rows(v, v.last)
   end,
+  -- Turn random earthquakes off, for tests. /gw-event earthquake still makes one.
+  stop_random_earthquakes = function() storage.no_random_earthquakes = true end,
   -- A vertex's vacuum as its window sums it up (scripts/detector/vacuum_outlook.lua), for tests.
   -- afresh: work the forecast out now, whole.
   vacuum_outlook = function(unit, afresh)

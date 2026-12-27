@@ -426,6 +426,7 @@ script.on_event(defines.events.on_tick, function(e)
     for _, n in pairs(surface.find_entities_filtered{force = "enemy"}) do n.destroy() end
     remote.call("gwifo", "research_all")
     remote.call("gwifo", "build_demo", 1, 0, 0, 24)
+    remote.call("gwifo", "stop_random_earthquakes")   -- one would raise an alert of its own
     remote.call("gwifo", "build_kagra_demo", 1, 400, 0, 24)
     remote.call("gwifo", "build_prototype_demo", 1, 0, 400, 10)
     storage.km = surface.find_entities_filtered{name = "gw-vertex-chamber"}[1]

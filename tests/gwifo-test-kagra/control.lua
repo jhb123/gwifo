@@ -45,6 +45,8 @@ local TESTS = {
     end
     for _, e in pairs(game.surfaces[1].find_entities_filtered{force = "enemy"}) do e.destroy() end
     remote.call("gwifo", "research_all")
+    -- One would damage a tower in the middle of another check.
+    remote.call("gwifo", "stop_random_earthquakes")
     storage.unit = remote.call("gwifo", "build_demo", 1, 0, 4000, 24, {kagra = true})
     if not storage.unit then return fail("the KAGRA-type demo was not built") end
     -- A warm detector on the same site, turned half round so that its arms run west and

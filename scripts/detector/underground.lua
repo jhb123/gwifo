@@ -237,8 +237,10 @@ function U.earthquake(force)
   return #list
 end
 
--- Roll for an earthquake, once an update.
+-- Roll for an earthquake, once an update. Tests turn these off (scripts/remote.lua), so that none
+-- strikes but those they ask for.
 function U.maybe_earthquake(dt)
+  if storage.no_random_earthquakes then return end
   local chance = dt / (U.EARTHQUAKE_HOURS * 3600)
   for index in pairs(kagra_by_force()) do
     if math.random() < chance then U.earthquake(game.forces[index]) end
