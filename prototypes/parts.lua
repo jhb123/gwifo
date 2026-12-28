@@ -82,6 +82,11 @@ local function building(part)
   e.max_health = 200 * part.size
   boxes(e, part.size)
   e.picture = picture_of(sprites_of(part))
+  if part.radius then
+    e.radius_visualisation_specification = {
+      sprite = {filename = "__gwifo__/graphics/parts/radius-circle.png", size = 512}, distance = part.radius,
+    }
+  end
   return e
 end
 

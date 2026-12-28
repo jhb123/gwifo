@@ -317,9 +317,10 @@ Blasts and launches near a test mass break lock, as earthquakes do at LIGO, and 
 
 Environment uses Factorio's own scale of 1 tile = 1 m; only the strain uses 20 m a tile.
 "Environment" above the noise curve lists what shakes the detector: each kind of machine, train or blast, its share of the ground noise, where the loudest one stands, and the range you would gain if that kind fell silent. The costliest comes first, and "Map" shows you the loudest one.
-The seismic survey, on the shortcut bar and ALT+V, helps you choose where to build. It colours the ground around you, in the world and on the map, by how much of its range a detector would keep with a chamber there, from teal for quiet to dark red for loud, and writes the figure on each square.
-Holding a vertex chamber turns it on for that class of detector until you put the chamber away.
-It assumes all of your research and arms as long as your longest, and it hears trains only as they pass, so leave it on for a few minutes beside a railway. The end stations hear the ground where they stand too, so look for three quiet places.
+The seismic survey helps you choose where to build. It shows only the ground within 64 tiles of a geophone, which the Weiss report unlocks, so place geophones where you might build. A kilometre detector needs one near each of its three stations.
+It is an option of the map view: with the map open, click the button at the top left, or press ALT+V. It colours the ground round your geophones by how much of its range a detector would keep with a chamber there, from teal for quiet to dark red for loud. Its window says what share of the range each colour stands for.
+Holding a vertex chamber turns it on too, in the world as well as on the map, for that class of detector until you put the chamber away.
+It assumes all of your research and arms as long as your longest, and it hears trains only as they pass, so leave it on for a few minutes with the map on that surface. The end stations hear the ground where they stand too, so look for three quiet places.
 Hover on the ground motion for a summary, and `/gw-env` shows how many sources the detectors are tracking.
 `just calibrate-env` prints how far each source must be from an end station to cost under 1% or 10% of the range: for Advanced LIGO, about 90 tiles for one assembling machine, 290 for a steam turbine, and 900 for a fast train.
 [docs/environment.md](environment.md) sets out the physics, its sources, and which numbers are game choices.

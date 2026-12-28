@@ -2,7 +2,7 @@
 -- which gives it a player, and `just screenshots-gui` runs it with graphics and saves a picture
 -- of each step to script-output/gwifo-gui/. It opens every window, moves parts between the
 -- player and a chamber's slots, breaks the lock to see the graph of the last lock loss, and
--- turns the pages of the network window. It turns on the seismic survey, and holds a chamber to see it, and breaks the lock from afar to see the alerts. Logs "GWTEST PASS" or "GWTEST FAIL: <reason>".
+-- turns the pages of the network window. It turns on the seismic survey from the map, and holds a chamber to see it, and breaks the lock from afar to see the alerts. Logs "GWTEST PASS" or "GWTEST FAIL: <reason>".
 
 local FIRST, EVERY = 240, 70   -- the tick of the first step, and the ticks from one to the next
 
@@ -67,6 +67,10 @@ local function one(name, near)
   return game.surfaces[1].find_entities_filtered{name = name, position = near, radius = 60, limit = 1}[1]
 end
 local function count(entity, name) return entity.get_item_count(name) end
+
+local function leave_map()
+  player().set_controller{type = defines.controllers.character, character = game.surfaces[1].find_entities_filtered{type = "character"}[1]}
+end
 
 -- Each step has a name, for its picture and its failure.
 local STEPS = {
@@ -261,21 +265,54 @@ local STEPS = {
     open(storage.prototype)
     storage.prototype.destroy()
   end},
-  {"survey", function()
+  {"survey-option", function()
     storage.drawn = #rendering.get_all_objects("gwifo")
+    need(not player().gui.top.gw_survey_option, "the survey's option shows without the map")
     remote.call("gwifo", "toggle_survey", 1)
+    need(not remote.call("gwifo", "survey", 1), "the survey turned on without the map")
+    player().set_controller{type = defines.controllers.remote, position = storage.km.position, surface = game.surfaces[1]}
+  end},
+  {"survey", function()
+    need(player().gui.top.gw_survey_option, "the map has no option for the survey")
+    need(not remote.call("gwifo", "survey", 1), "the survey is on before its option is")
+    click(player().gui.top.gw_survey_option.gw_survey_toggle)
+    need(player().gui.top.gw_survey_option.gw_survey_toggle.toggled, "the survey's option does not show that it is on")
     need(remote.call("gwifo", "survey", 1).class == "km", "the survey is not for a kilometre detector")
     need(player().gui.screen.gw_survey, "the survey has no legend")
   end},
   {"survey-drawn", function()
     local n = 0
-    for _, text in pairs(remote.call("gwifo", "survey", 1).cells) do
+    for _, share in pairs(remote.call("gwifo", "survey", 1).cells) do
       n = n + 1
-      need(text:match("^%d+%%$"), "a cell of the survey says " .. text)
+      need(share >= 0 and share <= 1.001, "a cell of the survey keeps " .. share .. " of the range")
     end
-    need(n > 100, "the survey drew only " .. n .. " cells")
-    remote.call("gwifo", "toggle_survey", 1)
+    for _, object in pairs(rendering.get_all_objects("gwifo")) do
+      need(object.type ~= "text" or not tostring(object.text):match("^%d+%%$"), "the survey writes numbers on the ground")
+    end
+    -- Only round the demo detector's geophones.
+    need(n > 40, "the survey drew only " .. n .. " cells")
+    local phones = game.surfaces[1].find_entities_filtered{name = "gw-seismometer", force = "player"}
+    for id in pairs(remote.call("gwifo", "survey", 1).cells) do
+      local cx, cy = id:match("^(-?%d+),(-?%d+)$")
+      local near = false
+      for _, g in pairs(phones) do
+        near = near or (cx * 16 + 8 - g.position.x) ^ 2 + (cy * 16 + 8 - g.position.y) ^ 2 <= 64 ^ 2
+      end
+      need(near, "the survey shows ground that no geophone hears, at " .. id)
+    end
+    need(not player().gui.screen.gw_survey.none.visible, "the survey asks for a geophone where there are some")
+    -- Leaving the map hides it, and the map remembers that it is on.
+    leave_map()
+  end},
+  {"survey-map-closed", function()
+    need(not remote.call("gwifo", "survey", 1) and not player().gui.top.gw_survey_option, "the survey stayed when the map closed")
+    player().set_controller{type = defines.controllers.remote, position = storage.km.position, surface = game.surfaces[1]}
+  end},
+  {"survey-map-opened", function()
+    need(remote.call("gwifo", "survey", 1), "the map forgot that the survey was on")
+    click(player().gui.top.gw_survey_option.gw_survey_toggle)
     need(not remote.call("gwifo", "survey", 1), "the survey did not close")
+    leave_map()
     local left = #rendering.get_all_objects("gwifo") - storage.drawn
     need(math.abs(left) < 50, "the survey left " .. left .. " drawings behind")
   end},
@@ -295,13 +332,25 @@ local STEPS = {
     player().teleport({0, 0}, surface)
     player().cursor_stack.set_stack{name = "gw-prototype-vertex-chamber", count = 1}
   end},
-  {"survey-held-drawn", function()
+  {"survey-no-geophone", function()
     local s = remote.call("gwifo", "survey", 1)
     need(s and s.held == "prototype" and not s.manual, "a chamber in hand did not turn on its survey")
-    local near, far = tonumber(s.cells["1,0"]:match("%d+")), tonumber(s.cells["-5,0"]:match("%d+"))
+    need(not next(s.cells), "the survey shows ground with no geophone")
+    need(player().gui.screen.gw_survey.none.visible, "the survey does not ask for a geophone")
+    storage.geophone = player().surface.create_entity{name = "gw-seismometer", position = {0.5, 0.5}, force = "player", raise_built = true}
+  end},
+  {"survey-held-drawn", function()
+    local s = remote.call("gwifo", "survey", 1)
+    need(s.cells["1,0"] and s.cells["-4,0"] and not s.cells["-5,0"], "the survey does not show the ground within 64 tiles of a geophone")
+    need(not player().gui.screen.gw_survey.none.visible, "the survey still asks for a geophone")
+    local near, far = 100 * s.cells["1,0"], 100 * s.cells["-4,0"]
     need(near < 90 and far > near, "the survey reads " .. near .. "% beside the furnaces and " .. far .. "% away from them")
   end},
+  {"survey-geophone-gone", function()
+    storage.geophone.destroy()
+  end},
   {"survey-put-down", function()
+    need(not next(remote.call("gwifo", "survey", 1).cells), "the survey outlived its geophone")
     player().cursor_stack.clear()
   end},
   {"survey-gone", function()
@@ -382,6 +431,7 @@ local STEPS = {
     game.surfaces[1].create_entity{name = "gw-beam-tube", position = storage.tube.position, direction = storage.tube.direction,
                                    force = "player", raise_built = true}
   end},
+  {"vacuum-forecast", function() end},   -- time for the forecast, whatever the tick
   {"vacuum-vented", function()
     local found = false
     for i = 1, 3 do
@@ -413,7 +463,8 @@ local STEPS = {
     remote.call("gwifo", "toggle_survey", 1)
   end},
   {"survey-map-drawn", function()
-    need(remote.call("gwifo", "survey", 1).cells["50,50"], "the survey is not where the player looks on the map")
+    local cells = remote.call("gwifo", "survey", 1).cells
+    need(next(cells) and not cells["50,50"], "the survey is not round the geophones, wherever the player looks")
     remote.call("gwifo", "toggle_survey", 1)
   end},
   {"end", function() need(not window(), "the window came back") end},

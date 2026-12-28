@@ -42,7 +42,8 @@ data:extend({
   },
 })
 
--- The seismic survey (scripts/survey.lua), from the shortcut bar or with ALT + V.
+-- The seismic survey (scripts/survey.lua), an option of the map view: its key, and its button's
+-- picture, drawn by art/icons/shortcut_icon.py.
 data:extend({
   {
     type = "custom-input",
@@ -52,15 +53,10 @@ data:extend({
     order = "c[survey]",
   },
   {
-    type = "shortcut",
-    name = "gw-survey",
-    order = "z[gwifo]-c[survey]",
-    action = "lua",
-    associated_control_input = "gw-toggle-survey",
-    toggleable = true,
-    icon = "__gwifo__/graphics/shortcut/survey-x56.png",
-    icon_size = 56,
-    small_icon = "__gwifo__/graphics/shortcut/survey-x24.png",
-    small_icon_size = 24,
+    type = "sprite",
+    name = "gw-survey-option",
+    filename = "__gwifo__/graphics/shortcut/survey-x56.png",
+    size = 56,
+    flags = {"gui-icon"},
   },
 })

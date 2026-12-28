@@ -74,6 +74,7 @@ local function on_built(event)
   Env.register(e)
   Bars.register(e)
   PartsRuntime.on_built(e)
+  Survey.on_built(e)
   Fittings.set_laser_power(e)
   LaserBay.on_built(e)
 end
@@ -288,9 +289,8 @@ script.on_event(defines.events.on_gui_selected_tab_changed, NetworkPanel.on_tab_
 script.on_event(defines.events.on_lua_shortcut, function(event)
   local player = game.get_player(event.player_index)
   if event.prototype_name == NetworkPanel.SHORTCUT then NetworkPanel.toggle(player) end
-  if event.prototype_name == Survey.SHORTCUT then Survey.toggle(player) end
 end)
--- The seismic survey, from the shortcut bar, its keys, or a vertex chamber in hand.
+-- The seismic survey, from its keys while the map is open, or a vertex chamber in hand.
 script.on_event("gw-toggle-survey", function(event) Survey.toggle(game.get_player(event.player_index)) end)
 script.on_event(defines.events.on_player_cursor_stack_changed, function(event)
   Survey.on_cursor(game.get_player(event.player_index))

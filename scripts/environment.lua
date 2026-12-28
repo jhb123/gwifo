@@ -750,14 +750,13 @@ function E.set_listening(on) storage.env.listening = on or nil end
 -- How many times the sampling has been round every source.
 function E.rounds() return storage.env.rounds or 0 end
 
--- The running machines within reach of x, y, summed over squares of `bin` tiles: an array of
+-- The running machines of a surface, summed over squares of `bin` tiles: an array of
 -- {x, y, w, key}, with the power weight w and the key of a spectrum for E.survey_psd.
-function E.survey_sources(surface_index, x, y, reach, bin)
+function E.survey_sources(surface_index, bin)
   local out, squares = {}, {}
   for _, rec in pairs(storage.env.sources) do
     local key = rec.key
-    if key and rec.act > 0 and rec.surface == surface_index
-        and math.abs(rec.x - x) <= reach and math.abs(rec.y - y) <= reach then
+    if key and rec.act > 0 and rec.surface == surface_index then
       local of_key = squares[key]
       if not of_key then of_key = {}; squares[key] = of_key end
       local square = math.floor(rec.x / bin) * 1e6 + math.floor(rec.y / bin)

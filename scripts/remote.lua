@@ -182,7 +182,7 @@ remote.add_interface("gwifo", {
   -- Handle a GUI event as the game would send it, for tests, which cannot raise one: event holds
   -- the element, the player's index, and what else its kind has.
   gui_event = function(kind, event)
-    if kind == "click" then return FacilityWindow.on_click(event) or NetworkPanel.on_click(event)
+    if kind == "click" then return Survey.on_click(event) or FacilityWindow.on_click(event) or NetworkPanel.on_click(event)
     elseif kind == "inventory" then return FacilityWindow.on_inventory_action(event)
     elseif kind == "checked" then return NetworkPanel.on_checked(event)
     elseif kind == "tab" then return NetworkPanel.on_tab_changed(event) end
@@ -270,7 +270,7 @@ remote.add_interface("gwifo", {
     local u = storage.surveys and storage.surveys[player_index]
     if not u then return nil end
     local out = {class = u.class, manual = u.manual, held = u.held, cells = {}}
-    for id, cell in pairs(u.cells) do out.cells[id] = cell.text.text end
+    for id, cell in pairs(u.cells) do out.cells[id] = cell.share end
     return out
   end,
   survey_at = function(surface_index, force_name, class, positions, listen)

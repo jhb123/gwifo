@@ -1,20 +1,29 @@
 --[[
-The seismic survey: an overlay, in the world and on the map, that colours the ground by how much
-of its range a detector would keep with a chamber there. A player turns it on from the shortcut
-bar, and holding a vertex chamber turns it on for as long as the chamber is held, for that class
-of detector.
+The seismic survey: an overlay, in the world and on the map, that colours the ground round a
+force's geophones by how much of its range a detector would keep with a chamber there. Ground that
+no geophone hears stays blank. It is an option of the map view, which shows while the map is open,
+and holding a vertex chamber turns it on for as long as the chamber is held, for that class of
+detector.
 
-A script cannot read where the cursor is, so the answer is written on the ground: each cell has
-its own number, and a caption that the game keeps at the cursor says what the numbers mean.
+The game lets no mod add to its own map options, so a button of the mod's stands at the top left
+while a player has the map open. storage.survey_on[player_index] is whether the option is on.
+
+A script cannot read where the cursor is, so the answer is the colour of the ground. The window
+says what each colour stands for, and a caption that the game keeps at the cursor what they show.
 
 storage.surveys[player_index] is a player's survey:
-  manual, held    why it is on: the shortcut, or the class of the chamber in hand
+  manual, held    why it is on: the map option, or the class of the chamber in hand
   class, surface  what it is worked out for
-  cells           ["x,y"] = {fill, chart, text}: what is drawn
-  sweep           {x, y, next}: the middle cell, and the next of ORDER to work out
-  blocks, ref     what the sweep hears, and the detector it asks for (scripts/siting.lua)
-A sweep works out a few cells a tick, from the player outwards, and starts again when the player
-moves on or its numbers are old.
+  cells           ["x,y"] = {fill, chart, share}: what is drawn, and the share of its range it stands for
+  sweep           {cells, next, x, y}: the cells to work out, the next of them, and where the
+                  player looked from
+  heard, blocks   when the machines were last listened to, and what was heard
+  ref             the detector it asks for (scripts/siting.lua)
+  any, version    whether a geophone hears this ground, and the state of the geophones it knows
+A sweep works out a few cells a tick, from the player outwards, and starts again when a geophone
+comes or goes, when the player moves on, or when what it heard is old.
+
+storage.geophones = {list = {[unit_number] = entity}, version}: every geophone, for all forces.
 
 Trains are heard only as they pass, so while any survey is on, storage.survey_trains keeps where
 the moving carriages have been. The longer the survey listens, the better it knows the railway.
@@ -26,16 +35,19 @@ local Siting = require("scripts.siting")
 local S = require("scripts.detector.state")
 local Detectors = require("shared.detectors")
 local BANDS = require("shared.survey_bands")
+local Parts = require("shared.parts")
 local W = require("scripts.gui.widgets")
 
 local M = {}
 
-M.SHORTCUT, M.WINDOW, M.CLOSE = "gw-survey", "gw_survey", "gw_survey_close"
+M.WINDOW, M.CLOSE = "gw_survey", "gw_survey_close"
+M.OPTION, M.TOGGLE = "gw_survey_option", "gw_survey_toggle"   -- the map option's frame and button
+local LOOK = 10       -- ticks between looks at who has the map open
 M.CELL = 16           -- tiles
-M.RADIUS = 16         -- cells from the middle to the edge
-local FOLLOW = 3      -- cells the player walks before the survey follows
+M.GEOPHONE = "gw-seismometer"
+M.RADIUS = Parts.by_name[M.GEOPHONE].radius   -- tiles that a geophone hears round it
+local FOLLOW = 128    -- tiles the player moves before an unfinished sweep starts again from there
 local FRESH = 300     -- ticks from one sweep's start to the next
-local REACH = 1000    -- tiles; the ground hides what is further away
 local BIN = 8         -- tiles; sources this close together are summed
 -- How much is done a tick for all players together, in blocks times cells, and the most cells.
 local WORK, MOST_CELLS = 2000, 8
@@ -43,17 +55,6 @@ local WORK, MOST_CELLS = 2000, 8
 local MEMORY = 600
 -- The arm length asked about, in tiles, for a force with no detector of the class.
 local ARMS = {km = 200, prototype = 10}
-
--- Cells round the middle, the nearest first.
-local ORDER = {}
-for x = -M.RADIUS, M.RADIUS do
-  for y = -M.RADIUS, M.RADIUS do ORDER[#ORDER + 1] = {x = x, y = y, r = x * x + y * y} end
-end
-table.sort(ORDER, function(a, b)
-  if a.r ~= b.r then return a.r < b.r end
-  if a.x ~= b.x then return a.x < b.x end
-  return a.y < b.y
-end)
 
 -- Not in storage: each is a pure function of its key.
 local profiles = {}
@@ -67,14 +68,75 @@ local function profile(key, b)
   return rows[b]
 end
 
+local function init()
+  storage.surveys = storage.surveys or {}
+  storage.survey_on = storage.survey_on or {}
+  storage.survey_trains = storage.survey_trains or {states = {}, surfaces = {}}
+  if not storage.geophones then
+    storage.geophones = {list = {}, version = 0}
+    for _, surface in pairs(game.surfaces) do
+      for _, e in pairs(surface.find_entities_filtered{name = M.GEOPHONE}) do storage.geophones.list[e.unit_number] = e end
+    end
+  end
+end
+
+------------------------------------------------------------------------------
+-- The geophones
+------------------------------------------------------------------------------
+
+function M.on_built(entity)
+  if entity.name ~= M.GEOPHONE then return end
+  init()
+  storage.geophones.list[entity.unit_number] = entity
+  storage.geophones.version = storage.geophones.version + 1
+end
+
+-- Forget the geophones that are gone, however they went.
+local function check_geophones()
+  local g = storage.geophones
+  for unit, e in pairs(g.list) do
+    if not e.valid then
+      g.list[unit] = nil
+      g.version = g.version + 1
+    end
+  end
+end
+
+-- The positions of a force's geophones on a surface.
+local function geophones(force, surface_index)
+  local out = {}
+  for _, e in pairs(storage.geophones.list) do
+    if e.valid and e.surface_index == surface_index and e.force == force then out[#out + 1] = e.position end
+  end
+  return out
+end
+
+-- The cells whose middle is within a geophone's reach, the nearest to `from` first, and the same
+-- cells by id.
+local function covered(force, surface_index, from)
+  local cells, by_id = {}, {}
+  for _, p in ipairs(geophones(force, surface_index)) do
+    for cx = math.floor((p.x - M.RADIUS) / M.CELL), math.floor((p.x + M.RADIUS) / M.CELL) do
+      for cy = math.floor((p.y - M.RADIUS) / M.CELL), math.floor((p.y + M.RADIUS) / M.CELL) do
+        local x, y, id = (cx + 0.5) * M.CELL, (cy + 0.5) * M.CELL, cx .. "," .. cy
+        if not by_id[id] and (x - p.x) ^ 2 + (y - p.y) ^ 2 <= M.RADIUS ^ 2 then
+          by_id[id] = true
+          cells[#cells + 1] = {x = cx, y = cy, r = (x - from.x) ^ 2 + (y - from.y) ^ 2}
+        end
+      end
+    end
+  end
+  table.sort(cells, function(a, b)
+    if a.r ~= b.r then return a.r < b.r end
+    if a.x ~= b.x then return a.x < b.x end
+    return a.y < b.y
+  end)
+  return cells, by_id
+end
+
 ------------------------------------------------------------------------------
 -- What the ground hears
 ------------------------------------------------------------------------------
-
-local function init()
-  storage.surveys = storage.surveys or {}
-  storage.survey_trains = storage.survey_trains or {states = {}, surfaces = {}}
-end
 
 local function hear_trains(surface)
   local all = storage.survey_trains
@@ -99,15 +161,11 @@ local function hear_trains(surface)
   end)
 end
 
-local function gather(surface_index, x, y)
-  local out = Env.survey_sources(surface_index, x, y, REACH, BIN)
+local function gather(surface_index)
+  local out = Env.survey_sources(surface_index, BIN)
   local log = storage.survey_trains.surfaces[surface_index]
   if log and log.seconds > 0 then
-    for _, h in pairs(log.heard) do
-      if math.abs(h.x - x) <= REACH and math.abs(h.y - y) <= REACH then
-        out[#out + 1] = {x = h.x, y = h.y, w = h.w / log.seconds, key = h.key}
-      end
-    end
+    for _, h in pairs(log.heard) do out[#out + 1] = {x = h.x, y = h.y, w = h.w / log.seconds, key = h.key} end
   end
   return out
 end
@@ -174,7 +232,7 @@ local function tint(band, alpha)
 end
 
 local function erase(cell)
-  for _, object in pairs(cell) do if object.valid then object.destroy() end end
+  for _, object in pairs({cell.fill, cell.chart}) do if object.valid then object.destroy() end end
 end
 
 local function erase_all(u)
@@ -186,10 +244,9 @@ end
 
 local function draw(player, u, cx, cy, share)
   local id, band = cx .. "," .. cy, band_of(share)
-  local number = string.format("%d%%", math.floor(100 * share + 0.5))
   local cell = u.cells[id]
-  if cell and cell.fill.valid and cell.chart.valid and cell.text.valid then
-    cell.fill.color, cell.chart.color, cell.text.text = tint(band, IN_WORLD), tint(band, ON_MAP), number
+  if cell and cell.fill.valid and cell.chart.valid then
+    cell.fill.color, cell.chart.color, cell.share = tint(band, IN_WORLD), tint(band, ON_MAP), share
     return
   end
   if cell then erase(cell) end
@@ -198,12 +255,7 @@ local function draw(player, u, cx, cy, share)
     return rendering.draw_rectangle{surface = u.surface, left_top = a, right_bottom = b, filled = true, players = {player},
                                     color = tint(band, alpha), draw_on_ground = true, render_mode = mode}
   end
-  u.cells[id] = {
-    fill = fill("game", IN_WORLD), chart = fill("chart", ON_MAP),
-    text = rendering.draw_text{surface = u.surface, target = {(cx + 0.5) * M.CELL, (cy + 0.5) * M.CELL}, text = number,
-                               color = {1, 1, 1, 0.9}, scale = 3, alignment = "center", vertical_alignment = "middle",
-                               players = {player}},
-  }
+  u.cells[id] = {fill = fill("game", IN_WORLD), chart = fill("chart", ON_MAP), share = share}
 end
 
 local function open_window(player, u)
@@ -222,6 +274,9 @@ local function open_window(player, u)
     row.add{type = "label", caption = band.least > 0 and {"gw.survey-band", least}
       or {"gw.survey-band-last", string.format("%d", 100 * BANDS[i - 1].least)}}
   end
+  local none = frame.add{type = "label", name = "none", caption = {"gw.survey-none", M.RADIUS}}
+  none.style.single_line, none.style.maximal_width, none.style.top_margin = false, 250, 4
+  none.style.font_color = {1, 0.75, 0.3}
   local trains = frame.add{type = "label", name = "trains", tooltip = {"gw.survey-trains-tip"}}
   trains.style.top_margin = 4
   local scale = player.display_scale
@@ -230,10 +285,26 @@ end
 
 local function sync_window(player, u)
   local frame = player.gui.screen[M.WINDOW]
+  if not frame then return end
   local log = storage.survey_trains.surfaces[u.surface]
-  if frame and log then
+  frame.none.visible, frame.trains.visible = not u.any, u.any and log ~= nil
+  if log then
     frame.trains.caption = W.with_info({"gw.survey-trains", string.format("%d", math.max(1, math.floor(log.seconds / 60)))})
   end
+end
+
+-- Say in the window, and at the cursor with a chamber in hand, whether any geophone hears this ground.
+local function sync_text(player, u)
+  u.any = #geophones(player.force, u.surface) > 0
+  sync_window(player, u)
+  if u.held and not u.caption then
+    u.caption = rendering.draw_text{surface = u.surface, target = {type = "cursor", offset = {0, 3.2}}, text = "",
+                                    color = {1, 1, 1}, scale = 1.2, alignment = "center", players = {player}}
+  elseif not u.held and u.caption then
+    u.caption.destroy()
+    u.caption = nil
+  end
+  if u.caption then u.caption.text = {u.any and "gw.survey-cursor" or "gw.survey-cursor-none"} end
 end
 
 ------------------------------------------------------------------------------
@@ -248,18 +319,40 @@ local function stop(player_index)
   Env.set_listening(next(storage.surveys) ~= nil)
   local player = game.get_player(player_index)
   if player then
-    player.set_shortcut_toggled(M.SHORTCUT, false)
     local frame = player.gui.screen[M.WINDOW]
     if frame then frame.destroy() end
   end
 end
 M.stop = stop
 
--- Make a player's survey match why it is on. manual: nil leaves it as it was.
-local function settle(player, manual)
+local function map_open(player)
+  return player.controller_type == defines.controllers.remote or player.render_mode ~= defines.render_mode.game
+end
+
+-- Show the map option while it can be used, and hide it otherwise. In the game's top area it stands
+-- at the top left of the map, beside the list of surfaces when there is one.
+local function sync_option(player)
+  local top, old = player.gui.top, player.gui.screen[M.OPTION]
+  if old then old.destroy() end   -- where it stood before
+  local frame = top[M.OPTION]
+  if not (map_open(player) and not player.surface.platform and class_for(player.force)) then
+    if frame then frame.destroy() end
+    return
+  end
+  if not frame then
+    frame = top.add{type = "frame", name = M.OPTION, style = "slot_window_frame"}
+    frame.add{type = "sprite-button", name = M.TOGGLE, style = "slot_button", sprite = "gw-survey-option",
+              tooltip = {"gw.survey-option-tip"}}
+  end
+  frame[M.TOGGLE].toggled = storage.survey_on[player.index] == true
+end
+
+-- Make a player's survey match why it is on: the map option, while the map is open, or a chamber
+-- in hand.
+local function settle(player)
   init()
   local u = storage.surveys[player.index]
-  if manual == nil then manual = u ~= nil and u.manual or false end
+  local manual = storage.survey_on[player.index] == true and map_open(player)
   local held = held_class(player)
   if player.surface.platform then manual, held = false, nil end   -- no ground to shake
   local class = held or (manual and class_for(player.force)) or nil
@@ -272,24 +365,20 @@ local function settle(player, manual)
     open_window(player, u)
   end
   u.manual, u.held = manual, held
-  player.set_shortcut_toggled(M.SHORTCUT, manual)
-  if held and not u.caption then
-    u.caption = rendering.draw_text{surface = u.surface, target = {type = "cursor", offset = {0, 3.2}}, text = {"gw.survey-cursor"},
-                                    color = {1, 1, 1}, scale = 1.2, alignment = "center", players = {player}}
-  elseif not held and u.caption then
-    u.caption.destroy()
-    u.caption = nil
-  end
+  sync_text(player, u)
 end
 
+-- Turn the map option on or off, from its button or its key.
 function M.toggle(player)
   init()
-  local u = storage.surveys[player.index]
-  if not (u and u.manual) and not class_for(player.force) then
-    player.create_local_flying_text{text = {"gw.survey-locked"}, create_at_cursor = true}
+  local refusal = not class_for(player.force) and "gw.survey-locked" or not map_open(player) and "gw.survey-map-only"
+  if refusal then
+    player.create_local_flying_text{text = {refusal}, create_at_cursor = true}
     return
   end
-  settle(player, not (u and u.manual))
+  storage.survey_on[player.index] = not storage.survey_on[player.index] or nil
+  settle(player)
+  sync_option(player)
 end
 
 function M.on_cursor(player)
@@ -298,66 +387,85 @@ function M.on_cursor(player)
   settle(player)
 end
 
--- The window's close button. With a chamber in hand the survey itself stays.
+-- The map option, and the window's close button, which turns the option off if it is what shows the
+-- survey. With a chamber in hand the survey itself stays.
 function M.on_click(event)
-  if not (event.element.valid and event.element.name == M.CLOSE) then return false end
+  local name = event.element.valid and event.element.name
+  if name ~= M.CLOSE and name ~= M.TOGGLE then return false end
   local player = game.get_player(event.player_index)
-  settle(player, false)
+  if name == M.TOGGLE then
+    M.toggle(player)
+    return true
+  end
+  local u = storage.surveys and storage.surveys[player.index]
+  if u and u.manual then storage.survey_on[player.index] = nil end
+  settle(player)
+  sync_option(player)
   local frame = player.gui.screen[M.WINDOW]
   if frame then frame.destroy() end
   return true
 end
 
+-- For a new version of the mod: the geophones are found afresh.
 function M.stop_all()
   for index in pairs(storage.surveys or {}) do stop(index) end
+  storage.geophones = nil
 end
 
 ------------------------------------------------------------------------------
 -- The sweep
 ------------------------------------------------------------------------------
 
-local function begin_sweep(player, u, cx, cy)
-  u.sweep = {x = cx, y = cy, next = 1}
-  local x, y = (cx + 0.5) * M.CELL, (cy + 0.5) * M.CELL
-  local old = u.heard
-  if not old or game.tick - old.tick >= FRESH or math.abs(old.x - x) + math.abs(old.y - y) > REACH / 5 then
-    u.heard = {tick = game.tick, x = x, y = y}
-    u.blocks = Siting.blocks(gather(u.surface, x, y))
+local function begin_sweep(player, u)
+  local from, keep = player.position, nil
+  u.version = storage.geophones.version
+  u.sweep = {x = from.x, y = from.y, next = 1}
+  u.sweep.cells, keep = covered(player.force, u.surface, from)
+  if not u.heard or game.tick - u.heard >= FRESH then
+    u.heard = game.tick
+    u.blocks = Siting.blocks(gather(u.surface))
     u.ref = reference(player.force, Detectors.classes[u.class])
   end
   for id, cell in pairs(u.cells) do
-    local ax, ay = id:match("^(-?%d+),(-?%d+)$")
-    if math.abs(ax - cx) > M.RADIUS or math.abs(ay - cy) > M.RADIUS then
+    if not keep[id] then
       erase(cell)
       u.cells[id] = nil
     end
   end
+  sync_text(player, u)
 end
 
 local function step(player, u, share_of_work)
-  local cx, cy = math.floor(player.position.x / M.CELL), math.floor(player.position.y / M.CELL)
   local s = u.sweep
   if not s then
     if Env.rounds() < u.wait then return end   -- until each machine has been listened to
-    begin_sweep(player, u, cx, cy)
-  elseif math.max(math.abs(cx - s.x), math.abs(cy - s.y)) > FOLLOW
-      or s.next > #ORDER and game.tick - u.heard.tick >= FRESH then
-    begin_sweep(player, u, cx, cy)
+    begin_sweep(player, u)
+  elseif u.version ~= storage.geophones.version
+      or s.next > #s.cells and game.tick - u.heard >= FRESH
+      or s.next <= #s.cells and math.abs(player.position.x - s.x) + math.abs(player.position.y - s.y) > FOLLOW then
+    begin_sweep(player, u)
   end
   s = u.sweep
   local cells = math.max(1, math.min(MOST_CELLS, math.floor(share_of_work / (#u.blocks + 200))))
   for _ = 1, cells do
-    local at = ORDER[s.next]
+    local at = s.cells[s.next]
     if not at then return end
     s.next = s.next + 1
-    local x, y = s.x + at.x, s.y + at.y
-    draw(player, u, x, y, Siting.share_kept(u.ref, u.blocks, (x + 0.5) * M.CELL, (y + 0.5) * M.CELL, profile))
+    draw(player, u, at.x, at.y, Siting.share_kept(u.ref, u.blocks, (at.x + 0.5) * M.CELL, (at.y + 0.5) * M.CELL, profile))
   end
 end
 
 function M.on_tick()
+  if game.tick % LOOK == 0 then
+    init()
+    for _, player in pairs(game.connected_players) do
+      sync_option(player)
+      if storage.survey_on[player.index] then settle(player) end
+    end
+  end
   local surveys = storage.surveys
   if not surveys or next(surveys) == nil then return end
+  if game.tick % LOOK == 0 then check_geophones() end
   local on, surfaces = 0, {}
   for index, u in pairs(surveys) do
     local player = game.get_player(index)
@@ -366,7 +474,10 @@ function M.on_tick()
     else
       if u.surface ~= player.surface_index then settle(player) end
       u = surveys[index]
-      if u then on, surfaces[u.surface] = on + 1, true end
+      if u then
+        on = on + 1
+        if u.any then surfaces[u.surface] = true end
+      end
     end
   end
   if game.tick % 60 == 0 then
@@ -377,12 +488,12 @@ function M.on_tick()
 end
 
 -- For tests, which may have no player: the share of its range a class of detector keeps at each of
--- some positions, after listening for trains for another second if `listen` is set.
+-- some positions, whether or not a geophone hears them, after listening for trains for another second if `listen` is set.
 function M.at(surface_index, force, class, positions, listen)
   init()
   if listen then hear_trains(game.get_surface(surface_index)) end
-  local ref, first = reference(force, Detectors.classes[class]), positions[1]
-  local blocks, out = Siting.blocks(gather(surface_index, first.x, first.y)), {}
+  local ref = reference(force, Detectors.classes[class])
+  local blocks, out = Siting.blocks(gather(surface_index)), {}
   for i, at in ipairs(positions) do out[i] = Siting.share_kept(ref, blocks, at.x, at.y, profile) end
   return out, #blocks
 end

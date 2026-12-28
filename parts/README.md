@@ -32,6 +32,7 @@ The names and descriptions are in `locale/en/parts.cfg`.
 | `name` | The item, recipe, and entity name |
 | `kind` | One of the kinds above |
 | `size` | The width of a building or machine in tiles |
+| `radius` | For a building, how many tiles round it it covers. The game shows a circle of that size, drawn by `art/parts/radius_circle.py`, while the player holds it or points at it |
 | `tube_of` | For a tube, the beam tube it copies and joins |
 | `recipe` | `{ingredients = {{"steel-plate", 10}}, time = 10}`, with `count` for more than one made, `extra` for by-products, such as `{{"stone", 5}}`, and `category` for a recipe made only in one kind of machine, such as `"gw-polishing"` or `"chemistry"`. A fluid ingredient is written `{"petroleum-gas", 50, "fluid"}` |
 | `power` | For a powered building, what it draws |

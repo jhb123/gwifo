@@ -4,7 +4,7 @@ partnerships, for the detector network (scripts/gui/network_panel.lua), and a so
 the ground's trace under it, for the seismic survey (scripts/survey.lua).
 
 Usage: python3 -I art/icons/shortcut_icon.py MOD_ROOT
-It writes network and survey, each at 56 and 24 pixels, to graphics/shortcut/.
+It writes network at 56 and 24 pixels, and survey at 56, to graphics/shortcut/.
 """
 
 import os
@@ -51,5 +51,4 @@ def survey(size, width, dot):
 network(56, 3.2, 7).save(os.path.join(out, "network-x56.png"), optimize=True)
 network(24, 1.8, 3.4).save(os.path.join(out, "network-x24.png"), optimize=True)
 survey(56, 4, 5).save(os.path.join(out, "survey-x56.png"), optimize=True)
-survey(24, 2, 2.4).save(os.path.join(out, "survey-x24.png"), optimize=True)
 print("Wrote", out)
