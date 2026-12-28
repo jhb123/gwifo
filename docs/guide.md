@@ -151,7 +151,7 @@ These numbers are game choices.
 The interferometer is a Michelson interferometer in vacuum, with its mirrors on seismic suspensions, as in Fig. 1 of Weiss's paper.
 The script checks the layout once a second.
 
-- **Vertex chamber.** Holds the beam splitter. Put a beam splitter, a photodetector, and up to 4 seismic isolation stacks inside. Later upgrades go in here too: the input and output mode cleaners, the high quantum efficiency InGaAs photodetector, and the filter cavities. The chamber's window turns a slot yellow when research has made a part useful there.
+- **Vertex chamber.** Holds the beam splitter. Put a beam splitter, a photodetector, and up to 4 seismic isolation stacks inside. Later upgrades go in here too: the input and output mode cleaners, the high quantum efficiency InGaAs photodetector, and the filter cavities. Hover on a slot in the chamber's window to see whether your research asks for a part there.
 - **Arms.** Two straight lines of at least 8 beam tubes. Each line starts at the middle of one side of the vertex chamber, and the two arms must be perpendicular. Beam tubes cannot be built into corners or T-junctions. They run about 3 m up on supports, so you can walk under them, but not drive under them or through a pump chamber. Each tile stands for 20 m of arm.
 - **End stations.** One at the far end of each arm, centred on the tube. Put a test mass and seismic isolation stacks inside.
 
@@ -171,12 +171,12 @@ A vertex chamber opens a window with your inventory, a configuration pane and a 
 The windows of an end chamber and a laser have only the inventory and the configuration.
 
 The configuration pane has a slot for each part the building takes, laid out as the real ones stand along the beam: the laser and the recycling mirror before the beam splitter, an input test mass towards each arm, and the photodetector at the dark port.
-Hover on a slot to see what goes in it, and why.
+In a prototype, the slot towards each arm takes either a delay-line mirror, which folds the beam many times along the arm, or an input test mass, which makes the arm a cavity. Both arms need the same kind.
+Hover on a slot to see which part it is for, and why. Each component's own tooltip names its category, such as end test masses.
 A slot's colour says how much it matters:
 
 - Red is empty, and the detector cannot lock without it.
 - Green is required, and filled.
-- Yellow would help, given your research.
 - Grey is optional.
 
 Click a slot to take its part out, or to fit the one in your hand or your inventory. SHIFT and a click moves a part straight between the chamber and your inventory.

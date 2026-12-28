@@ -42,7 +42,7 @@ local CONFIG_PANE, PADDING, GAP, LEGEND_GAP = 440, 24, 12, 8
 local OTHER_HEIGHT = 405
 local EMPTY_OPACITY = 0.35
 
-local STYLES = {missing = "slot_sized_button_red", wanted = "yellow_slot_button", fitted = "slot_sized_button_green",
+local STYLES = {missing = "slot_sized_button_red", fitted = "slot_sized_button_green",
                 optional = "slot_button"}
 
 function M.is_target(entity)
@@ -249,31 +249,20 @@ local function item_line(unit)
   return line
 end
 
--- What a slot takes, whether it must be filled, why, and what could go in it.
-local function slot_tooltip(g, n, unit, state, notice, ctx)
+-- What a slot is, whether it must be filled, and why.
+local function slot_tooltip(g, n, unit, ctx)
   local required = n <= g.required
   local lines = {
-    {"", "[font=default-bold]", {"gw.slot-" .. g.key}, "[/font] - ",
+    {"", "[font=default-bold]", {"gw.slot-" .. g.text}, "[/font] - ",
      required and W.coloured({1, 0.6, 0.45}, {"gw.slot-required"}) or {"gw.slot-optional"}},
-    {"gw.slot-" .. g.key .. "-why"},
+    {"gw.slot-" .. g.text .. "-why"},
   }
-  if #g.items > 1 then
-    local accepts = {"", {"gw.slot-accepts"}}
-    for _, name in ipairs(g.items) do
-      if name ~= g.bad then
-        accepts[#accepts + 1] = " [item=" .. name .. "] "
-        accepts[#accepts + 1] = prototypes.item[name].localised_name
-      end
-    end
-    lines[#lines + 1] = accepts
-  end
-  if unit then lines[#lines + 1] = {"gw.slot-holds", item_line(unit)} end
   if unit and unit.name == g.bad then
     lines[#lines + 1] = W.coloured({1, 0.45, 0.35}, {"gw.slot-damaged"})
   elseif g.stages and n > ctx.usable_stages then
     lines[#lines + 1] = W.coloured({0.65, 0.65, 0.65}, {"gw.slot-stage-later"})
-  elseif state == "wanted" then
-    lines[#lines + 1] = W.coloured({1, 0.75, 0.3}, notice or {"gw.slot-wanted"})
+  else
+    lines[#lines + 1] = Slots.notice(g, unit, ctx)
   end
   lines[#lines + 1] = W.coloured({0.6, 0.8, 1}, {unit and "gw.slot-click-filled" or "gw.slot-click-empty"})
   return W.lines(lines)
@@ -286,14 +275,14 @@ local function sync_slots(pane, entity)
   each_slot(pane.gw_plan, function(button)
     local g, n = group_named(groups, button.tags.gw_slot), button.tags.n
     local unit = units[g.key][n]
-    local state, notice = Slots.state(g, n, unit, ctx)
+    local state = Slots.state(g, n, unit)
     if button.style.name ~= STYLES[state] then button.style = STYLES[state] end
     -- An empty slot shows a faint picture of the plainest part that goes in it.
     local plain = g.items[#g.items] ~= g.bad and g.items[#g.items] or g.items[1]
     button.sprite = "item/" .. (unit and unit.name or plain)
     button.opacity = unit and 1 or EMPTY_OPACITY
     button.quality = unit and unit.quality ~= "normal" and unit.quality or nil
-    button.tooltip = slot_tooltip(g, n, unit, state, notice, ctx)
+    button.tooltip = slot_tooltip(g, n, unit, ctx)
   end)
   -- Whatever else the chamber holds, to take out.
   local others = Slots.others(entity, groups)
@@ -382,7 +371,7 @@ function M.click_slot(player, key, n, shift)
   if not hand then return end
   if hand.valid_for_read then
     if not Slots.index_of(g.items, hand.name) then
-      return say(player, {"gw.slot-refused", hand.prototype.localised_name, {"gw.slot-" .. key}})
+      return say(player, {"gw.slot-refused", hand.prototype.localised_name, {"gw.slot-" .. g.text}})
     end
     local fitted, old = fit(entity, g, hand, n)
     if old then
@@ -396,7 +385,7 @@ function M.click_slot(player, key, n, shift)
     end
   else
     local stack = carried(player, g)
-    if not stack then return say(player, {"gw.slot-none-carried", {"gw.slot-" .. key}}) end
+    if not stack then return say(player, {"gw.slot-none-carried", {"gw.slot-" .. g.text}}) end
     if not fit(entity, g, stack, n) then say(player, {"gw.slot-no-room"}) end
   end
   M.changed(player)
@@ -502,7 +491,6 @@ local function build_configuration(pane, entity, is_vertex)
   key.style.vertical_align = "center"
   legend_key(key, "missing", "slot-key-missing", "slot-key-missing-tip")
   legend_key(key, "fitted", "slot-key-fitted", "slot-key-fitted-tip")
-  legend_key(key, "wanted", "slot-key-wanted", "slot-key-wanted-tip")
   legend_key(key, "optional", "slot-key-optional", "slot-key-optional-tip")
 end
 

@@ -41,7 +41,7 @@ local function click(element, more)
 end
 
 local function style(key) return slots()[key].style.name end
-local RED, GREEN, YELLOW, GREY = "slot_sized_button_red", "slot_sized_button_green", "yellow_slot_button", "slot_button"
+local RED, GREEN, GREY = "slot_sized_button_red", "slot_sized_button_green", "slot_button"
 
 local function open(entity)
   local p = player()
@@ -113,6 +113,8 @@ local STEPS = {
     -- A slot refuses what does not belong in it.
     click(slots()["photodetector-1"])
     need(player().cursor_stack.name == "gw-beam-splitter", "a photodetector slot took a beam splitter")
+    need(not serpent.line(slots()["input-test-mass-1"].tooltip):find("gw.slot-arm-mirror", 1, true),
+      "a kilometre detector's arms take delay-line mirrors")
   end},
   {"lock-loss", function()
     need(#lock_alerts() == 0, "a player at the detector's window was alerted to its lock loss")
@@ -176,7 +178,7 @@ local STEPS = {
   {"end-station", function()
     open(one("gw-end-station", storage.km.position))
     need(window() and not window().gw_row.gw_status, "an end station has a status pane")
-    need(style("test-mass-1") ~= RED, "the end station's test mass does not show")
+    need(style("test-mass-1") == GREEN, "the end station's fitted test mass is not green, as a required part")
     need(find(window(), "gw_owner"), "the end station does not name its detector")
   end},
   {"laser", function()
@@ -209,10 +211,20 @@ local STEPS = {
   {"prototype", function()
     open(storage.prototype)
     need(style("input-test-mass-1") ~= RED, "a prototype does not need input test masses")
+    -- Its arms take delay-line mirrors too.
+    need(serpent.line(slots()["input-test-mass-1"].tooltip):find("gw.slot-arm-mirror", 1, true),
+      "a prototype's arm slot is not the one that takes either mirror")
+    local p, near = player(), "gw-delay-line-mirror"
+    for n = 1, 2 do
+      if count(storage.prototype, "gw-input-test-mass") > 0 then click(slots()["input-test-mass-1"], {shift = true}) end
+      p.cursor_stack.set_stack{name = near, count = 1}
+      click(slots()["input-test-mass-2"])
+      need(not p.cursor_stack.valid_for_read and count(storage.prototype, near) == n, "an arm's slot took no delay-line mirror")
+    end
   end},
   {"prototype-end", function()
     open(one("gw-prototype-end-chamber", storage.prototype.position))
-    need(slots()["test-mass-1"], "the prototype's end chamber has no test mass slot")
+    need(style("test-mass-1") == GREEN, "the prototype's fitted test mass is not green, as a required part")
   end},
   {"vacuum", function()
     open(one("gw-beam-tube", storage.km.position))

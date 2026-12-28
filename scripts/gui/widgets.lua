@@ -37,7 +37,7 @@ function W.lines(list)
   return out
 end
 
--- The short form of a problem or a notice, "gw.problem-laser", is "gw.short-problem-laser",
+-- The short form of a problem, or of a notice that the status pane shows, "gw.problem-laser", is "gw.short-problem-laser",
 -- with the same parameters. `just check-tree` checks that each has one.
 function W.short(message)
   local out = {(message[1]:gsub("^gw%.", "gw.short-"))}

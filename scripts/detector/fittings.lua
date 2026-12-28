@@ -36,6 +36,7 @@ F.SEISMOMETER = "gw-seismometer"
 F.SUPERATTENUATOR = "gw-superattenuator"
 F.GATE_VALVE = "gw-gate-valve"
 F.INPUT_TEST_MASS = "gw-input-test-mass"
+F.DELAY_LINE_MIRROR = "gw-delay-line-mirror"
 F.POWER_RECYCLING_MIRROR = "gw-power-recycling-mirror"
 F.SIGNAL_RECYCLING_MIRROR = "gw-signal-recycling-mirror"
 -- The test masses an end station may hold. Only the low-loss ones let `susp` fall (1.27).
@@ -200,9 +201,17 @@ function F.apply(p, ev, ctx)
     if itm < 2 then table.insert(ev.problems, {"gw.problem-input-test-mass"}) end
     if prm < 1 then table.insert(ev.problems, {"gw.problem-power-recycling-mirror"}) end
   end
-  if p.finesse > 0 and itm < 2 then
+  local cavities = p.finesse > 0
+  if cavities and itm < 2 then
     p.finesse = 0
     missing("input-test-mass")
+  end
+  -- Without cavities, a prototype's arms can be delay lines (1.12), each folded between a
+  -- near mirror here and its end test mass. The kilometre detector takes only cavities (2.2).
+  if p.passes > 1 and p.finesse <= 0
+      and (class.needs_configuration or count_item(vertex, F.DELAY_LINE_MIRROR) < 2) then
+    p.passes = 1
+    if not (class.needs_configuration or cavities) then missing("delay-line-mirror") end
   end
   if p.recycling > 1 and prm < 1 then
     p.recycling = 1

@@ -354,7 +354,7 @@ flowchart LR
 
 - **Strand.** C. **Prerequisites.** `1.11`. **Priority.** Keep.
 - **History.** A Herriott delay line folds the beam between two spherical mirrors, so that it makes many passes on separate spots before leaving. Weiss proposed it to lengthen the arms optically, and the Garching group built delay-line prototypes of 3 m in 1979 and 30 m in the 1980s. Light scattered between the spots added noise, which was one reason LIGO chose Fabry-Perot cavities.
-- **Game.** Raises `passes` in three levels. The optimum number of passes is `b = 2 / (1 - R)`, from section 5.1 of the Weiss report, so the useful level depends on the mirror reflectivity from `1.28`. A proposed scattered-light penalty grows with `passes`.
+- **Game.** Unlocks the delay-line mirror and raises `passes` in three levels. The passes count only with two of the mirrors in the prototype's main chamber, one for each arm, in the slots that `1.13`'s input test masses take instead. The kilometre detector does not take them. The optimum number of passes is `b = 2 / (1 - R)`, from section 5.1 of the Weiss report, so the useful level depends on the mirror reflectivity from `1.28`. A proposed scattered-light penalty grows with `passes`.
 - **Sources.** Herriott, Kogelnik & Kompfner 1964; Weiss 1972; Billing et al. 1979; Shoemaker et al. 1988.
 
 ### 1.13 Fabry-Perot arm cavities

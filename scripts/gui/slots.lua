@@ -7,6 +7,7 @@ such as the two photodetectors. Whatever the chamber holds beyond its slots is l
 that it can be taken out.
 ]]
 
+local Components = require("shared.components")
 local Detectors = require("shared.detectors")
 local F = require("scripts.detector.fittings")
 local Cryo = require("scripts.detector.cryogenics")
@@ -19,9 +20,6 @@ local M = {}
 -- The most isolation stages any research allows: quadruple suspensions (2.14).
 M.MAX_STAGES = 4
 
-M.ISOLATION = "gw-seismic-isolation-stack"
-M.BEAM_SPLITTER = "gw-beam-splitter"
-
 -- The class of detector a chamber belongs to, and whether it is the vertex; nil for anything
 -- that is no chamber.
 function M.class_of(entity)
@@ -33,8 +31,10 @@ end
 
 --[[
 A chamber's groups of slots, in the order they are filled:
-  key        names the group's texts, gw.slot-<key> and gw.slot-<key>-why
-  items      what goes in it, the best first
+  key        names the group, and the category of component it takes (shared/components.lua)
+  takes      the categories it takes, if not just that one
+  text       names its texts, gw.slot-<text> and gw.slot-<text>-why, if not the key
+  items      the items of those categories, the best first
   count      how many slots it has
   required   how many of them must be filled for the detector to lock
   notices    the notices (scripts/detector/fittings.lua) that ask for it, each with the items
@@ -44,51 +44,56 @@ A chamber's groups of slots, in the order they are filled:
 function M.groups(entity)
   local list = {}
   local function add(g)
+    g.takes, g.text, g.items = g.takes or {g.key}, g.text or g.key, {}
+    for _, category in ipairs(g.takes) do
+      for _, item in ipairs(Components[category]) do g.items[#g.items + 1] = item end
+    end
     g.count, g.required, g.notices = g.count or 1, g.required or 0, g.notices or {}
     list[#list + 1] = g
   end
   if LaserBay.is_laser(entity) then
-    add{key = "pockels-cell", items = {F.POCKELS_CELL}, required = 1}
-    add{key = "laser-servo", items = {F.LASER_SERVO}, notices = {["laser-servo"] = {F.LASER_SERVO}}}
-    add{key = "frequency-reference", items = {F.FREQUENCY_REFERENCE},
-        notices = {["frequency-reference"] = {F.FREQUENCY_REFERENCE}}}
-    add{key = "squeezer", items = {F.SQUEEZER}, notices = {["squeezer"] = {F.SQUEEZER}}}
+    add{key = "pockels-cell", required = 1}
+    add{key = "laser-servo", notices = {["laser-servo"] = {F.LASER_SERVO}}}
+    add{key = "frequency-reference", notices = {["frequency-reference"] = {F.FREQUENCY_REFERENCE}}}
+    add{key = "squeezer", notices = {["squeezer"] = {F.SQUEEZER}}}
     return list
   end
   local class, is_vertex = M.class_of(entity)
   if not class then return list end
   local whole = class.needs_configuration   -- the parts of initial LIGO (2.2)
   if is_vertex then
-    add{key = "beam-splitter", items = {M.BEAM_SPLITTER}, required = 1}
-    add{key = "photodetector", items = {F.INGAAS_PHOTODETECTOR, F.PHOTODETECTOR}, required = 1,
+    add{key = "beam-splitter", required = 1}
+    add{key = "photodetector", required = 1,
         notices = {["ingaas-photodetector"] = {F.INGAAS_PHOTODETECTOR}}}
-    add{key = "input-test-mass", items = {F.INPUT_TEST_MASS}, count = 2, required = whole and 2 or 0,
-        notices = {["input-test-mass"] = {F.INPUT_TEST_MASS}}}
-    add{key = "power-recycling-mirror", items = {F.POWER_RECYCLING_MIRROR}, required = whole and 1 or 0,
+    -- The near mirrors of the arms: of cavities, or in a prototype of delay lines.
+    if whole then
+      add{key = "input-test-mass", count = 2, required = 2, notices = {["input-test-mass"] = {F.INPUT_TEST_MASS}}}
+    else
+      add{key = "input-test-mass", text = "arm-mirror", takes = {"input-test-mass", "delay-line-mirror"}, count = 2,
+          notices = {["input-test-mass"] = {F.INPUT_TEST_MASS}, ["delay-line-mirror"] = {F.DELAY_LINE_MIRROR}}}
+    end
+    add{key = "power-recycling-mirror", required = whole and 1 or 0,
         notices = {["power-recycling-mirror"] = {F.POWER_RECYCLING_MIRROR}}}
-    add{key = "signal-recycling-mirror", items = {F.SIGNAL_RECYCLING_MIRROR},
-        notices = {["signal-recycling-mirror"] = {F.SIGNAL_RECYCLING_MIRROR}}}
-    add{key = "mode-cleaner", items = {F.MODE_CLEANER}, notices = {["mode-cleaner"] = {F.MODE_CLEANER}}}
-    add{key = "output-mode-cleaner", items = {F.OUTPUT_MODE_CLEANER},
-        notices = {["output-mode-cleaner"] = {F.OUTPUT_MODE_CLEANER}}}
-    add{key = "filter-cavity", items = {F.KM_FILTER_CAVITY, F.FILTER_CAVITY},
+    add{key = "signal-recycling-mirror", notices = {["signal-recycling-mirror"] = {F.SIGNAL_RECYCLING_MIRROR}}}
+    add{key = "mode-cleaner", notices = {["mode-cleaner"] = {F.MODE_CLEANER}}}
+    add{key = "output-mode-cleaner", notices = {["output-mode-cleaner"] = {F.OUTPUT_MODE_CLEANER}}}
+    add{key = "filter-cavity",
         notices = {["filter-cavity"] = {F.KM_FILTER_CAVITY, F.FILTER_CAVITY},
                    ["km-filter-cavity"] = {F.KM_FILTER_CAVITY}}}
   else
     local cold = {F.SAPPHIRE_TEST_MASS, Cryo.SILICON}
-    add{key = "test-mass", items = {F.SAPPHIRE_TEST_MASS, Cryo.SILICON, F.FUSED_SILICA_TEST_MASS, F.TEST_MASS},
-        required = 1, notices = {["fused-silica-test-mass"] = F.LOW_LOSS_TEST_MASSES, ["cold-test-mass"] = cold}}
+    add{key = "test-mass", required = 1,
+        notices = {["fused-silica-test-mass"] = F.LOW_LOSS_TEST_MASSES, ["cold-test-mass"] = cold}}
   end
-  add{key = "isolation", items = {M.ISOLATION}, stages = true,
+  add{key = "isolation", stages = true,
       count = (class.limits and class.limits.max_stages or M.MAX_STAGES) - class.free_stages,
       required = class.free_stages < 1 and 1 or 0}
   if class.key == "km" then
-    add{key = "type-a-tower", items = {Underground.TYPE_A_TOWER, Underground.DAMAGED_TOWER},
-        bad = Underground.DAMAGED_TOWER}
+    add{key = "type-a-tower", bad = Underground.DAMAGED_TOWER}
   end
   if Cryo.is_cryogenic(entity) then
-    add{key = "cryostat", items = {Cryo.CRYOSTAT}, notices = {["cryostat"] = {Cryo.CRYOSTAT}}}
-    add{key = "cryocooler", items = {Cryo.CRYOCOOLER}, count = Cryo.MAX_COOLERS,
+    add{key = "cryostat", notices = {["cryostat"] = {Cryo.CRYOSTAT}}}
+    add{key = "cryocooler", count = Cryo.MAX_COOLERS,
         notices = {["cryocooler"] = {Cryo.CRYOCOOLER}}}
   end
   return list
@@ -175,7 +180,7 @@ function M.detector_of(entity)
   end
 end
 
--- What the slots' colours depend on: the detector's parameters and the notices it has now.
+-- What the slots' tooltips depend on: the detector's parameters and the notices it has now.
 function M.context(entity)
   local class = M.class_of(entity)
   local v = M.detector_of(entity)
@@ -192,21 +197,23 @@ function M.context(entity)
 end
 
 --[[
-A slot's state, and the notice behind it if there is one:
+A slot's state, which sets its colour:
   "missing"   required and empty, or holding a damaged part: the detector cannot lock
-  "wanted"    research would make use of a part, or of a better one, here
   "fitted"    required and filled
   "optional"  the rest
 ]]
-function M.state(group, nth, unit, ctx)
+function M.state(group, nth, unit)
   local required = nth <= group.required
   if unit and unit.name == group.bad then return "missing" end
   if required and not unit then return "missing" end
-  if group.stages and not unit and nth <= ctx.usable_stages then return "wanted" end
-  for key, answers in pairs(group.notices) do
-    if ctx.notices[key] and not (unit and index_of(answers, unit.name)) then return "wanted", ctx.notices[key] end
-  end
   return required and "fitted" or "optional"
+end
+
+-- The notice that asks for a part, or for a better one, in a slot; nil if there is none.
+function M.notice(group, unit, ctx)
+  for key, answers in pairs(group.notices) do
+    if ctx.notices[key] and not (unit and index_of(answers, unit.name)) then return ctx.notices[key] end
+  end
 end
 
 return M

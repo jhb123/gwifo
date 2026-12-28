@@ -296,14 +296,30 @@ do
     need("item-description." .. part.name)
     if Parts.is_placed(part) then need("entity-name." .. part.name) end
   end
-  -- Each problem and notice shows in the status pane by a short form, with the whole on hover
+  -- Each category of component, and its slot (scripts/gui/slots.lua).
+  local categorised = {}
+  for key, items in pairs(require("shared.components")) do
+    need("gw-category." .. key)
+    -- Delay-line mirrors share a prototype's arm slots with input test masses.
+    local slot = key == "delay-line-mirror" and "arm-mirror" or key
+    need("gw.slot-" .. slot)
+    need("gw.slot-" .. slot .. "-why")
+    for _, name in ipairs(items) do categorised[name] = true end
+  end
+  for _, part in ipairs(Parts.list) do
+    if part.kind == "component" and not categorised[part.name] then
+      problems[#problems + 1] = part.name .. " has no category in shared/components.lua"
+    end
+  end
+  -- Each problem, and each notice of a fault, shows in the status pane by a short form, with the whole on hover
   -- (scripts/gui/status_panel.lua).
   for key in pairs(text) do
-    local name = key:match("^gw%.(problem%-.+)$") or key:match("^gw%.(notice%-.+)$")
+    local name = key:match("^gw%.(problem%-.+)$")
     if name then need("gw.short-" .. name) end
   end
+  for _, name in ipairs({"point-absorbers", "cryostat", "cryocooler"}) do need("gw.short-notice-" .. name) end
   table.sort(problems)
-  check(#problems == 0, "every technology, part, trigger, problem and notice has its text", problems)
+  check(#problems == 0, "every technology, part, component category, trigger, problem and notice has its text", problems)
 end
 
 ------------------------------------------------------------------------------

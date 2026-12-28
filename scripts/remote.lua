@@ -123,7 +123,7 @@ remote.add_interface("gwifo", {
         tunnel = ev.site and ev.site.tiles or 0,
         drainage = ev.site and {ev.site.pumps, ev.site.need},
         ground = ev.p.ground, nn = ev.p.nn, mass = ev.p.mass, laser_watts = ev.p.laser_watts,
-        temperature = ev.p.temperature,
+        temperature = ev.p.temperature, passes = ev.p.passes, finesse = ev.p.finesse,
         cryo = ev.cryo and {temperature = ev.cryo.temperature, absorbed = ev.cryo.absorbed, capped = ev.cryo.capped},
         lock_seconds = v.lock_seconds,
         pressure = ev.pressure,

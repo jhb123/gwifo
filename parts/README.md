@@ -22,7 +22,7 @@ The names and descriptions are in `locale/en/parts.cfg`.
 | `tube` | A beam tube copied from the detector's own tube `tube_of`, which joins it in an arm |
 | `powered` | A building of `size` that draws `power`, such as `"100kW"`, made from an electric energy interface |
 | `tile` | A floor tile laid from the item, with concrete's edges and its own floor |
-| `component` | An item that goes into a chamber, such as a test mass or a mirror |
+| `component` | An item that goes into a chamber, such as a test mass or a mirror. List it under its category in `shared/components.lua` |
 | `item` | Any other item, such as the burst monitor that goes into a rocket |
 
 ## Fields

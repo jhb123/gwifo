@@ -80,6 +80,7 @@ With the Steam copy, Steam quits the first window and relaunches the game, and t
 - `tech/` holds one file for each technology and milestone, by era, with its values and hooks. [tech/README.md](../tech/README.md) describes the fields.
 - `shared/techtree.lua` loads `tech/`, fills in the defaults, and works out a force's detector parameters.
 - `parts/` holds one file for each part that a technology unlocks, and `shared/parts.lua` loads them. [parts/README.md](../parts/README.md) describes the fields.
+- `shared/components.lua`: the categories of component that go into chambers and lasers, and the items in each.
 - `shared/detectors.lua`: the two classes of detector, their parts, and what those parts can take.
 - `shared/strain_data.lua`: the three tiers of strain data, and how fast each arrives.
 - `shared/network.lua`: the shared signals, and the bonus for detectors working together.

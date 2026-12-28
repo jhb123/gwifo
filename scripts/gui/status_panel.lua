@@ -18,7 +18,6 @@ local EnvironmentView = require("scripts.gui.environment_view")
 local VacuumView = require("scripts.gui.vacuum_view")
 local Outlook = require("scripts.detector.vacuum_outlook")
 local gps = S.gps
-local CRAB_THRESHOLD = N.CRAB_THRESHOLD
 
 local M = {}
 
@@ -120,6 +119,10 @@ local function lock_caption(v, ev)
   return {"gw.status-unlocked"}, BAD
 end
 
+-- The notices the pane shows: faults in what the detector has. The rest ask for parts that
+-- research has unlocked, and the slots' tooltips give those (scripts/gui/slots.lua).
+local SHOWN_NOTICES = {["gw.notice-point-absorbers"] = true, ["gw.notice-cryostat"] = true, ["gw.notice-cryocooler"] = true}
+
 -- What stops the detector locking, with the time a vacuum problem has left, then what holds it back.
 local function problem_rows(v, ev)
   local rows = {}
@@ -134,7 +137,9 @@ local function problem_rows(v, ev)
   end
   add(ev.problems, BAD)
   if ev.curve and ev.curve.optics.pi_unstable then add({{"gw.pi-warning"}}, WARN) end
-  add(ev.notices, WARN)
+  local faults = {}
+  for _, n in ipairs(ev.notices or {}) do if SHOWN_NOTICES[n[1]] then faults[#faults + 1] = n end end
+  add(faults, WARN)
   return rows
 end
 M.problem_rows = problem_rows
@@ -182,10 +187,6 @@ local function figure_rows(v, ev)
     local tip = {{"gw.cryo-line", string.format("%.0f", ev.cryo.temperature), string.format("%.2g", ev.cryo.absorbed or 0)}}
     if ev.cryo.capped then tip[2] = {"gw.cryo-capped", string.format("%.0f", 100 * ev.cryo.capped)} end
     add("temperature", string.format("%.0f K", ev.cryo.temperature), W.lines(tip), ev.cryo.capped and WARN or nil)
-  end
-  if ev.curve and ev.p.pulsar then
-    local pct = v.crab_detected and 100 or math.min(100, 100 * v.cw_integration / CRAB_THRESHOLD)
-    add("pulsar", string.format("%.0f%%", pct), {"gw.fig-pulsar-tip"})
   end
   local index = v.entity.force.index
   add("detections", tostring(v.detections or 0), {"gw.total-line", storage.detections_by_force[index] or 0,
