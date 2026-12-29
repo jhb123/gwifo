@@ -6,8 +6,8 @@ beside it on the table (1.14), and the squeezer
 
 The laser is an electric-energy interface, which has no inventory, so each laser has a
 hidden container, gw-laser-bay (prototypes/entities.lua), made when the laser is built and
-removed with it. Clicking the laser opens the bay (control.lua, gw-open-vacuum-panel's
-click). The bay is found by the laser's unit number, so it goes wherever the laser does.
+removed with it. Clicking the laser opens a window with a slot for each part
+(scripts/gui/facility.lua; control.lua, gw-open-vacuum-panel's click). The bay is found by the laser's unit number, so it goes wherever the laser does.
 ]]
 
 local B = {}
@@ -60,12 +60,6 @@ function B.on_removed(entity, buffer)
   end
   bay.destroy()
   storage.laser_bays[entity.unit_number] = nil
-end
-
--- Open a laser's bay for a player.
-function B.open(player, laser)
-  local bay = B.bay(laser)
-  if bay then player.opened = bay end
 end
 
 -- Give every laser a bay: for saves made before the bay, and after a migration.

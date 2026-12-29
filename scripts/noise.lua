@@ -45,7 +45,7 @@ N.COLORS = {
   sql = {0.75, 0.75, 0.8},
 }
 
--- Frequency grid: 1 Hz to 10 kHz, the noise plot's axis, 30 points per decade, fine enough
+-- Frequency grid: 1 Hz to 10 kHz, of which the noise plot shows up to 5 kHz, 30 points per decade, fine enough
 -- that the factory's spectral lines show as spikes. Its points are 5 Hz times a power of
 -- 10^(1/30), so that 5 Hz and 5 kHz lie on it. The range and the limiting term count only
 -- the band from BAND_MIN to BAND_MAX, the grid the game was calibrated on; below it the ground
@@ -331,6 +331,36 @@ function N.gas_damping(f, p, c)
   return 2 * x / N.METRES_PER_UNIT
 end
 
+-- T2300411 INS-2.2: the strength of scattered light, which grows with power.
+function N.scatter_amplitude(p, o)
+  local amp = 2e-4 * p.scatter * math.sqrt(o.arm_power / 1e5)
+  -- A delay line's spots sit side by side on its mirrors, and light scattered from one spot
+  -- into the path of another recombines with the beam: the more passes, the more of it
+  -- (Billing et al. 1979; one reason LIGO chose Fabry-Perot cavities).
+  if p.finesse <= 0 and p.passes > 1 then amp = amp * math.sqrt(p.passes) end
+  return amp
+end
+
+-- The three terms that depend on the factory: env_seismic, env_newtonian and scatter. g is
+-- its ground displacement in game units at f, already summed over the test masses with each
+-- one's projection on its arm, grav the direct pull of moving masses as a displacement, and
+-- v_rms the ground's velocity below 10 Hz in m/s.
+function N.factory_terms(f, p, isolation, scatter_amp, g, grav, v_rms)
+  local scatter = scatter_amp * (20 / f) ^ 2   -- a low-frequency shelf
+  if v_rms > 0 then
+    -- Fringe wrapping (Ottaway, Fritschel and Waldman, Opt. Express 20, 8329, 2012):
+    -- light scattered off a surface moving at velocity v gets a phase that wraps at
+    -- up to f_cut = 2 v / lambda, so low-frequency ground motion from the factory
+    -- reaches far into the band. A longer wavelength wraps less often but each wrap
+    -- is a larger displacement.
+    local lambda = p.wavelength or N.WAVELENGTH_REF
+    local f_cut = 2 * math.sqrt(2) * v_rms / lambda
+    local shelf = math.sqrt(20 / f_cut) / (1 + (f / f_cut) ^ 4) * (lambda / N.WAVELENGTH_REF)
+    scatter = math.sqrt(scatter ^ 2 + (scatter_amp * shelf) ^ 2)
+  end
+  return g * p.ground * isolation, (g * N.K_NN / (f * f) + grav) * p.nn, scatter
+end
+
 -- All noise terms at frequency f.
 -- i, if given, is the index of f in N.FREQS, where c.env has its values.
 function N.terms_at(f, p, c, o, i)
@@ -381,18 +411,8 @@ function N.terms_at(f, p, c, o, i)
   -- Weiss 5.2: laser frequency noise through unequal arms. Perfect symmetry is not possible.
   -- The input mode cleaner (1.15) strips the laser's jitter and its higher-order modes.
   t.frequency = 40 * math.max(c.mismatch, 0.0005) * p.freq * p.mode_cleaner
-  -- T2300411 INS-2.2: scattered light, a low-frequency shelf that grows with power.
-  local scatter_amp = 2e-4 * p.scatter * math.sqrt(o.arm_power / 1e5)
-  -- A delay line's spots sit side by side on its mirrors, and light scattered from one spot
-  -- into the path of another recombines with the beam: the more passes, the more of it
-  -- (Billing et al. 1979; one reason LIGO chose Fabry-Perot cavities).
-  if p.finesse <= 0 and p.passes > 1 then scatter_amp = scatter_amp * math.sqrt(p.passes) end
-  t.scatter = scatter_amp * (20 / f) ^ 2
-
-  -- The factory. env.ground[i] is ground displacement in game units at grid point i,
-  -- already summed over the test masses with each one's projection on its arm, and
-  -- env.gravity[i] the direct pull of moving masses as a displacement. A probe holds
-  -- the same two numbers at one exact frequency, for narrow-band searches.
+  -- The factory's share, by the index of f on the grid or, for narrow-band searches, from a
+  -- probe that holds the same two numbers at one exact frequency.
   local env = c.env
   local g, grav = 0, 0
   if env then
@@ -402,19 +422,8 @@ function N.terms_at(f, p, c, o, i)
       g, grav = env.probe.ground, env.probe.gravity
     end
   end
-  t.env_seismic = g * p.ground * isolation
-  t.env_newtonian = (g * N.K_NN / (f * f) + grav) * p.nn
-  if env and env.v_rms > 0 then
-    -- Fringe wrapping (Ottaway, Fritschel and Waldman, Opt. Express 20, 8329, 2012):
-    -- light scattered off a surface moving at velocity v gets a phase that wraps at
-    -- up to f_cut = 2 v / lambda, so low-frequency ground motion from the factory
-    -- reaches far into the band. A longer wavelength wraps less often but each wrap
-    -- is a larger displacement.
-    local lambda = p.wavelength or N.WAVELENGTH_REF
-    local f_cut = 2 * math.sqrt(2) * env.v_rms / lambda
-    local shelf = math.sqrt(20 / f_cut) / (1 + (f / f_cut) ^ 4) * (lambda / N.WAVELENGTH_REF)
-    t.scatter = math.sqrt(t.scatter ^ 2 + (scatter_amp * shelf) ^ 2)
-  end
+  t.env_seismic, t.env_newtonian, t.scatter =
+    N.factory_terms(f, p, isolation, N.scatter_amplitude(p, o), g, grav, env and env.v_rms or 0)
   return t
 end
 
@@ -456,6 +465,29 @@ function N.range(curve)
     sum = sum + f ^ (-7 / 3) / (h * h) * f * step
   end
   return math.sqrt(sum) * N.RANGE_SCALE
+end
+
+-- The range a detector would have with another factory round it, for the parameters and
+-- configuration that gave `curve`: a function of c.env, or of nil for a silent factory. Only the
+-- factory's terms are worked out again for each, so many can be tried.
+function N.range_by_env(curve, p, c)
+  local amp, rest, isolation = N.scatter_amplitude(p, curve.optics), {}, {}
+  for i = N.BAND_FIRST, N.BAND_LAST do
+    local sum = 0
+    for _, k in ipairs(N.TERMS) do
+      if k ~= "env_seismic" and k ~= "env_newtonian" and k ~= "scatter" then sum = sum + curve.terms[k][i] ^ 2 end
+    end
+    rest[i], isolation[i] = sum, N.isolation(curve.freqs[i], p, c.stages)
+  end
+  return function(env)
+    local other = {freqs = curve.freqs, total = {}}
+    for i = N.BAND_FIRST, N.BAND_LAST do
+      local a, b, s = N.factory_terms(curve.freqs[i], p, isolation[i], amp, env and env.ground[i] or 0,
+                                      env and env.gravity[i] or 0, env and env.v_rms or 0)
+      other.total[i] = math.sqrt(rest[i] + (a * a + b * b + s * s) / (c.length * c.length))
+    end
+    return N.range(other)
+  end
 end
 
 -- Which term is largest where the detector is most sensitive.

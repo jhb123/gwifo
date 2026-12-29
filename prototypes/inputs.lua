@@ -10,40 +10,23 @@ data:extend({
   },
 })
 
--- The observatory's statistics window (scripts/gui/observatory.lua), opened from the
--- shortcut bar or with ALT + G, as the production statistics are with P. Its icon is drawn by
+-- The detector network window (scripts/gui/network_panel.lua), opened from the shortcut bar or
+-- with ALT + N, and with ALT + H at its statistics tab. Its icon is drawn by
 -- art/icons/shortcut_icon.py.
 data:extend({
   {
     type = "custom-input",
     name = "gw-toggle-observatory",
-    key_sequence = "ALT + G",
+    key_sequence = "ALT + H",
     action = "lua",
-    order = "a[observatory]",
+    order = "b[network]-b[statistics]",
   },
-  {
-    type = "shortcut",
-    name = "gw-observatory",
-    order = "z[gwifo]-a[observatory]",
-    action = "lua",
-    associated_control_input = "gw-toggle-observatory",
-    toggleable = true,
-    icon = "__gwifo__/graphics/shortcut/observatory-x56.png",
-    icon_size = 56,
-    small_icon = "__gwifo__/graphics/shortcut/observatory-x24.png",
-    small_icon_size = 24,
-  },
-})
-
--- The detector network window (scripts/gui/network_panel.lua), beside the observatory as the
--- electric network statistics are beside the production statistics, opened with ALT + N.
-data:extend({
   {
     type = "custom-input",
     name = "gw-toggle-network",
     key_sequence = "ALT + N",
     action = "lua",
-    order = "b[network]",
+    order = "b[network]-a[detectors]",
   },
   {
     type = "shortcut",
@@ -56,5 +39,24 @@ data:extend({
     icon_size = 56,
     small_icon = "__gwifo__/graphics/shortcut/network-x24.png",
     small_icon_size = 24,
+  },
+})
+
+-- The seismic survey (scripts/survey.lua), an option of the map view: its key, and its button's
+-- picture, drawn by art/icons/shortcut_icon.py.
+data:extend({
+  {
+    type = "custom-input",
+    name = "gw-toggle-survey",
+    key_sequence = "ALT + V",
+    action = "lua",
+    order = "c[survey]",
+  },
+  {
+    type = "sprite",
+    name = "gw-survey-option",
+    filename = "__gwifo__/graphics/shortcut/survey-x56.png",
+    size = 56,
+    flags = {"gui-icon"},
   },
 })

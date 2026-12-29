@@ -252,6 +252,14 @@ local function environment_test(t)
     end
     log(string.format("GWTEST vented: mean %.3g Torr, mostly air %.3g", total, gas.n2 or 0))
     storage.vent_tries = 0
+    -- When the vacuum's forecast says that the arm will be ready, to compare with when it is.
+    local wait = 0
+    for _, row in ipairs(remote.call("gwifo", "vacuum_outlook", id, true).rows) do
+      if row.outlook.state == "never" then return fail("the forecast says that the vented arm will never be ready") end
+      if row.outlook.state == "ready" then wait = math.max(wait, row.outlook.seconds) end
+    end
+    if wait == 0 then return fail("the forecast finds nothing to wait for in a vented arm") end
+    storage.forecast = {tick = t, seconds = wait}
   elseif storage.env_step == 7 then
     -- The turbo stations left in the arms rough it down again, and the getters restart.
     if not v.locked then
@@ -261,6 +269,7 @@ local function environment_test(t)
       if storage.vent_tries > 8 then return fail("the arm did not pump down again after venting") end
       return -- try again next step
     end
+    if not storage.forecast.seen then return fail("nobody saw the arm become ready") end
     -- The parts: take the squeezer out of the laser's bay, and the detector should lose its
     -- squeezing and say so (scripts/detector/fittings.lua, scripts/detector/laser_bay.lua).
     storage.squeezed_range = v.range
@@ -305,7 +314,19 @@ local function environment_test(t)
   storage.env_step = storage.env_step + 1
 end
 
+-- See when a vented arm is ready, each second, and hold the forecast to it.
+local function check_forecast(tick)
+  local f = storage.forecast
+  if not f or f.seen or tick % 60 ~= 30 then return end
+  local id = next(remote.call("gwifo", "status").vertices)
+  for _, row in ipairs(remote.call("gwifo", "vacuum_outlook", id).rows) do if row.total > 1e-6 then return end end
+  f.seen = (tick - f.tick) / 60
+  log(string.format("GWTEST the vented arm was ready after %.0f s; the forecast said %.0f s", f.seen, f.seconds))
+  if math.abs(f.seen - f.seconds) > math.max(3, 0.15 * f.seen) then fail("the vacuum's forecast was wrong") end
+end
+
 script.on_event(defines.events.on_tick, function(e)
+  if not storage.done then check_forecast(e.tick) end
   if storage.done then return end
   local t = e.tick
   local force = game.forces.player

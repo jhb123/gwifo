@@ -121,25 +121,6 @@ local function stash_dropped(v, snap, tiles, sealed)
   return {by_key = merged}
 end
 
--- A closed gate valve stops the flow between its cell and the one before it: it closes
--- when one side holds more than VALVE_CLOSE_TORR and a hundred times the other, and opens
--- once the two sides are pumped close enough together.
-local VALVE_CLOSE_TORR = 0.1
-local function set_valves(cells, vac)
-  vac.closed = {}
-  for _, c in ipairs(cells) do c.link = c.link_base or c.link end
-  for i, c in ipairs(cells) do
-    if c.kind == "valve" and i > 1 and i < #cells then
-      local a, b = Vac.total(cells[i - 1].state), Vac.total(cells[i + 1].state)
-      local hi, lo = math.max(a, b), math.min(a, b)
-      if hi > VALVE_CLOSE_TORR and hi > 100 * math.max(lo, 1e-15) then
-        cells[i - 1].link = 0
-        vac.closed[#vac.closed + 1] = c
-      end
-    end
-  end
-end
-
 local function update_vacuum(v, ev, sealed, p)
   local class = class_of(v)
   local geom = Vac.GEOMETRY[class.key]
@@ -209,7 +190,7 @@ local function update_vacuum(v, ev, sealed, p)
     Vac.condition(cells, v.conditioned_hours, geom, opts)
     v.conditioned_hours = nil
   end
-  set_valves(cells, vac)
+  vac.closed = Vac.set_valves(cells)
   local took = Vac.step(cells, VACUUM_HOURS, geom, opts)
   for unit, pm in pairs(pump_list) do
     local kw, released = Vac.pump_after(pm.ps, took[pm.ps] or {}, VACUUM_HOURS, pm.powered)

@@ -2,7 +2,7 @@
 -- by `just test-kagra`; never install it in a real game. Builds a KAGRA-type detector in
 -- tunnel and checks that it is KAGRA-type and quieter underground, that it floods without
 -- its drainage, that its test masses cool within the heat budget, that bKAGRA and iKAGRA
--- gate its lock, that fused silica cannot be cold, that an earthquake damages its towers
+-- gate its lock, that fused silica cannot be cold and silicon can, that problems name their station, that an earthquake damages its towers
 -- until they are swapped for sound ones, that a beam tube waits for underground arms before it
 -- may stand on tunnel, and that tubes on tunnel are buried and dug up with it. Logs "GWTEST PASS" or "GWTEST FAIL: <reason>".
 
@@ -45,6 +45,8 @@ local TESTS = {
     end
     for _, e in pairs(game.surfaces[1].find_entities_filtered{force = "enemy"}) do e.destroy() end
     remote.call("gwifo", "research_all")
+    -- One would damage a tower in the middle of another check.
+    remote.call("gwifo", "stop_random_earthquakes")
     storage.unit = remote.call("gwifo", "build_demo", 1, 0, 4000, 24, {kagra = true})
     if not storage.unit then return fail("the KAGRA-type demo was not built") end
     -- A warm detector on the same site, turned half round so that its arms run west and
@@ -235,6 +237,48 @@ local TESTS = {
   [3400] = function()
     local s = status()
     if has(s.notices, "gw.notice-point-absorbers") then return fail("optics put in with a cleanroom still carry point absorbers") end
+    -- Silicon is a test mass like the others.
+    local es = end_station(true)
+    es.remove_item{name = "gw-fused-silica-test-mass", count = 1}
+    es.insert{name = "gw-silicon-test-mass", count = 1}
+  end,
+  [3500] = function()
+    local s = status()
+    if has(s.problem_keys, "gw.problem-test-mass") then return fail("a silicon test mass counts as none") end
+    if has(s.notices, "gw.notice-cold-test-mass") or has(s.notices, "gw.notice-fused-silica-test-mass") then
+      return fail("a silicon test mass is not taken for a cold, low-loss one")
+    end
+    if has(s.notices, "gw.notice-point-absorbers") then return fail("silicon put in with a cleanroom carries point absorbers") end
+    -- Empty the station: each problem must name it, and only it.
+    local es = end_station(true)
+    storage.taken = {}
+    for _, name in ipairs({"gw-seismic-isolation-stack", "gw-cryocooler"}) do
+      storage.taken[name] = es.remove_item{name = name, count = 100}
+      if storage.taken[name] < 1 then return fail("the end station held no " .. name) end
+    end
+  end,
+  [3600] = function()
+    local s, es = status(), end_station(true)
+    local function named(list, key)
+      for _, m in ipairs(list or {}) do if m[1] == key then return serpent.line(m) end end
+      return "none"
+    end
+    local south = {"gw.chamber-end", "south"}
+    for _, want in ipairs({
+      {s.problems_full, {"gw.problem-isolation", {"", south}}},
+      {s.notices_full, {"gw.notice-cryocooler", {"", {"gw.cooler-none", south}}}},
+    }) do
+      local got = named(want[1], want[2][1])
+      if got ~= serpent.line(want[2]) then return fail("the south end station's problem reads " .. got) end
+    end
+    for name, n in pairs(storage.taken) do es.insert{name = name, count = n} end
+    es.remove_item{name = "gw-silicon-test-mass", count = 1}
+  end,
+  [3700] = function()
+    local s = status()
+    local found
+    for _, m in ipairs(s.problems_full) do if m[1] == "gw.problem-test-mass" then found = m[2] end end
+    if found ~= "south" then return fail("the end station with no test mass is reported as " .. tostring(found)) end
     -- /gw-demo-kagra: forget every gravitational-wave technology, then build the KAGRA demo,
     -- which researches the KAGRA track and what it needs, and nothing more.
     for name, t in pairs(game.forces.player.technologies) do
@@ -246,14 +290,14 @@ local TESTS = {
     if not techs["gw-kagra-upgrades"].researched then return fail("/gw-demo-kagra left the KAGRA track unresearched") end
     if techs["gw-km-filter-cavity"].researched then return fail("/gw-demo-kagra researched the third generation") end
   end,
-  [5800] = function()
+  [5900] = function()
     local s = remote.call("gwifo", "status").vertices[storage.kagra_demo] or {}
     log("GWTEST KAGRA demo: " .. serpent.line({locked = s.locked, kagra = s.kagra, cryo = s.cryo, range = s.range,
       problems = s.problem_keys, notices = s.notices}))
     if not s.kagra then return fail("/gw-demo-kagra did not build a KAGRA-type detector") end
     if not s.locked then return fail("/gw-demo-kagra's detector did not lock: " .. serpent.line(s.problem_keys)) end
     log(string.format("GWTEST PASS (KAGRA-type underground, cooled from %.0f K within the heat budget, %.1f Mpc as "
-      .. "a xylophone; drainage, iKAGRA, bKAGRA, earthquakes, fused silica, point absorbers and tube rules hold; "
+      .. "a xylophone; drainage, iKAGRA, bKAGRA, earthquakes, fused silica, silicon, station names, point absorbers and tube rules hold; "
       .. "/gw-demo-kagra locks at %.1f Mpc)", storage.t0, storage.cold_range, s.range))
     storage.done = true
   end,

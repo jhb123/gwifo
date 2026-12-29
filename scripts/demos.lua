@@ -366,7 +366,10 @@ local function build_prototype_demo(surface, origin, force, arm_tubes, from_air)
     bay.insert{name = Fittings.POCKELS_CELL, count = 1}
     bay.insert{name = Fittings.LASER_SERVO, count = 1}
   end
-  vertex.insert{name = Fittings.INPUT_TEST_MASS, count = 2}
+  -- Delay lines if they are the best arms its force knows (1.12), and otherwise cavities (1.13).
+  local techs = force.technologies
+  local delay = techs["gw-delay-lines-1"].researched and not techs["gw-fabry-perot-cavities"].researched
+  vertex.insert{name = delay and Fittings.DELAY_LINE_MIRROR or Fittings.INPUT_TEST_MASS, count = 2}
   vertex.insert{name = Fittings.POWER_RECYCLING_MIRROR, count = 1}
   vertex.insert{name = Fittings.SIGNAL_RECYCLING_MIRROR, count = 1}
   vertex.insert{name = Fittings.MODE_CLEANER, count = 1}

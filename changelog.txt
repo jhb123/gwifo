@@ -21,10 +21,26 @@ Date: 2026-12-24
     - /gw-gallery shows every part with art of its own, starting with the Weber bar.
     - The mod has its own tab in the crafting menu and Factoriopedia, with the Weber bar as its icon: strain data, the parts, the prototype and the kilometre detector, in the order the player meets them.
   Changes:
+    - The vertex chamber has a window of its own, with a configuration pane and a status pane. The configuration has a slot for each part, laid out as the real optics are, whose colour shows whether it is required and whose tooltip says what it is for. End chambers and lasers have the same configuration pane.
+    - The noise curve runs from 1 Hz to 5 kHz, names its lines on hover or in a legend you can move, and can show the noise when lock was last lost.
+    - An Environment view in the vertex chamber's status lists what shakes the detector, where the loudest of each kind is, and the range it costs, with a button to see it on the map.
+    - A seismic survey colours the ground within 64 tiles of each geophone by how much range a detector would keep there. The Weiss report unlocks the geophone, which used to come with Newtonian noise subtraction. It is an option of the map view, from a button at the top left of the map or ALT + V, and holding a vertex chamber shows it too.
+    - Herriott delay lines need a delay-line mirror for each arm in the prototype's main chamber, in place of input test masses. Prototypes that relied on delay lines get theirs.
+    - Each component's tooltip names its category, which the slots of a chamber or a laser say that they take.
+    - A Vacuum view in the vertex chamber's status gives the pressure in each arm and chamber, and forecasts when it will be low enough to lock, or that the pumps are too few.
+    - A catalogue tab in the detector network window lists the last 500 detections, with their masses, signal-to-noise ratio and which detectors heard them, and keeps the first, the loudest and those in a mass gap for good. It starts empty in existing saves.
+    - A signal's signal-to-noise ratio follows each detector's own range, past the cap on detections too. The amount of strain data is unchanged, but GW250114, which needs an SNR of 80, comes sooner.
+    - The game raises an alert when a detector loses lock, which says why. Click it to go to the detector.
+    - The observatory statistics are a tab of the detector network window, which ALT + H opens. Their shortcut button is gone.
+    - The prototype's main chamber holds 12 stacks, up from 8.
     - Advanced LIGO is a technology, not a milestone; the first milestone of era 2 is initial LIGO, at 15 Mpc.
     - The pulsar search is now the Crab pulsar milestone, which initial LIGO's search completes. It sets an upper limit instead of claiming a detection.
     - The kilometre detector's parts come from the kilometre beam tube and initial LIGO technologies instead of the LIGO and Virgo proposals. Saves that had the proposals get both.
     - The Newtonian noise term appears once Newtonian noise is researched.
+  Bugfixes:
+    - The detector network and observatory statistics buttons no longer crash the game.
+    - A silicon test mass counts as a test mass. A detector with one in an end station said that it had none, and could not lock.
+    - Problems with seismic isolation, chamber vacuum, Type-A towers, cryostats and cryocoolers name the chamber they are in, and a stopped cryocooler says whether it lacks power or water.
 ---------------------------------------------------------------------------------------------------
 Version: 0.2.0
 Date: 2026-12-22

@@ -466,6 +466,27 @@ function V.step(chain, hours, geom, opts)
   return took
 end
 
+-- A closed gate valve (2.10) stops the flow between its cell and the one before it: it closes
+-- when one side holds more than VALVE_CLOSE_TORR and a hundred times the other, and opens
+-- once the two sides are pumped close enough together. Each cell keeps its open link in
+-- link_base. Returns the valves that are closed.
+V.VALVE_CLOSE_TORR = 0.1
+function V.set_valves(cells)
+  local closed = {}
+  for _, c in ipairs(cells) do c.link = c.link_base or c.link end
+  for i, c in ipairs(cells) do
+    if c.kind == "valve" and i > 1 and i < #cells then
+      local a, b = V.total(cells[i - 1].state), V.total(cells[i + 1].state)
+      local hi, lo = math.max(a, b), math.min(a, b)
+      if hi > V.VALVE_CLOSE_TORR and hi > 100 * math.max(lo, 1e-15) then
+        cells[i - 1].link = 0
+        closed[#closed + 1] = c
+      end
+    end
+  end
+  return closed
+end
+
 ------------------------------------------------------------------------------
 -- Layout: tiles to cells
 ------------------------------------------------------------------------------

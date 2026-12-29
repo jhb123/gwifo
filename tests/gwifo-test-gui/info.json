@@ -1,0 +1,9 @@
+{
+  "name": "gwifo-test-gui",
+  "version": "0.0.1",
+  "title": "gwifo headless test: the windows",
+  "author": "josephbriggs",
+  "factorio_version": "2.1",
+  "description": "Opens every window of the mod for a player and uses it. Used only by `just test-gui` and `just screenshots-gui`.",
+  "dependencies": ["gwifo"]
+}

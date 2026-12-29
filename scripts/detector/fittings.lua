@@ -36,14 +36,16 @@ F.SEISMOMETER = "gw-seismometer"
 F.SUPERATTENUATOR = "gw-superattenuator"
 F.GATE_VALVE = "gw-gate-valve"
 F.INPUT_TEST_MASS = "gw-input-test-mass"
+F.DELAY_LINE_MIRROR = "gw-delay-line-mirror"
 F.POWER_RECYCLING_MIRROR = "gw-power-recycling-mirror"
 F.SIGNAL_RECYCLING_MIRROR = "gw-signal-recycling-mirror"
 -- The test masses an end station may hold. Only the low-loss ones let `susp` fall (1.27).
 F.TEST_MASS = "gw-test-mass"
 F.FUSED_SILICA_TEST_MASS = "gw-fused-silica-test-mass"
 F.SAPPHIRE_TEST_MASS = "gw-sapphire-test-mass"
-F.TEST_MASSES = {F.TEST_MASS, F.FUSED_SILICA_TEST_MASS, F.SAPPHIRE_TEST_MASS}
-F.LOW_LOSS_TEST_MASSES = {F.FUSED_SILICA_TEST_MASS, F.SAPPHIRE_TEST_MASS}
+F.SILICON_TEST_MASS = "gw-silicon-test-mass"
+F.TEST_MASSES = {F.TEST_MASS, F.FUSED_SILICA_TEST_MASS, F.SAPPHIRE_TEST_MASS, F.SILICON_TEST_MASS}
+F.LOW_LOSS_TEST_MASSES = {F.FUSED_SILICA_TEST_MASS, F.SAPPHIRE_TEST_MASS, F.SILICON_TEST_MASS}
 
 -- How many of a list of items an entity holds.
 function F.count_any(entity, names)
@@ -199,9 +201,17 @@ function F.apply(p, ev, ctx)
     if itm < 2 then table.insert(ev.problems, {"gw.problem-input-test-mass"}) end
     if prm < 1 then table.insert(ev.problems, {"gw.problem-power-recycling-mirror"}) end
   end
-  if p.finesse > 0 and itm < 2 then
+  local cavities = p.finesse > 0
+  if cavities and itm < 2 then
     p.finesse = 0
     missing("input-test-mass")
+  end
+  -- Without cavities, a prototype's arms can be delay lines (1.12), each folded between a
+  -- near mirror here and its end test mass. The kilometre detector takes only cavities (2.2).
+  if p.passes > 1 and p.finesse <= 0
+      and (class.needs_configuration or count_item(vertex, F.DELAY_LINE_MIRROR) < 2) then
+    p.passes = 1
+    if not (class.needs_configuration or cavities) then missing("delay-line-mirror") end
   end
   if p.recycling > 1 and prm < 1 then
     p.recycling = 1

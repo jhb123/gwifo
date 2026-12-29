@@ -10,7 +10,7 @@ every second:
   - Sources are registered from build and removal events, and their distances to
     each station are computed once, when the source or the detector is built, and
     kept as a distance bucket and a projection on the arm.
-  - A few hundred sources a tick are sampled in turn for whether they are working,
+  - A few hundred sources a tick, of those a detector or a survey hears, are sampled in turn for whether they are working,
     and at what speed, productivity, and power draw.
   - Sources with the same spectrum share a group, and each detector keeps, per group
     and distance bucket, the summed weight of its sources. Sampling changes a weight
@@ -36,6 +36,9 @@ E.GRAVITY_RANGE = 50        -- m; beyond this a carriage's own pull is out of ba
 E.CHORUS_RADIUS = 30        -- tiles within which nests beat in step
 E.CARGO_SCALE = 10          -- Factorio's stacks are light: a full ore wagon is 4 t of
                             -- items, a real hopper wagon carries 100 t (game choice)
+-- The grid point, near 30 Hz, at which a breakdown compares sources of one kind.
+E.K_NOTE = 1
+for k, f in ipairs(G.FREQS) do if f <= 30 then E.K_NOTE = k end end
 E.TONNES_PER_WEIGHT = 0.05  -- rolling stock weight to tonnes: a locomotive's 2000 is 100 t
 
 E.TYPES = {
@@ -321,12 +324,12 @@ function E.on_tick()
   for _ = 1, E.SAMPLES_PER_TICK do
     if unit ~= nil and sources[unit] == nil then unit = nil end
     unit = next(sources, unit)
-    if unit == nil then break end
+    if unit == nil then s.rounds = E.rounds() + 1 break end
     local rec = sources[unit]
     if not rec.e.valid then
       gone = gone or {}
       gone[#gone + 1] = unit
-    elseif next(rec.links) ~= nil then
+    elseif s.listening or next(rec.links) ~= nil then
       local act, key, state = sample(rec)
       if act ~= rec.act or key ~= rec.key then
         apply(rec, -1)
@@ -416,7 +419,10 @@ local function carriage_state(c, train_speed, max_speed)
   }
 end
 
-local function add_trains(acc, V, surface, gravity, window)
+-- The functions below add to a detector's sums. into(label) gives the accumulator that a
+-- contributor's noise goes to, and note, if given, hears of each one at each station:
+-- note(label, station, distance, weight, what), what = {entity or nil, x, y, id}.
+local function add_trains(into, V, surface, window, note)
   local per_update = {}
   for _, train in pairs(game.train_manager.get_trains{surface = surface, is_moving = true}) do
     local speed = train.speed
@@ -440,9 +446,14 @@ local function add_trains(acc, V, surface, gravity, window)
         for i, st in ipairs(V.stations) do
           local c2, r = G.projection2(pos, st, st.arms)
           if r <= G.R_MAX then
+            local acc = into(label)
             accumulate(acc, spec, G.bucket(r), c2, 1, i, label, N.CRAB_FREQ)
+            if note then
+              note(label, i, r, c2 * spec.psd[E.K_NOTE] * G.T2[G.bucket(r)][E.K_NOTE],
+                   {entity = c, x = pos.x, y = pos.y, id = c.unit_number})
+            end
             if r < E.GRAVITY_RANGE and state.v > 0.1 then
-              add_gravity(gravity, state.mass * 1000, r, state.v, c2, window)
+              add_gravity(acc.gravity, state.mass * 1000, r, state.v, c2, window)
             end
           end
         end
@@ -465,7 +476,7 @@ end
 local launch_cache = {}
 
 -- Returns the largest peak ground velocity at a station from a launch, for lock loss.
-local function add_launches(acc, V)
+local function add_launches(into, V, note)
   local peak = 0
   local where
   for _, rec in pairs(storage.env.sources) do
@@ -478,7 +489,11 @@ local function add_launches(acc, V)
           launch_cache[level] = spec
         end
         for _, L in ipairs(rec.links[V.unit]) do
-          accumulate(acc, spec, L.b, L.c2, 1, L.st, "launch|" .. rec.name, N.CRAB_FREQ)
+          local label = "launch|" .. rec.name
+          accumulate(into(label), spec, L.b, L.c2, 1, L.st, label, N.CRAB_FREQ)
+          if note then
+            note(label, L.st, G.bucket_distance(L.b), L.c2 * G.T2[L.b][E.K_NOTE], {entity = rec.e, x = rec.x, y = rec.y, id = rec.unit})
+          end
           local r = G.bucket_distance(L.b)
           local v = 3 * S.LAUNCH_V * level * math.sqrt(G.transfer2(r, S.LAUNCH_F))
           if v > peak then peak, where = v, rec.e end
@@ -521,10 +536,10 @@ local blast_cache = {}
 
 -- Adds the transients' coda to the spectrum, drops those that have rung down, and
 -- returns the largest fresh peak velocity at a station of this detector.
-local function add_transients(acc, V, window)
+local function add_transients(into, V, window, note)
   local s = storage.env
   local peak, where = 0, nil
-  for _, t in ipairs(s.transients) do
+  for n, t in ipairs(s.transients) do
     if t.surface == V.surface then
       local age = (game.tick - t.tick) / 60
       local decay = math.exp(-age / E.GLITCH_DECAY)
@@ -539,7 +554,11 @@ local function add_transients(acc, V, window)
       for i, st in ipairs(V.stations) do
         local c2, r = G.projection2(t, st, st.arms)
         if r <= G.R_MAX then
-          accumulate(acc, spec, G.bucket(r), decay * c2, decay, i, "blast|" .. t.label, N.CRAB_FREQ)
+          local label = "blast|" .. t.label
+          accumulate(into(label), spec, G.bucket(r), decay * c2, decay, i, label, N.CRAB_FREQ)
+          if note then
+            note(label, i, r, decay * c2 * spec.psd[E.K_NOTE] * G.T2[G.bucket(r)][E.K_NOTE], {x = t.x, y = t.y, id = -n})
+          end
           if t.fresh then
             local v = spec.ppv * math.sqrt(G.transfer2(r, spec.f_c))
             if v > peak then peak, where = v, {x = t.x, y = t.y, kg = t.kg} end
@@ -565,42 +584,52 @@ end
 -- The detector's view
 ------------------------------------------------------------------------------
 
--- c.env for noise.lua, plus what the status panel needs. `window` is the update
--- interval in seconds.
-function E.spectrum(vunit, window)
-  local s = storage.env
-  local V = s.vertices[vunit]
-  if not V then return nil end
-  V.unit = vunit
-  local nst = #V.stations
+local function env_acc(nst)
   local acc = new_acc(nst)
+  acc.gravity = {}
+  for i = 1, #N.FREQS do acc.gravity[i] = 0 end
+  return acc
+end
 
-  for key, row in pairs(V.wd) do
-    local spec = group_spectrum(key)
+-- Add all that a detector hears. Returns the largest peak velocities of launches and blasts.
+local function gather(V, into, window, note)
+  local s = storage.env
+  local function label_of(key)
     local g = s.groups[key]
-    local label = g and (g.kind .. "|" .. g.name) or key
+    return g and (g.kind .. "|" .. g.name) or key
+  end
+  for key, row in pairs(V.wd) do
+    local spec, label = group_spectrum(key), label_of(key)
+    local acc = into(label)
     for b, w in pairs(row) do accumulate(acc, spec, b, w, 0, 1, label, N.CRAB_FREQ) end
   end
   -- Scattered light sees each station's ground motion whatever its direction.
-  for i = 1, nst do
+  for i = 1, #V.stations do
     for key, row in pairs(V.wu[i]) do
       local psd = group_spectrum(key).psd
-      local low = acc.low[i]
+      local low = into(label_of(key)).low[i]
       for b, w in pairs(row) do
         local t2 = G.T2[b]
         for k = 1, G.K_LOW do low[k] = low[k] + w * psd[k] * t2[k] end
       end
     end
   end
-
   local surface = game.get_surface(V.surface)
-  local gravity = {}
-  for i = 1, #N.FREQS do gravity[i] = 0 end
-  if surface then add_trains(acc, V, surface, gravity, window) end
-  local launch_peak, launch_where = add_launches(acc, V)
-  local blast_peak, blast_where = add_transients(acc, V, window)
+  if surface then add_trains(into, V, surface, window, note) end
+  local launch_peak, launch_where = add_launches(into, V, note)
+  local blast_peak, blast_where = add_transients(into, V, window, note)
+  return launch_peak, launch_where, blast_peak, blast_where
+end
 
-  local env = G.to_env(acc, gravity, N.CRAB_FREQ)
+-- c.env for noise.lua, plus what the status panel needs. `window` is the update
+-- interval in seconds.
+function E.spectrum(vunit, window)
+  local V = storage.env.vertices[vunit]
+  if not V then return nil end
+  V.unit = vunit
+  local acc = env_acc(#V.stations)
+  local launch_peak, launch_where, blast_peak, blast_where = gather(V, function() return acc end, window)
+  local env = G.to_env(acc, acc.gravity, N.CRAB_FREQ)
 
   local info = {}
   if blast_peak > E.LOCK_LOSS_PPV then info.lock_loss = {reason = "blast", where = blast_where, ppv = blast_peak} end
@@ -609,6 +638,161 @@ function E.spectrum(vunit, window)
   end
   info.peak = math.max(blast_peak, launch_peak)
   return env, info
+end
+
+-- into = into + sign * from, no less than nothing.
+local function combine(into, from, sign)
+  local function each(a, b) for k = 1, #a do a[k] = math.max(0, a[k] + sign * b[k]) end end
+  each(into.d, from.d)
+  each(into.gravity, from.gravity)
+  for i, low in ipairs(into.low) do each(low, from.low[i]) end
+  into.probe = math.max(0, into.probe + sign * from.probe)
+end
+
+--[[
+What a detector hears, taken apart by kind of source (scripts/detector/breakdown.lua). Returns
+  total            c.env for noise.lua, with everything in it
+  without(label)   the same with one kind silent
+  list             {label, share, count, loudest = {entity, x, y, distance, station}}, the largest
+                   share of the ground noise in band first; station is an index into V.stations
+It walks every source, so it is only for when a player looks.
+]]
+function E.breakdown(vunit, window)
+  local s = storage.env
+  local V = s.vertices[vunit]
+  if not V then return nil end
+  V.unit = vunit
+  local nst = #V.stations
+  local parts, details = {}, {}
+  local function into(label)
+    parts[label] = parts[label] or env_acc(nst)
+    return parts[label]
+  end
+  local function note(label, station, distance, weight, what)
+    local d = details[label]
+    if not d then d = {seen = {}, count = 0, best = -1}; details[label] = d end
+    if not d.seen[what.id] then d.seen[what.id] = true; d.count = d.count + 1 end
+    if weight > d.best then
+      d.best = weight
+      d.loudest = {entity = what.entity, x = what.x, y = what.y, distance = distance, station = station}
+    end
+  end
+  gather(V, into, window, note)
+  -- Every machine, by its loudest station. A factory has thousands, so this makes no tables but
+  -- one for each kind, and works out distances only for the loudest.
+  local loud = {}   -- [spectrum's group] = {[bucket] = its power there at K_NOTE}
+  local kinds = {}  -- [kind][name] = {label, count, best, rec, link}
+  for _, rec in pairs(s.sources) do
+    local links = rec.links[vunit]
+    local key = rec.key
+    if links and key and rec.act > 0 then
+      local by_bucket = loud[key]
+      if not by_bucket then
+        local psd = group_spectrum(key).psd[E.K_NOTE]
+        by_bucket = {}
+        for b = 1, G.NB do by_bucket[b] = psd * G.T2[b][E.K_NOTE] end
+        loud[key] = by_bucket
+      end
+      local by_name = kinds[rec.kind]
+      if not by_name then by_name = {}; kinds[rec.kind] = by_name end
+      local d = by_name[rec.name]
+      if not d then d = {label = rec.kind .. "|" .. rec.name, count = 0, best = -1}; by_name[rec.name] = d end
+      d.count = d.count + 1
+      for k = 1, #links do
+        local L = links[k]
+        local w = rec.act * L.c2 * by_bucket[L.b]
+        if w > d.best then d.best, d.rec, d.link = w, rec, L end
+      end
+    end
+  end
+  for _, by_name in pairs(kinds) do
+    for _, d in pairs(by_name) do
+      local rec, st = d.rec, d.link.st
+      details[d.label] = {count = d.count, loudest = {
+        entity = rec.e.valid and rec.e or nil, x = rec.x, y = rec.y, station = st,
+        distance = station_distance(V.stations[st], rec.x, rec.y)}}
+    end
+  end
+
+  local sum, power, list = env_acc(nst), 0, {}
+  for label, acc in pairs(parts) do
+    combine(sum, acc, 1)
+    power = power + (acc.shares[label] or 0)
+  end
+  for label, acc in pairs(parts) do
+    local d = details[label]
+    list[#list + 1] = {label = label, share = power > 0 and (acc.shares[label] or 0) / power or 0,
+                       count = d and d.count or 1, loudest = d and d.loudest}
+  end
+  table.sort(list, function(a, b)
+    if a.share ~= b.share then return a.share > b.share end
+    return a.label < b.label
+  end)
+  return {
+    total = G.to_env(sum, sum.gravity, N.CRAB_FREQ),
+    without = function(label)
+      local rest = env_acc(nst)
+      combine(rest, sum, 1)
+      combine(rest, parts[label], -1)
+      return G.to_env(rest, rest.gravity, N.CRAB_FREQ)
+    end,
+    list = list,
+  }
+end
+
+------------------------------------------------------------------------------
+-- For the seismic survey (scripts/survey.lua)
+------------------------------------------------------------------------------
+
+-- While a survey is on, machines are sampled even if no detector hears them.
+function E.set_listening(on) storage.env.listening = on or nil end
+
+-- How many times the sampling has been round every source.
+function E.rounds() return storage.env.rounds or 0 end
+
+-- The running machines of a surface, summed over squares of `bin` tiles: an array of
+-- {x, y, w, key}, with the power weight w and the key of a spectrum for E.survey_psd.
+function E.survey_sources(surface_index, bin)
+  local out, squares = {}, {}
+  for _, rec in pairs(storage.env.sources) do
+    local key = rec.key
+    if key and rec.act > 0 and rec.surface == surface_index then
+      local of_key = squares[key]
+      if not of_key then of_key = {}; squares[key] = of_key end
+      local square = math.floor(rec.x / bin) * 1e6 + math.floor(rec.y / bin)
+      local s = of_key[square]
+      if not s then
+        s = {x = 0, y = 0, w = 0, key = key}
+        of_key[square] = s
+        out[#out + 1] = s
+      end
+      -- x and y hold the weighted sums until the end.
+      s.x, s.y, s.w = s.x + rec.act * rec.x, s.y + rec.act * rec.y, s.w + rec.act
+    end
+  end
+  for _, s in ipairs(out) do s.x, s.y = s.x / s.w, s.y / s.w end
+  return out
+end
+
+-- The spectrum of a key from E.survey_sources, or of a carriage's state.
+function E.survey_psd(key, carriage)
+  if carriage then return S.render(S.carriage(carriage)) end
+  return group_spectrum(key).psd
+end
+
+-- Call f(key, state, x, y) for each moving carriage, its state rounded so that few differ.
+function E.each_moving_carriage(surface, f)
+  for _, train in pairs(game.train_manager.get_trains{surface = surface, is_moving = true}) do
+    local max = math.max(train.max_forward_speed or 0, train.max_backward_speed or 0, 1e-6)
+    for _, c in pairs(train.carriages) do
+      local state = carriage_state(c, train.speed, max)
+      state.v, state.mass = math.max(5, bucket(state.v, 5)), math.max(25, bucket(state.mass, 25))
+      state.throttle = state.throttle and bucket(state.throttle, 0.25)
+      local pos = c.position
+      f(string.format("carriage|%g|%g|%g|%g|%s", state.v, state.mass, state.length, state.joint, tostring(state.throttle)),
+        state, pos.x, pos.y)
+    end
+  end
 end
 
 -- Ground displacement (m/sqrt(Hz)) at one frequency at a detector's first station, in

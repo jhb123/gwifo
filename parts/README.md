@@ -22,7 +22,7 @@ The names and descriptions are in `locale/en/parts.cfg`.
 | `tube` | A beam tube copied from the detector's own tube `tube_of`, which joins it in an arm |
 | `powered` | A building of `size` that draws `power`, such as `"100kW"`, made from an electric energy interface |
 | `tile` | A floor tile laid from the item, with concrete's edges and its own floor |
-| `component` | An item that goes into a chamber, such as a test mass or a mirror |
+| `component` | An item that goes into a chamber, such as a test mass or a mirror. List it under its category in `shared/components.lua` |
 | `item` | Any other item, such as the burst monitor that goes into a rocket |
 
 ## Fields
@@ -32,6 +32,7 @@ The names and descriptions are in `locale/en/parts.cfg`.
 | `name` | The item, recipe, and entity name |
 | `kind` | One of the kinds above |
 | `size` | The width of a building or machine in tiles |
+| `radius` | For a building, how many tiles round it it covers. The game shows a circle of that size, drawn by `art/parts/radius_circle.py`, while the player holds it or points at it |
 | `tube_of` | For a tube, the beam tube it copies and joins |
 | `recipe` | `{ingredients = {{"steel-plate", 10}}, time = 10}`, with `count` for more than one made, `extra` for by-products, such as `{{"stone", 5}}`, and `category` for a recipe made only in one kind of machine, such as `"gw-polishing"` or `"chemistry"`. A fluid ingredient is written `{"petroleum-gas", 50, "fluid"}` |
 | `power` | For a powered building, what it draws |

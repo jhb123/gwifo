@@ -74,7 +74,19 @@ script.on_event(defines.events.on_tick, function(e)
     report("t=" .. t, v)
   end
 
+  -- The seismic survey, beside the detector: before it has heard the train, and after listening to
+  -- it for ten seconds.
+  if t > T_ON - 660 and t <= T_ON - 60 and t % 60 == 0 then
+    local at = {{x = 100, y = 100}}
+    storage.survey = storage.survey or remote.call("gwifo", "survey_at", 1, "player", "km", at)[1]
+    storage.survey_trains = remote.call("gwifo", "survey_at", 1, "player", "km", at, true)[1]
+  end
+
   if t == T_ON then
+    log(string.format("GWTEST the survey gives %.1f%% of the range, or %.1f%% with the train", 100 * storage.survey, 100 * storage.survey_trains))
+    if not (storage.survey < 1 and storage.survey_trains < storage.survey) then
+      return fail("the survey does not hear the factory or its train")
+    end
     local s, v, id = status()
     report("factory on", v)
     local fs = remote.call("gwifo", "factory_status")
@@ -93,6 +105,20 @@ script.on_event(defines.events.on_tick, function(e)
     if not v.locked then return fail("the detector did not lock beside the factory") end
     if not ((v.env_seismic or 0) > 0 and (v.env_newtonian or 0) > 0) then return fail("no factory terms on the curve") end
     storage.on = v
+    -- What the breakdown says each kind costs, and what the range would be with all silent.
+    local timer = helpers.create_profiler()
+    local b = remote.call("gwifo", "breakdown", id)
+    timer.stop()
+    log({"", "GWTEST the breakdown took ", timer})
+    if not b or #b.rows < 4 then return fail("the breakdown lists too few kinds of machine") end
+    for _, row in ipairs(b.rows) do
+      log(string.format("GWTEST   %s x%d: %.1f%% of the ground noise, +%.4g Mpc, %.0f tiles", row.label, row.count,
+        100 * row.share, row.gain, row.distance or -1))
+    end
+    if math.abs(b.range / v.range - 1) > 0.02 then
+      return fail(string.format("the breakdown's range is %.4g Mpc, not %.4g", b.range, v.range))
+    end
+    storage.quiet = b.quiet
     screenshot_plot(id, "noise-plot-factory-on.png")
     local vertex = game.surfaces[1].find_entities_filtered{name = "gw-vertex-chamber"}[1]
     if vertex then
@@ -110,6 +136,9 @@ script.on_event(defines.events.on_tick, function(e)
       return fail(string.format("stopping the factory did not raise the range: %.4g -> %.4g Mpc", on.range, v.range))
     end
     if not (v.env_newtonian < on.env_newtonian / 10) then return fail("the factory's gravity term did not fall") end
+    if math.abs(v.range / storage.quiet - 1) > 0.03 then
+      return fail(string.format("the breakdown foretold %.4g Mpc with the factory silent, not %.4g", storage.quiet, v.range))
+    end
     storage.off = v
     screenshot_plot(id, "noise-plot-factory-off.png")
     remote.call("gwifo", "factory_running", true)

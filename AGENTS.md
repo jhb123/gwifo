@@ -31,6 +31,7 @@ In a game, `/gw-next 1.13` researches 1.13 and everything before it, and `/gw-ev
 | Anything in the data stage (`data*.lua`, `prototypes/`) | `just check` |
 | Anything in the control stage (`control.lua`, `scripts/`, hooks) | `just check`, `just test` and `just test-sequence` |
 | Prototypes, networks, the demo factory, the Weber bars, the KAGRA track, or the prologue scenario | Also `just test-prototype`, `just test-network`, `just test-factory`, `just test-bars`, `just test-kagra`, or `just test-scenario` |
+| Any window (`scripts/gui/`, `prototypes/styles.lua`) | Also `just test-gui`, then `just screenshots-gui`, and look at the pictures |
 | Any art: `art/`, `graphics/`, or a part's `graphics` | `just check-icons`, and look at `.build/icon-check.png`; `just test`, which checks the gallery |
 | Documentation | `just lint-docs` |
 

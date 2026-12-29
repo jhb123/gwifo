@@ -16,10 +16,10 @@ local Underground = require("scripts.detector.underground")
 local Xylophone = require("scripts.detector.xylophone")
 local PartsRuntime = require("scripts.parts_runtime")
 local PulsarTiming = require("scripts.pulsar_timing")
-local StatusPanel = require("scripts.gui.status_panel")
+local FacilityWindow = require("scripts.gui.facility")
 local VacuumPanel = require("scripts.gui.vacuum_panel")
 local Stats = require("scripts.stats")
-local Observatory = require("scripts.gui.observatory")
+local LockAlerts = require("scripts.lock_alerts")
 local NetworkPanel = require("scripts.gui.network_panel")
 
 local DT = S.DT
@@ -29,12 +29,15 @@ local DT = S.DT
 local function relock_ticks(ev) return math.floor(((ev.p and ev.p.relock) or 10) * 60) end
 local PI_LOCK_LOSS_RATE = 1 / 60
 
--- Settle one detector's lock from its evaluation, and say when it changes.
-local function settle_lock(v, ev)
+-- Settle one detector's lock from its evaluation, and say when it changes. before: the
+-- evaluation from the update before, which is the one to keep when a part or the vacuum breaks
+-- the lock. When the ground or the light breaks it, this one shows what did.
+local function settle_lock(v, ev, before)
   local force = v.entity.force
   local was_locked = v.locked
   v.locked = #ev.problems == 0
   local loss = ev.env_info and ev.env_info.lock_loss
+  if was_locked and not v.locked then S.record_lock_loss(v, before, ev.problems) end
   if v.locked and loss then
     -- Ground motion beyond what the servos can follow, as an earthquake does at LIGO.
     v.locked = false
@@ -45,14 +48,18 @@ local function settle_lock(v, ev)
     elseif where then                            -- a position: a blast
       tag = string.format("[gps=%d,%d,%s]", where.x, where.y, v.entity.surface.name)
     end
-    force.print({"gw.env-lock-loss-" .. loss.reason, string.format("%.2g", loss.ppv * 1000), tag})
+    local reason = {"gw.env-lock-loss-" .. loss.reason, string.format("%.2g", loss.ppv * 1000), tag}
+    force.print(reason)
+    if was_locked then S.record_lock_loss(v, ev, {reason}) end
   end
   if v.locked then
     if not was_locked then force.print({"gw.locked", S.gps(v.entity)}) end
     if ev.curve.optics.pi_unstable and math.random() < PI_LOCK_LOSS_RATE * DT then
       v.locked = false
       v.relock_until = game.tick + relock_ticks(ev)
-      force.print({"gw.pi-lock-loss", S.gps(v.entity)})
+      local reason = {"gw.pi-lock-loss", S.gps(v.entity)}
+      force.print(reason)
+      S.record_lock_loss(v, ev, {reason})
     end
   end
 end
@@ -63,6 +70,7 @@ local function update()
     if not v.entity.valid then
       Lamps.clear(v)
       Plot.clear(id)
+      Plot.clear(FacilityWindow.loss_key(id))
       Env.remove_vertex(id)
       Stats.clear("range", id)
       storage.vertices[id] = nil
@@ -75,7 +83,7 @@ local function update()
         v.before = {total = old.curve.total, range = old.range, tick = game.tick}
       end
       v.last = ev
-      settle_lock(v, ev)
+      settle_lock(v, ev, old)
     end
   end
   -- Two detectors on one site may observe as a xylophone (3.4).
@@ -113,6 +121,9 @@ local function update()
     if v.entity.valid and v.last then Lamps.update(v, v.last) end
   end
   Underground.maybe_earthquake(DT)
+  for _, v in pairs(storage.vertices) do
+    if v.entity.valid then LockAlerts.update(v) end
+  end
   PulsarTiming.update(game.tick)
   Env.expire_transients()
   for _, force in pairs(game.forces) do
@@ -122,9 +133,8 @@ local function update()
   -- The observatory's statistics (scripts/stats.lua), a second at a time.
   Stats.sample_ranges(storage.vertices)
   Stats.tick(game.tick)
-  StatusPanel.refresh()
+  FacilityWindow.refresh()
   VacuumPanel.refresh()
-  Observatory.refresh()
   NetworkPanel.refresh()
 end
 

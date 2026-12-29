@@ -1,9 +1,10 @@
 --[[
-The detector network window, beside the observatory's statistics as the game's electric
-network statistics are beside its production statistics. The shortcut bar's button and
-ALT + N open it (prototypes/inputs.lua).
+The detector network window, which the shortcut bar's button and ALT + N open
+(prototypes/inputs.lua). It has three tabs: the detectors, the statistics of
+scripts/gui/observatory.lua, which ALT + H opens at once, and the catalogue of events of
+scripts/gui/catalogue.lua.
 
-It lists every detector the player's force has built, each with its name, which the player
+The first tab lists every detector the player's force has built, each with its name, which the player
 can change, whether it holds lock, its range and its network bonus (mechanics.md, "The
 detector array"). Beside the list, a map of the detectors on the player's surface draws a
 line between each pair of partners, thicker for a larger credit. The map is drawn with the
@@ -15,6 +16,9 @@ typing a name keeps the field. It is built again only when a detector is added o
 
 local Plot = require("scripts.plot")
 local S = require("scripts.detector.state")
+local Observatory = require("scripts.gui.observatory")
+local CatalogueTab = require("scripts.gui.catalogue")
+local W = require("scripts.gui.widgets")
 
 local M = {}
 
@@ -28,8 +32,8 @@ local MW, MH = 12, 8
 local MARGIN = 0.6
 local CAMERA_WIDTH, CAMERA_HEIGHT = 480, 320
 local ZOOM = math.min(CAMERA_WIDTH / ((MW + 2 * MARGIN) * 32), CAMERA_HEIGHT / ((MH + 2 * MARGIN) * 32))
-local LIST_WIDTH = 520
-local CHROME = 130   -- the title bar, the summary line and the padding, in GUI pixels
+local LIST_WIDTH = 610   -- the columns below, the gaps between them, and a scroll bar
+local CHROME = 190   -- the title bar, the tabs, the summary line and the padding, in GUI pixels
 
 local LOCKED, UNLOCKED = {0.35, 0.95, 0.45}, {0.95, 0.4, 0.3}
 
@@ -137,7 +141,7 @@ local function row_values(v)
 end
 
 local COLUMNS = {"kind", "state", "range", "bonus", "partners"}
-local WIDTHS = {kind = 80, state = 110, range = 70, bonus = 50, partners = 50}
+local WIDTHS = {kind = 80, state = 110, range = 70, bonus = 50, partners = 70}
 
 local function signature(list)
   local units = {}
@@ -179,8 +183,7 @@ local function build_list(player, body, list)
 end
 
 -- Change the labels in place, or build the list again if the detectors have changed.
-local function refresh_body(player, frame)
-  local body = frame[PREFIX .. "body"]
+local function refresh_list(player, body)
   local list = detectors(player.force)
   local sig = signature(list)
   storage.network_ui = storage.network_ui or {}
@@ -211,27 +214,12 @@ local function refresh_body(player, frame)
   M.draw_map(player.index, player.force, player.surface.index)
 end
 
-function M.open(player)
-  local screen = player.gui.screen
-  if screen[WINDOW] then screen[WINDOW].destroy() end
-  local frame = screen.add{type = "frame", name = WINDOW, direction = "vertical"}
-  local bar = frame.add{type = "flow", direction = "horizontal"}
-  bar.drag_target = frame
-  bar.add{type = "label", caption = {"gw.netw-title"}, style = "frame_title", ignored_by_interaction = true}
-  local drag = bar.add{type = "empty-widget", style = "draggable_space_header", ignored_by_interaction = true}
-  drag.style.horizontally_stretchable = true
-  drag.style.height = 24
-  bar.add{type = "sprite-button", name = PREFIX .. "close", style = "frame_action_button", sprite = "utility/close"}
-  local body = frame.add{type = "frame", name = PREFIX .. "body", direction = "vertical",
-                         style = "inside_shallow_frame_with_padding"}
-  body.style.vertical_spacing = 8
+local function build_detectors(player, body)
   body.add{type = "label", name = PREFIX .. "summary"}
-
   local row = body.add{type = "flow", name = PREFIX .. "row", direction = "horizontal"}
   row.style.horizontal_spacing = 12
   local screen_size = Plot.screen(player)
-  local k = Plot.fit(CAMERA_WIDTH, CAMERA_HEIGHT, screen_size[2] - CHROME, screen_size[1] - LIST_WIDTH - 12 - 60)
-  M.draw_map(player.index, player.force, player.surface.index)
+  local k = Plot.fit(CAMERA_WIDTH, CAMERA_HEIGHT, screen_size[2] - CHROME, screen_size[1] - LIST_WIDTH - 12 - 100)
   local cam = row.add{type = "camera", surface_index = Plot.surface().index, position = camera_target(player.index),
                       zoom = ZOOM * k}
   cam.style.width = math.floor(CAMERA_WIDTH * k)
@@ -240,10 +228,59 @@ function M.open(player)
                        horizontal_scroll_policy = "never"}
   pane.style.width = LIST_WIDTH
   pane.style.maximal_height = math.floor(CAMERA_HEIGHT * k)
+end
+
+-- The window's tabs, in order.
+M.TABS = {"detectors", "statistics", "catalogue"}
+local TABS_NAME = PREFIX .. "tabs"
+
+local function ui(player)
   storage.network_ui = storage.network_ui or {}
-  storage.network_ui[player.index] = {}
-  refresh_body(player, frame)
-  frame.force_auto_center()
+  storage.network_ui[player.index] = storage.network_ui[player.index] or {}
+  return storage.network_ui[player.index]
+end
+
+local function tabs_of(player)
+  local frame = player.gui.screen[WINDOW]
+  return frame and frame[PREFIX .. "body"][TABS_NAME]
+end
+
+-- Bring the tab that is open up to date.
+local function refresh_tab(player)
+  local tabs = tabs_of(player)
+  if not tabs then return end
+  local name = M.TABS[tabs.selected_tab_index or 1]
+  local content = tabs[PREFIX .. name]
+  if name == "statistics" then
+    Observatory.refresh(player, content)
+  elseif name == "catalogue" then
+    CatalogueTab.refresh(player, content)
+  else
+    refresh_list(player, content)
+  end
+end
+
+-- Open the window at a tab, or at the one it last showed.
+function M.open(player, tab)
+  local u = ui(player)
+  if player.gui.screen[WINDOW] then M.close(player) end
+  u.tab, u.signature = tab or u.tab or "detectors", nil
+  local frame = player.gui.screen.add{type = "frame", name = WINDOW, direction = "vertical"}
+  W.title_bar(frame, {"gw.netw-title"}, PREFIX .. "close")
+  local body = frame.add{type = "frame", name = PREFIX .. "body", direction = "vertical", style = "inside_deep_frame"}
+  local tabs = body.add{type = "tabbed-pane", name = TABS_NAME}
+  for i, name in ipairs(M.TABS) do
+    local content = tabs.add{type = "flow", name = PREFIX .. name, direction = "vertical"}
+    content.style.vertical_spacing = 8
+    content.style.padding = 8
+    tabs.add_tab(tabs.add{type = "tab", caption = {"gw.netw-tab-" .. name}}, content)
+    if name == u.tab then tabs.selected_tab_index = i end
+  end
+  build_detectors(player, tabs[PREFIX .. "detectors"])
+  Observatory.build(player, tabs[PREFIX .. "statistics"])
+  CatalogueTab.build(player, tabs[PREFIX .. "catalogue"])
+  refresh_tab(player)
+  frame.auto_center = true
   player.opened = frame
   player.set_shortcut_toggled(M.SHORTCUT, true)
 end
@@ -252,27 +289,50 @@ function M.close(player)
   local frame = player.gui.screen[WINDOW]
   if frame then frame.destroy() end
   clear_map(player.index)
+  Observatory.close(player)
   player.set_shortcut_toggled(M.SHORTCUT, false)
 end
 
-function M.toggle(player)
-  if player.gui.screen[WINDOW] then M.close(player) else M.open(player) end
+-- Open or close the window. With a tab named, a window open at another tab turns to it.
+function M.toggle(player, tab)
+  local tabs = tabs_of(player)
+  if not tabs then return M.open(player, tab) end
+  if not tab or M.TABS[tabs.selected_tab_index or 1] == tab then return M.close(player) end
+  for i, name in ipairs(M.TABS) do if name == tab then tabs.selected_tab_index = i end end
+  ui(player).tab = tab
+  refresh_tab(player)
 end
 
 -- Update the window of every player who has it open.
 function M.refresh()
-  for _, player in pairs(game.connected_players) do
-    local frame = player.gui.screen[WINDOW]
-    if frame then refresh_body(player, frame) end
-  end
+  for _, player in pairs(game.connected_players) do refresh_tab(player) end
 end
 
--- A click in the window: the close button. Returns true if it was one.
+function M.on_tab_changed(event)
+  local e = event.element
+  if not (e and e.valid and e.name == TABS_NAME) then return end
+  local player = game.get_player(event.player_index)
+  ui(player).tab = M.TABS[e.selected_tab_index or 1]
+  refresh_tab(player)
+end
+
+-- A click in the window: the close button, or a button of the statistics or the catalogue. Returns true if
+-- it was one.
 function M.on_click(event)
   local e = event.element
-  if not (e and e.valid and e.name == PREFIX .. "close") then return false end
-  M.close(game.get_player(event.player_index))
+  if not (e and e.valid) then return false end
+  local player = game.get_player(event.player_index)
+  if e.name == PREFIX .. "close" then
+    M.close(player)
+    return true
+  end
+  if not (CatalogueTab.on_click(event) or Observatory.on_click(event)) then return false end
+  refresh_tab(player)
   return true
+end
+
+function M.on_checked(event)
+  if Observatory.on_checked(event) then refresh_tab(game.get_player(event.player_index)) end
 end
 
 return M

@@ -22,6 +22,7 @@ return {
   "parts.pockels_cell",
   "parts.laser_servo",
   "parts.mode_cleaner",
+  "parts.delay_line_mirror",
   "parts.input_test_mass",
   "parts.fused_silica_test_mass",
   "parts.power_recycling_mirror",

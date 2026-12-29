@@ -18,8 +18,9 @@ return {
 
   -- Runtime hooks (control stage).
   -- A calibrated detector knows its strain to a few per cent, so each detection is worth
-  -- more: one more unit of strain data, and another for each 32 of its SNR.
+  -- more: one more unit of strain data, and another for each 32 of the SNR that counts
+  -- towards strain data.
   on_detection = function(force, detection)
-    detection.record(1 + math.floor((detection.snr or 0) / 32))
+    detection.record(1 + math.floor((detection.counted_snr or 0) / 32))
   end,
 }

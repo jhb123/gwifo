@@ -16,6 +16,6 @@ return {
   data = false,
   recipes = {"gw-prototype-vertex-chamber", "gw-prototype-end-chamber", "gw-prototype-beam-tube", "gw-prototype-turbo-pump", "gw-prototype-data-box", "gw-beam-splitter",
              "gw-grinding-mill", "gw-polishing-machine", "gw-quartz-sand", "gw-polishing-compound", "gw-glass-blank",
-             "gw-polished-glass"},
+             "gw-polished-glass", "gw-seismometer"},
   rewards = {},
 }

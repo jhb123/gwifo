@@ -12,6 +12,7 @@ local Network = require("shared.network")
 local TechRuntime = require("scripts.tech_runtime")
 local S = require("scripts.detector.state")
 local Stats = require("scripts.stats")
+local Catalogue = require("scripts.catalogue")
 
 local O = {}
 
@@ -69,11 +70,12 @@ local function record_data(v, amount)
   return got
 end
 
--- One detector's part in a detection: its strain data, and a label above it.
-local function record_detection(v, source, snr)
+-- One detector's part in a detection: its strain data, and a label above it. counted: the SNR that
+-- counts towards strain data (shared/network.lua).
+local function record_detection(v, source, snr, counted)
   local vertex = v.entity
   -- The network's bonus comes in fractions of a unit, which carry over to the next.
-  local exact = (1 + math.floor(snr / 16)) * (1 + v.network.bonus) + (v.carry or 0)
+  local exact = (1 + math.floor(counted / 16)) * (1 + v.network.bonus) + (v.carry or 0)
   local data = math.floor(exact + 1e-9)
   v.carry = math.max(0, exact - data)
   record_data(v, data)
@@ -137,12 +139,14 @@ end
 
 -- Tell the technology runtime about a detection. best: the detector that heard it
 -- loudest, or nil for one made up by /gw-event. masses: the components' masses, or nil to
--- draw them.
-function O.report(force, source, snr, heard_by, best, masses)
+-- draw them. counted: the SNR that counts towards strain data, or nil for snr itself. Returns what
+-- it told.
+function O.report(force, source, snr, heard_by, best, masses, counted)
   masses = masses or O.draw_masses(source)
-  TechRuntime.on_detection(force, {
+  local detection = {
     source = source,
     snr = snr,
+    counted_snr = counted or snr,
     heard_by = heard_by,
     detector = best,
     masses = masses,
@@ -152,19 +156,22 @@ function O.report(force, source, snr, heard_by, best, masses)
       if best and best.entity.valid and best.last then return record_data(best, amount) end
       return 0
     end,
-  })
+  }
+  TechRuntime.on_detection(force, detection)
+  return detection
 end
 
 -- One signal reaches every detector: each of a force's observing detectors hears it if its
 -- own range allows, and together they make one detection.
 function O.detect(force, observing, signal, source)
-  local snrs, best, best_snr = {}, nil, 0
+  local snrs, counts, heard, best, best_snr = {}, {}, {}, nil, 0
   for _, v in ipairs(observing) do
-    local snr = Network.snr(signal, v.last.range, v.last.p.snr_threshold)
+    local snr, counted = Network.snr(signal, v.last.range, v.last.p.snr_threshold)
     if snr then
-      snrs[#snrs + 1] = snr
+      snrs[#snrs + 1], counts[#counts + 1] = snr, counted
+      heard[#heard + 1] = {name = v.name or "?", snr = snr}
       if snr > best_snr then best, best_snr = v, snr end
-      record_detection(v, source, snr)
+      record_detection(v, source, snr, counted)
     end
   end
   if not best then return false end
@@ -182,10 +189,11 @@ function O.detect(force, observing, signal, source)
   if not storage.first_detection_done then
     storage.first_detection_done = true
     force.print({"gw.first-detection", source_name(source), text, S.gps(best.entity)})
-  elseif best_snr >= 30 then
+  elseif math.max(table.unpack(counts)) >= 30 then   -- loud among those it detects, not just near
     force.print({"gw.loud-detection", source_name(source), text, S.gps(best.entity)})
   end
-  O.report(force, source, combined, #snrs, best)
+  local detection = O.report(force, source, combined, #snrs, best, nil, Network.combined_snr(counts))
+  Catalogue.add(force, detection, heard, storage.detections_by_force[index] == 1)
   return true
 end
 

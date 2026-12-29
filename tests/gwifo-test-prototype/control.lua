@@ -185,6 +185,33 @@ local TESTS = {
   [6500] = function()
     if not status("laser").locked then return fail("no lock with the Pockels cell put back") end
   end,
+  -- Delay lines (1.12) work only with a near mirror for each arm, and cavities take their place.
+  [7000] = function()
+    game.forces.player.technologies["gw-delay-lines-1"].researched = true
+    if not game.forces.player.recipes["gw-delay-line-mirror"].enabled then return fail("1.12 did not unlock the delay-line mirror") end
+    storage.delay = remote.call("gwifo", "build_prototype_demo", 1, 900, 300, 10)
+    storage.units.delay = storage.delay
+  end,
+  [7200] = function()
+    local v, cavity = status("delay"), status("ready")
+    if not (v.locked and v.passes == 4) then return fail("delay lines do not work: " .. serpent.line({v.locked, v.passes})) end
+    if cavity.passes ~= 1 then return fail("a prototype with no delay-line mirrors has delay lines") end
+    if serpent.line(cavity.notices):find("notice-delay-line-mirror", 1, true) == nil then return fail("no notice of the missing delay-line mirrors") end
+    log(string.format("GWTEST delay lines: range %.3g Mpc, and %.3g without", v.range, cavity.range))
+    local chamber = game.surfaces[1].find_entities_filtered{name = "gw-prototype-vertex-chamber", area = {{890, 290}, {910, 310}}}[1]
+    chamber.remove_item{name = "gw-delay-line-mirror", count = 1}
+    storage.delay_chamber = chamber
+  end,
+  [7400] = function()
+    if status("delay").passes ~= 1 then return fail("one mirror makes delay lines of both arms") end
+    storage.delay_chamber.remove_item{name = "gw-delay-line-mirror", count = 1}
+    storage.delay_chamber.insert{name = "gw-input-test-mass", count = 2}
+    game.forces.player.technologies["gw-fabry-perot-cavities"].researched = true
+  end,
+  [7600] = function()
+    if status("delay").finesse <= 0 then return fail("input test masses make no cavities") end
+    log("GWTEST a prototype's arms are delay lines or cavities by the mirrors in its chamber")
+  end,
   -- With graphics (just screenshots-prototype), a picture of the locked one and its plot.
   [1200] = function()
     local s = game.surfaces[1]

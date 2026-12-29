@@ -1,15 +1,12 @@
 """
-The shortcut icons, drawn as white glyphs like the base game's: a chirp, the signal of a
-merging binary, for the observatory statistics (scripts/gui/observatory.lua), and four
-detectors joined by their partnerships for the detector network
-(scripts/gui/network_panel.lua).
+The shortcut icons, drawn as white glyphs like the base game's: four detectors joined by their
+partnerships, for the detector network (scripts/gui/network_panel.lua), and a source of waves with
+the ground's trace under it, for the seismic survey (scripts/survey.lua).
 
 Usage: python3 -I art/icons/shortcut_icon.py MOD_ROOT
-It writes graphics/shortcut/observatory-x56.png, observatory-x24.png, network-x56.png and
-network-x24.png.
+It writes network at 56 and 24 pixels, and survey at 56, to graphics/shortcut/.
 """
 
-import math
 import os
 import sys
 
@@ -20,31 +17,6 @@ out = os.path.join(root, "graphics", "shortcut")
 os.makedirs(out, exist_ok=True)
 
 SS = 8   # supersampling
-
-
-def chirp(size, width):
-    big = size * SS
-    im = Image.new("RGBA", (big, big), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    pts = []
-    n = 400
-    for i in range(n + 1):
-        t = i / n
-        # Rising in frequency and amplitude to the merger at t = 0.82, then ringing down.
-        if t < 0.82:
-            phase = 2 * math.pi * 3.25 * (1 - (1 - t / 0.82) ** 1.8)
-            amp = 0.1 + 0.3 * (t / 0.82) ** 3
-        else:
-            phase = 2 * math.pi * 3.25 + 2 * math.pi * 4 * (t - 0.82)
-            amp = 0.4 * math.exp(-(t - 0.82) / 0.05)
-        x = (0.08 + 0.84 * t) * big
-        y = (0.5 - amp * math.sin(phase)) * big
-        pts.append((x, y))
-    w = round(width * SS)
-    d.line(pts, fill=(255, 255, 255, 255), width=w, joint="curve")
-    for p in (pts[0], pts[-1]):
-        d.ellipse([p[0] - w / 2, p[1] - w / 2, p[0] + w / 2, p[1] + w / 2], fill=(255, 255, 255, 255))
-    return im.resize((size, size), Image.LANCZOS)
 
 
 def network(size, width, dot):
@@ -62,8 +34,21 @@ def network(size, width, dot):
     return im.resize((size, size), Image.LANCZOS)
 
 
-chirp(56, 3.6).save(os.path.join(out, "observatory-x56.png"), optimize=True)
-chirp(24, 2.0).save(os.path.join(out, "observatory-x24.png"), optimize=True)
+def survey(size, width, dot):
+    big = size * SS
+    im = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    white, w = (255, 255, 255, 255), round(width * SS)
+    cx, cy, r = big / 2, big * 0.5, dot * SS
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=white)
+    for k in (0.24, 0.42):
+        d.arc([cx - k * big, cy - k * big, cx + k * big, cy + k * big], 205, 335, fill=white, width=w)
+    trace = [(0.06, 0.8), (0.28, 0.8), (0.38, 0.66), (0.5, 0.95), (0.62, 0.66), (0.72, 0.8), (0.94, 0.8)]
+    d.line([(x * big, y * big) for x, y in trace], fill=white, width=w, joint="curve")
+    return im.resize((size, size), Image.LANCZOS)
+
+
 network(56, 3.2, 7).save(os.path.join(out, "network-x56.png"), optimize=True)
 network(24, 1.8, 3.4).save(os.path.join(out, "network-x24.png"), optimize=True)
+survey(56, 4, 5).save(os.path.join(out, "survey-x56.png"), optimize=True)
 print("Wrote", out)

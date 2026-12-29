@@ -124,7 +124,7 @@ local laser = consumer("gw-laser", "500kW")
 laser.light = {intensity = 0.6, size = 6, color = {1, 0.2, 0.2}}
 laser.picture = rendered(assert(sprite_data.laser.mephisto, "the Mephisto laser is not rendered: just render-lasers"))
 -- The laser's bay (scripts/detector/laser_bay.lua): a hidden chest at the laser that holds
--- what goes in it, such as the squeezer. Clicking the laser opens it.
+-- what goes in it, such as the squeezer. Clicking the laser shows it.
 local laser_bay = copy_of("container", "steel-chest")
 laser_bay.name = "gw-laser-bay"
 laser_bay.icons = laser.icons
@@ -326,7 +326,8 @@ do
   t.pictures.vertical_window_background = empty
   bench[#bench + 1] = t
 
-  bench[#bench + 1] = chamber("gw-prototype-vertex-chamber", 8, 1, bench_data["vertex-chamber"])
+  -- 12 slots: room for everything its window has a slot for (scripts/gui/slots.lua).
+  bench[#bench + 1] = chamber("gw-prototype-vertex-chamber", 12, 1, bench_data["vertex-chamber"])
   bench[#bench + 1] = chamber("gw-prototype-end-chamber", 6, 1, bench_data["end-chamber"])
   bench[#bench + 1] = chamber("gw-prototype-data-box", 8, 1, bench_data["data-box"])
 

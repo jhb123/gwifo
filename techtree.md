@@ -284,7 +284,7 @@ flowchart LR
 
 - **Strand.** Spine. **Prerequisites.** `1.1`. **Priority.** Keep.
 - **History.** Rainer Weiss set an MIT class exercise on how to test Weber's claim, and wrote up the answer in the MIT Research Laboratory of Electronics Quarterly Progress Report of April 1972. The report describes a Michelson interferometer in vacuum with suspended test masses and works out its nine noise sources. Weiss built a 1.5 m prototype at MIT in the 1970s.
-- **Game.** Unlocks the hand-built prototype kit. Each noise source in the report becomes a term on the status panel's noise curve. Also unlocks the optics workshop. The grinding mill grinds stone into quartz sand and polishing compound, a furnace melts the sand into glass blanks, and the polishing machine polishes them into the substrates of the prototype's beam splitter, test masses and mode cleaner.
+- **Game.** Unlocks the hand-built prototype kit. Each noise source in the report becomes a term on the status panel's noise curve. Also unlocks the optics workshop. The grinding mill grinds stone into quartz sand and polishing compound, a furnace melts the sand into glass blanks, and the polishing machine polishes them into the substrates of the prototype's beam splitter, test masses and mode cleaner. Also unlocks the geophone, round which the seismic survey shows how quiet the ground is, since section 5.5 of the report makes ground motion one of the noise sources.
 - **Sources.** Weiss 1972.
 
 ### 1.3 The Hughes interferometer
@@ -354,7 +354,7 @@ flowchart LR
 
 - **Strand.** C. **Prerequisites.** `1.11`. **Priority.** Keep.
 - **History.** A Herriott delay line folds the beam between two spherical mirrors, so that it makes many passes on separate spots before leaving. Weiss proposed it to lengthen the arms optically, and the Garching group built delay-line prototypes of 3 m in 1979 and 30 m in the 1980s. Light scattered between the spots added noise, which was one reason LIGO chose Fabry-Perot cavities.
-- **Game.** Raises `passes` in three levels. The optimum number of passes is `b = 2 / (1 - R)`, from section 5.1 of the Weiss report, so the useful level depends on the mirror reflectivity from `1.28`. A proposed scattered-light penalty grows with `passes`.
+- **Game.** Unlocks the delay-line mirror and raises `passes` in three levels. The passes count only with two of the mirrors in the prototype's main chamber, one for each arm, in the slots that `1.13`'s input test masses take instead. The kilometre detector does not take them. The optimum number of passes is `b = 2 / (1 - R)`, from section 5.1 of the Weiss report, so the useful level depends on the mirror reflectivity from `1.28`. A proposed scattered-light penalty grows with `passes`.
 - **Sources.** Herriott, Kogelnik & Kompfner 1964; Weiss 1972; Billing et al. 1979; Shoemaker et al. 1988.
 
 ### 1.13 Fabry-Perot arm cavities
@@ -825,7 +825,7 @@ flowchart LR
 
 - **Strand.** B. **Prerequisites.** `2.15`, `M2.10`. **Priority.** Keep.
 - **History.** An array of seismometers round each test mass can estimate the ground's gravitational pull and subtract it from the data. Driggers, Harms, and Adhikari optimised such arrays in 2012.
-- **Game.** Unlocks seismometers that the player places round the end stations, and lowers `nn` in two levels.
+- **Game.** Lowers `nn` in two levels, for test masses with four geophones round them. `1.2` unlocks the geophone.
 - **Sources.** Driggers, Harms & Adhikari 2012; Harms 2019.
 
 ### 2.34 100 kg test masses

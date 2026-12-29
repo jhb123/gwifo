@@ -176,9 +176,24 @@ test-network: _factorio (_sandbox "network")
     @grep -oh "GWTEST.*" "{{build}}/network/bench.log" "{{build}}/network/write/factorio-current.log" | awk '!seen[$0]++'
     @grep -q "GWTEST PASS" "{{build}}/network/bench.log" "{{build}}/network/write/factorio-current.log"
 
+# Open every window for a player, headless, and use it: slots, tabs, buttons and names
+test-gui: _factorio (_sandbox "gui")
+    @rm -f "{{build}}/gui/test.zip"
+    @"{{factorio_bin}}" -c "{{build}}/gui/config.ini" --mod-directory "{{build}}/gui/mods" --create "{{build}}/gui/test.zip" > "{{build}}/gui/create.log" 2>&1 \
+        || { grep -A4 -i "error" "{{build}}/gui/create.log" "{{build}}/gui/write/factorio-current.log"; exit 1; }
+    @"{{factorio_bin}}" -c "{{build}}/gui/config.ini" --mod-directory "{{build}}/gui/mods" --test-save "{{build}}/gui/test.zip" --test-ticks 6000 > "{{build}}/gui/test.log" 2>&1 \
+        || { grep -h -A8 -E "GWTEST|[Ee]rror" "{{build}}/gui/test.log" "{{build}}/gui/write/factorio-current.log" | awk '!seen[$0]++'; exit 1; }
+    @grep -oh "GWTEST.*" "{{build}}/gui/test.log" "{{build}}/gui/write/factorio-current.log" | awk '!seen[$0]++'
+    @grep -q "GWTEST PASS" "{{build}}/gui/test.log" "{{build}}/gui/write/factorio-current.log"
+
 # Run the demo-factory test with graphics and save screenshots to .build/factory/write/script-output/gwifo-factory
 screenshots-factory: test-factory
     @"{{just_executable()}}" _graphics "{{build}}/factory" 7500 gwifo-factory "GWTEST factory back on"
+
+# The ticks cover the test: its FIRST, its EVERY for each step, and some over.
+# Open every window with graphics and save a screenshot of each to .build/gui/write/script-output/gwifo-gui
+screenshots-gui: test-gui
+    @SteamAppId=427520 "{{just_executable()}}" _graphics "{{build}}/gui" 3800 gwifo-gui
 
 # Run the Weber bar test with graphics and save screenshots to .build/bars/write/script-output/gwifo-bars
 screenshots-bars: test-bars
@@ -486,6 +501,9 @@ _sandbox variant="":
     elif [ "{{variant}}" = "sequence" ]; then
         dir="{{build}}/sequence"
         harness="gwifo-test-sequence"
+    elif [ "{{variant}}" = "gui" ]; then
+        dir="{{build}}/gui"
+        harness="gwifo-test-gui"
     elif [ "{{variant}}" = "scenario" ]; then
         dir="{{build}}/scenario"
         harness=""
